@@ -1,0 +1,32 @@
+1
+00:00:00,600 --> 00:00:04,224
+ServerSaku. VPS kamu, di saku.
+
+2
+00:00:04,349 --> 00:00:07,948
+Kelola server lewat SSH, dari mana saja.
+
+3
+00:00:08,000 --> 00:00:13,041
+Dashboard menampilkan CPU, memori, dan disk secara langsung.
+
+4
+00:00:13,199 --> 00:00:16,204
+Layanan dan web app terdeteksi otomatis.
+
+5
+00:00:17,199 --> 00:00:21,054
+File server tinggal telusuri, cari, dan kelola.
+
+6
+00:00:21,199 --> 00:00:25,137
+Tanya asisten AI lewat OpenCode di servermu sendiri.
+
+7
+00:00:25,300 --> 00:00:30,205
+Aksi cepat: terminal, backup, dan restart dalam satu ketukan.
+
+8
+00:00:30,350 --> 00:00:35,066
+Cari ServerSaku di GitHub. Kelola VPS jadi lebih mudah.
+

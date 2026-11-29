@@ -1,2 +1,104 @@
-# Server-Saku
-Kelola VPS di saku kamu
+<p align="center">
+  <img src="docs/social-preview.png" alt="ServerSaku — Manajemen VPS di saku kamu">
+</p>
+
+<h1 align="center">ServerSaku</h1>
+
+<p align="center">
+  <b>Kelola VPS lewat SSH langsung dari ponsel.</b><br>
+  Dashboard live, file manager SFTP, asisten AI, dan multi-server dalam satu aplikasi Flutter.
+</p>
+
+<p align="center">
+  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white">
+  <img alt="Dart" src="https://img.shields.io/badge/Dart-3.10-0175C2?logo=dart&logoColor=white">
+  <img alt="Android" src="https://img.shields.io/badge/Android-API%2024%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-yellow">
+</p>
+
+<p align="center">
+  <a href="#fitur">Fitur</a> · <a href="#tampilan">Tampilan</a> · <a href="#instalasi">Instalasi</a> ·
+  <a href="#dokumentasi">Dokumentasi</a> · <a href="#build">Build</a> · <a href="#kontribusi">Kontribusi</a>
+</p>
+
+---
+
+## Kenapa ServerSaku?
+
+Server yang kamu kelola biasanya hanya bisa diakses dari laptop. ServerSaku memindahkan pekerjaan itu ke saku:
+koneksi SSH langsung dari ponsel, dengan penyimpanan kredensial lokal dan pinning host key. Tidak ada backend,
+tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
+
+## Fitur
+
+- **Login SSH** — host, port, username, password; host key di-pin setelah pertama kali dipercayai.
+- **Dashboard live** — CPU, memori, disk, uptime, hostname, dan riwayat kesehatan.
+- **Discovery otomatis** — mendeteksi layanan systemd dan web app (Nginx, dll.) dari server.
+- **File manager SFTP** — jelajah, cari seluruh VPS, pratinjau teks, unggah banyak file, rename, chmod, hapus.
+- **Asisten AI** — terhubung ke OpenCode di server sendiri; streaming, sesi tersimpan, lampiran file, dan preview hasil.
+- **Multi-server** — ringkasan semua profil, dikelompokkan per grup, dengan grafik kesehatan.
+- **Terminal SSH** — mendukung perintah interaktif seperti `htop` dan `vim`.
+- **Notifikasi & foreground service** — peringatan layanan mati, CPU/memori/disk tinggi, riwayat alert.
+- **Widget home screen** — status server terakhir dan hitung mundur backup berikutnya (02:30).
+- **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
+- **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
+
+## Tampilan
+
+| Dashboard | AI Assistant |
+|---|---|
+| <img src="docs/screenshots/01-dashboard.png" alt="Dashboard ServerSaku"> | <img src="docs/screenshots/02-ai-chat.png" alt="AI Assistant"> |
+
+| File browser | Semua VPS |
+|---|---|
+| <img src="docs/screenshots/03-file-browser.png" alt="File browser SFTP"> | <img src="docs/screenshots/04-all-servers.png" alt="Dashboard multi-VPS"> |
+
+| Setelan | Video promo |
+|---|---|
+| <img src="docs/screenshots/05-settings.png" alt="Halaman setelan"> | [Tonton Reels 36 detik](docs/promo/serversaku-reels.mp4) ([subtitle](docs/promo/serversaku-reels.srt)) |
+
+Ilustrasi maskot, ikon launcher, dan splash dibuat khusus untuk ServerSaku oleh Sahrul Adami.
+
+## Instalasi
+
+Unduh APK release terbaru dari halaman [Releases](../../releases), lalu:
+
+1. Buka file APK di Android (Android 8+ / API 24 ke atas).
+2. Izinkan *Install unknown apps* jika diminta.
+3. Buka ServerSaku, masukkan IP/host, port, username, dan password SSH.
+4. Percayai sidik jari host key saat dialog konfirmasi muncul.
+5. Selesai — dashboard akan menampilkan metrik langsung dari server.
+
+> Kredensial hanya disimpan di perangkat. Jangan gunakan ServerSaku pada komputer bersama.
+
+## Dokumentasi
+
+- [Panduan pengguna](docs/USER_GUIDE.md)
+- [Arsitektur & alur data](docs/ARCHITECTURE.md)
+- [Keamanan](docs/SECURITY.md)
+- [Kebijakan privasi](docs/PRIVACY.md)
+- [Catatan rilis](CHANGELOG.md)
+- [Panduan rilis & Play Store](docs/RELEASE.md)
+- [Kontribusi](CONTRIBUTING.md)
+
+## Build
+
+```bash
+cd app
+flutter pub get
+flutter analyze
+flutter build apk --release       # APK signed (butuh key.properties)
+flutter build appbundle --release # AAB untuk Play Console
+```
+
+Untuk build release, salin `android/key.properties.example` menjadi `android/key.properties` dan berikan path keystore milikmu.
+Kunci upload **tidak** disimpan di repository ini. Lihat [docs/RELEASE.md](docs/RELEASE.md).
+
+## Kontribusi
+
+Kontribusi welcome — lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum membuka PR, jalankan `flutter analyze`
+dan pastikan tidak ada error/warning. Jangan pernah commit kredensial, keystore, atau file `.env`.
+
+## Lisensi & kredit
+
+MIT — lihat [LICENSE](LICENSE). Dibuat oleh **Sahrul Adami** (Ngopi Dev). Maskot kucing ServerSaku adalah karya orisinal untuk proyek ini.

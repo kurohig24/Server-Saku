@@ -1,0 +1,278 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dartssh2/dartssh2.dart';
+
+import 'ssh_service.dart';
+
+class RemoteEntry {
+  final String name;
+  final String path;
+  final bool isDir;
+  final int? size;
+
+  const RemoteEntry({
+    required this.name,
+    required this.path,
+    required this.isDir,
+    this.size,
+  });
+}
+
+class RemoteFileService {
+  static const uploadDir = '/root/serversaku_uploads';
+  static const outputDir = '/root/serversaku_outputs';
+
+  final SshService ssh;
+  final Future<bool> Function()? reconnect;
+
+  RemoteFileService(this.ssh, {this.reconnect});
+
+  /// Satu SFTP client dipakai ulang. Membuka client baru di setiap operasi
+  /// menghabiskan channel SSH (OpenSSH membatasi ~10 sesi) sampai muncul
+  /// `SSHChannelOpenError(2: open failed)`.
+  SftpClient? _sftp;
+  SSHClient? _sftpOwner;
+
+  Future<SftpClient> _sftpClient() async {
+    final client = ssh.rawClient;
+    if (_sftp != null && identical(_sftpOwner, client)) return _sftp!;
+    final previous = _sftp;
+    _sftp = null;
+    _sftpOwner = null;
+    if (previous != null) {
+      try {
+        await previous.close();
+      } catch (_) {}
+    }
+    SftpClient fresh;
+    try {
+      fresh = await client.sftp();
+    } catch (e) {
+      // Channel bisa sempat penuh karena sisa operasi lain; beri jeda singkat
+      // lalu coba sekali lagi sebelum menyerah.
+      if (!e.toString().toLowerCase().contains('channelopen')) rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      fresh = await client.sftp();
+    }
+    _sftp = fresh;
+    _sftpOwner = client;
+    return fresh;
+  }
+
+  void _dropSftp() {
+    final previous = _sftp;
+    _sftp = null;
+    _sftpOwner = null;
+    if (previous != null) {
+      previous.close().ignore();
+    }
+  }
+
+  /// Putusnya koneksi (errno 103) biasanya transient. Sambung ulang lalu ulangi
+  /// sekali supaya transfer tidak langsung gagal.
+  Future<T> _retry<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } catch (e) {
+      _dropSftp();
+      final text = e.toString().toLowerCase();
+      final connectionIssue = text.contains('connection') ||
+          text.contains('socket') ||
+          text.contains('abort') ||
+          text.contains('errno = 103') ||
+          text.contains('broken pipe') ||
+          text.contains('channelopen');
+      if (connectionIssue && reconnect != null && await reconnect!()) {
+        return action();
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> prepareDirs() => _retry(() async {
+        await ssh.run(
+          'mkdir -p ${SshService.quote(uploadDir)} ${SshService.quote(outputDir)}',
+        );
+      });
+
+  Future<List<RemoteEntry>> list(String path) => _retry(() async {
+        final sftp = await _sftpClient();
+        final items = await sftp.listdir(path);
+        final entries = items
+            .where((e) => e.filename != '.' && e.filename != '..')
+            .map(
+              (e) => RemoteEntry(
+                name: e.filename,
+                path: path == '/' ? '/${e.filename}' : '$path/${e.filename}',
+                isDir: e.attr.isDirectory,
+                size: e.attr.size,
+              ),
+            )
+            .toList();
+        entries.sort((a, b) {
+          if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
+        return entries;
+      });
+
+  Future<void> uploadFile(String localPath, String remoteDir) async {
+    await prepareDirs();
+    final name = localPath.split(RegExp(r'[\\/]')).last;
+    await _retry(() async {
+      final remote = '$remoteDir/${SshService.quote(name)}';
+      final sftp = await _sftpClient();
+      final file = await sftp.open(
+        remote,
+        mode: SftpFileOpenMode.create |
+            SftpFileOpenMode.truncate |
+            SftpFileOpenMode.write,
+      );
+      try {
+        await file.write(File(localPath).openRead().cast());
+      } finally {
+        await file.close();
+      }
+    });
+  }
+
+  Future<void> delete(String remotePath) => _retry(() async {
+        await ssh.run('rm -rf ${SshService.quote(remotePath)}');
+      });
+
+  Future<void> rename(String remotePath, String newName) => _retry(() async {
+        final slash = remotePath.lastIndexOf('/');
+        final parent = slash <= 0 ? '/' : remotePath.substring(0, slash);
+        final target = parent == '/' ? '/$newName' : '$parent/$newName';
+        await ssh.run(
+          'mv -f ${SshService.quote(remotePath)} ${SshService.quote(target)}',
+        );
+      });
+
+  Future<void> chmod(String remotePath, String mode) => _retry(() async {
+        if (!RegExp(r'^[0-7]{3,4}$').hasMatch(mode)) {
+          throw ArgumentError('Mode chmod harus 3–4 digit oktal, mis. 644.');
+        }
+        await ssh.run('chmod $mode ${SshService.quote(remotePath)}');
+      });
+
+  /// Cari file/folder di seluruh VPS (dibatasi 80 hasil).
+  Future<List<RemoteEntry>> search(String root, String query) =>
+      _retry(() async {
+        final safeRoot = root.trim().isEmpty ? '/' : root.trim();
+        final pattern = '*${query.trim()}*';
+        final raw = await ssh.run(
+          'find ${SshService.quote(safeRoot)} -iname ${SshService.quote(pattern)} '
+          "-printf '%y|%s|%p\\n' 2>/dev/null | head -80",
+        );
+        final entries = <RemoteEntry>[];
+        for (final line in raw.split('\n')) {
+          final parts = line.split('|');
+          if (parts.length < 3) continue;
+          final path = parts.sublist(2).join('|');
+          if (path.isEmpty) continue;
+          entries.add(
+            RemoteEntry(
+              name: path.split('/').last,
+              path: path,
+              isDir: parts[0] == 'd',
+              size: int.tryParse(parts[1]),
+            ),
+          );
+        }
+        return entries;
+      });
+
+  Future<Uint8List> readBytes(String remotePath) => _retry(() async {
+        final sftp = await _sftpClient();
+        final file = await sftp.open(remotePath);
+        try {
+          return Uint8List.fromList(await file.readBytes());
+        } finally {
+          await file.close();
+        }
+      });
+
+  Future<void> uploadBytes(
+    Uint8List bytes,
+    String remoteDir,
+    String name,
+  ) async {
+    await prepareDirs();
+    await _retry(() async {
+      final remote = '$remoteDir/${SshService.quote(name)}';
+      final sftp = await _sftpClient();
+      final file = await sftp.open(
+        remote,
+        mode: SftpFileOpenMode.create |
+            SftpFileOpenMode.truncate |
+            SftpFileOpenMode.write,
+      );
+      try {
+        await file.write(Stream.value(bytes));
+      } finally {
+        await file.close();
+      }
+    });
+  }
+
+  Future<void> downloadFile(String remotePath, String localPath) =>
+      _retry(() async {
+        final sftp = await _sftpClient();
+        final sink = File(localPath).openWrite();
+        try {
+          await sftp.download(remotePath, sink, closeDestination: true);
+        } catch (_) {
+          try {
+            await sink.close();
+          } catch (_) {}
+          rethrow;
+        }
+      });
+
+  Future<String> readText(String remotePath) => _retry(() async {
+        final sftp = await _sftpClient();
+        final file = await sftp.open(remotePath);
+        try {
+          return utf8.decode(await file.readBytes(), allowMalformed: true);
+        } finally {
+          await file.close();
+        }
+      });
+
+  /// Daftar file hasil. Kalau [since] diisi, hanya file yang lebih baru dari
+  /// waktu itu yang dikembalikan supaya file lama tidak ikut muncul lagi.
+  Future<List<RemoteEntry>> outputs({DateTime? since}) async {
+    await prepareDirs();
+    if (since == null) return list(outputDir);
+    final epoch = since.subtract(const Duration(seconds: 2)).millisecondsSinceEpoch ~/ 1000;
+    final raw = await _retry(() async {
+      final stamp = await ssh.run("date -d @$epoch '+%Y-%m-%d %H:%M:%S'");
+      return ssh.run(
+        'find ${SshService.quote(outputDir)} -maxdepth 1 -type f '
+        "-newermt ${SshService.quote(stamp.trim())} "
+        "-printf '%f|%s\\n' 2>/dev/null",
+      );
+    });
+    final entries = <RemoteEntry>[];
+    for (final line in raw.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+      final parts = trimmed.split('|');
+      if (parts.length < 2) continue;
+      final name = parts[0];
+      if (name.isEmpty) continue;
+      entries.add(
+        RemoteEntry(
+          name: name,
+          path: '$outputDir/$name',
+          isDir: false,
+          size: int.tryParse(parts[1]),
+        ),
+      );
+    }
+    return entries;
+  }
+}

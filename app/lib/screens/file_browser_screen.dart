@@ -1,0 +1,678 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+
+import '../core/l10n.dart';
+import '../core/theme.dart';
+import '../core/widgets.dart';
+import '../data/models.dart';
+import '../services/remote_file_service.dart';
+import '../state/app_state.dart';
+
+class FileBrowserScreen extends StatefulWidget {
+  const FileBrowserScreen({super.key});
+
+  @override
+  State<FileBrowserScreen> createState() => _FileBrowserScreenState();
+}
+
+class _FileBrowserScreenState extends State<FileBrowserScreen> {
+  late final RemoteFileService _files;
+  final _pathController = TextEditingController(text: '/root');
+  final _searchController = TextEditingController();
+  List<RemoteEntry> _entries = [];
+  List<RemoteEntry> _searchResults = [];
+  bool _loading = true;
+  bool _isGrid = true;
+  bool _searching = false;
+  bool _remoteSearch = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<AppState>();
+    _files = RemoteFileService(state.ssh, reconnect: state.reconnect);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _pathController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String get _path => _pathController.text.trim().isEmpty
+      ? '/'
+      : _pathController.text.trim();
+
+  List<RemoteEntry> get _visibleEntries {
+    final query = _searchController.text.trim().toLowerCase();
+    if (_remoteSearch) return _searchResults;
+    if (query.isEmpty) return _entries;
+    return _entries
+        .where((e) => e.name.toLowerCase().contains(query))
+        .toList();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _remoteSearch = false;
+      _searchResults = [];
+    });
+    try {
+      final entries = await _files.list(_path);
+      if (!mounted) return;
+      setState(() {
+        _entries = entries;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  void _go(String path) {
+    _pathController.text = path;
+    _searchController.clear();
+    _searching = false;
+    _remoteSearch = false;
+    _load();
+  }
+
+  void _goUp() {
+    final parts = _path.split('/').where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return;
+    parts.removeLast();
+    _go('/${parts.join('/')}');
+  }
+
+  Future<void> _searchRemote() async {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await _files.search(_path, query);
+      if (!mounted) return;
+      setState(() {
+        _searchResults = results;
+        _remoteSearch = true;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _upload() async {
+    final result = await FilePicker.pickFiles(allowMultiple: true);
+    final files = result?.files.where((f) => f.path != null).toList() ?? [];
+    if (files.isEmpty || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(content: Text('${L10n.t('file.uploading')} (${files.length})')),
+    );
+    var done = 0;
+    final failures = <String>[];
+    for (final file in files) {
+      try {
+        await _files.uploadFile(file.path!, _path);
+        done++;
+      } catch (e) {
+        failures.add('${file.name}: $e');
+      }
+    }
+    await _load();
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(failures.isEmpty
+            ? '${L10n.t('file.uploaded')} ($done)'
+            : '${done}/${files.length} — ${failures.first}'),
+      ),
+    );
+  }
+
+  Future<void> _delete(RemoteEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(L10n.t('file.deleteTitle', {
+          'type': entry.isDir
+              ? (L10n.current == AppLanguage.id ? 'folder' : 'folder')
+              : (L10n.current == AppLanguage.id ? 'file' : 'file'),
+        })),
+        content: Text(L10n.t('file.deleteBody', {'path': entry.path})),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(L10n.t('common.delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _files.delete(entry.path);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${entry.name} — ${L10n.t('common.delete')}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+    }
+  }
+
+  Future<void> _download(RemoteEntry entry) async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final target = Directory('${dir.path}/serversaku/downloads')
+        ..createSync(recursive: true);
+      final local = '${target.path}/${entry.name}';
+      await _files.downloadFile(entry.path, local);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${L10n.t('common.download')}: $local')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+    }
+  }
+
+  Future<void> _rename(RemoteEntry entry) async {
+    final controller = TextEditingController(text: entry.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(L10n.t('file.renameTitle')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: L10n.t('file.newName')),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: Text(L10n.t('common.save'))),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || name == entry.name) return;
+    try {
+      await _files.rename(entry.path, name);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('file.renamed'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+    }
+  }
+
+  Future<void> _chmod(RemoteEntry entry) async {
+    final controller = TextEditingController(
+      text: entry.isDir ? '755' : '644',
+    );
+    final mode = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(L10n.t('file.chmodTitle')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(entry.path,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: ctx.theme.textTheme.bodySmall),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              autofocus: true,
+              decoration: InputDecoration(labelText: L10n.t('file.mode')),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final preset in ['644', '755', '600', '700'])
+                  ActionChip(
+                    label: Text(preset),
+                    onPressed: () => controller.text = preset,
+                  ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: Text(L10n.t('common.save'))),
+        ],
+      ),
+    );
+    if (mode == null || mode.isEmpty) return;
+    try {
+      await _files.chmod(entry.path, mode);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('file.chmodDone', {'mode': mode}))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+    }
+  }
+
+  static bool _isImage(String name) {
+    final lower = name.toLowerCase();
+    return lower.endsWith('.png') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.gif') ||
+        lower.endsWith('.webp') ||
+        lower.endsWith('.bmp');
+  }
+
+  static bool _isText(String name) {
+    final lower = name.toLowerCase();
+    const extensions = [
+      '.txt', '.md', '.log', '.json', '.yaml', '.yml', '.conf', '.ini',
+      '.env', '.sh', '.py', '.js', '.ts', '.dart', '.php', '.html', '.css',
+      '.sql', '.xml', '.toml', '.service', '.rs', '.go', '.java', '.kt',
+    ];
+    return extensions.any(lower.endsWith);
+  }
+
+  Future<void> _view(RemoteEntry entry) async {
+    if (entry.isDir) {
+      _go(entry.path);
+      return;
+    }
+    final size = entry.size ?? 0;
+    try {
+      if (_isImage(entry.name) && size < 6 * 1024 * 1024) {
+        final bytes = await _files.readBytes(entry.path);
+        if (!mounted) return;
+        _showSheet(
+          entry,
+          child: InteractiveViewer(
+            maxScale: 4,
+            child: Image.memory(bytes, fit: BoxFit.contain),
+          ),
+          height: 420,
+        );
+        return;
+      }
+      if (_isText(entry.name) || size < 200 * 1024) {
+        final text = await _files.readText(entry.path);
+        if (!mounted) return;
+        _showSheet(
+          entry,
+          child: SelectableText(
+            text.isEmpty ? '(kosong)' : text,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
+          ),
+          height: 420,
+        );
+        return;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('file.previewUnsupported'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+    }
+  }
+
+  void _showSheet(RemoteEntry entry, {required Widget child, double height = 400}) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(entry.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ctx.theme.textTheme.titleLarge),
+                ),
+                IconButton(
+                  tooltip: L10n.t('common.download'),
+                  onPressed: () => _download(entry),
+                  icon: const Icon(Icons.download_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: height,
+              width: double.infinity,
+              child: SingleChildScrollView(child: child),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _entryCard(RemoteEntry entry, {required bool grid}) {
+    final icon = Icon(
+      entry.isDir
+          ? Icons.folder_rounded
+          : _isImage(entry.name)
+              ? Icons.image_rounded
+              : Icons.insert_drive_file_rounded,
+      color: colorFor(entry.isDir
+          ? 'globe'
+          : _isImage(entry.name)
+              ? 'sparkles'
+              : 'code'),
+      size: grid ? 34 : 24,
+    );
+    final menu = PopupMenuButton<String>(
+      tooltip: 'Aksi',
+      padding: EdgeInsets.zero,
+      iconSize: 20,
+      onSelected: (value) {
+        switch (value) {
+          case 'view':
+            _view(entry);
+          case 'download':
+            _download(entry);
+          case 'rename':
+            _rename(entry);
+          case 'chmod':
+            _chmod(entry);
+          case 'delete':
+            _delete(entry);
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+            value: 'view',
+            child: Text(entry.isDir
+                ? L10n.t('common.open')
+                : L10n.t('common.view'))),
+        if (!entry.isDir)
+          PopupMenuItem(
+              value: 'download', child: Text(L10n.t('common.download'))),
+        PopupMenuItem(
+            value: 'rename', child: Text(L10n.t('common.rename'))),
+        PopupMenuItem(
+            value: 'chmod', child: Text(L10n.t('common.chmod'))),
+        PopupMenuItem(
+            value: 'delete',
+            child: Text(L10n.t('common.delete'),
+                style: const TextStyle(color: Palette.rose))),
+      ],
+    );
+
+    if (grid) {
+      return SoftCard(
+        padding: const EdgeInsets.all(10),
+        onTap: () => _view(entry),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                icon,
+                const Spacer(),
+                menu,
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              entry.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            if (entry.size != null && !entry.isDir)
+              Text(_size(entry.size!),
+                  style: context.theme.textTheme.bodySmall),
+          ],
+        ),
+      );
+    }
+
+    return SoftCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      onTap: () => _view(entry),
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(entry.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.theme.textTheme.bodyLarge),
+                Text(
+                  entry.isDir
+                      ? entry.path
+                      : '${_size(entry.size ?? 0)}  •  ${entry.path}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          menu,
+        ],
+      ),
+    );
+  }
+
+  static String _size(int bytes) {
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '$bytes B';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = _visibleEntries;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(L10n.t('file.title')),
+        actions: [
+          IconButton(
+            tooltip: L10n.t('common.search'),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              setState(() => _searching = !_searching);
+              if (!_searching) {
+                _searchController.clear();
+                _remoteSearch = false;
+              }
+            },
+            icon: Icon(_searching ? Icons.search_off_rounded : Icons.search_rounded),
+          ),
+          IconButton(
+            tooltip: _isGrid ? L10n.t('file.list') : L10n.t('file.grid'),
+            onPressed: () => setState(() => _isGrid = !_isGrid),
+            icon: Icon(_isGrid ? Icons.list_rounded : Icons.grid_view_rounded),
+          ),
+          IconButton(
+            tooltip: L10n.t('file.multiUpload'),
+            onPressed: _upload,
+            icon: const Icon(Icons.upload_file_rounded),
+          ),
+          IconButton(
+            tooltip: L10n.t('common.refresh'),
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: _goUp,
+                  icon: const Icon(Icons.arrow_upward_rounded),
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: _pathController,
+                    onSubmitted: (_) => _load(),
+                    decoration: const InputDecoration(
+                      hintText: '/root',
+                      isDense: true,
+                      prefixIcon: Icon(Icons.folder_rounded),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_searching)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                controller: _searchController,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() => _remoteSearch = false),
+                onSubmitted: (_) => _searchRemote(),
+                decoration: InputDecoration(
+                  hintText: L10n.t('file.searchHint'),
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: L10n.t('file.searchRemote'),
+                    onPressed: _searchRemote,
+                    icon: const Icon(Icons.travel_explore_rounded),
+                  ),
+                ),
+              ),
+            ),
+          if (_remoteSearch)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
+                children: [
+                  const Icon(Icons.travel_explore_rounded,
+                      size: 15, color: Palette.tangerineDeep),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${entries.length} — ${_searchController.text}',
+                      style: context.theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(_error!, style: const TextStyle(color: Palette.rose)),
+            ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : entries.isEmpty
+                    ? Center(child: Text(L10n.t('common.empty')))
+                    : _isGrid && !_remoteSearch
+                        ? GridView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              childAspectRatio: 0.82,
+                            ),
+                            itemCount: entries.length,
+                            itemBuilder: (context, index) =>
+                                _entryCard(entries[index], grid: true),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            itemCount: entries.length,
+                            itemBuilder: (context, index) =>
+                                _entryCard(entries[index], grid: false),
+                          ),
+          ),
+        ],
+      ),
+    );
+  }
+}

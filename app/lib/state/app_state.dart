@@ -1,0 +1,327 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../core/l10n.dart';
+import '../data/models.dart';
+import '../data/store.dart';
+import '../services/discovery_service.dart';
+import '../services/multi_server_service.dart';
+import '../services/notification_service.dart';
+import '../services/platform_service.dart';
+import '../services/server_probe.dart';
+import '../services/ssh_service.dart';
+
+class AppState extends ChangeNotifier {
+  final ssh = SshService();
+  final store = AppStore();
+  late final ServerProbe probe = ServerProbe(ssh);
+  late final DiscoveryService discovery = DiscoveryService(ssh);
+  late final MultiServerService multi = MultiServerService(store);
+
+  ServerProfile? profile;
+  String? serverKey;
+  List<ServiceDef> services = List.unmodifiable(defaultServices);
+  List<WebAppDef> webApps = List.unmodifiable(defaultWebApps);
+  bool dark = false;
+  bool dynamicColor = true;
+  int? accentColor;
+  String language = 'id';
+  bool ready = false;
+  bool connecting = false;
+  String? lastError;
+  Timer? _alertTimer;
+  Map<String, String> _lastStatuses = {};
+
+  AppState() {
+    ssh.onReconnect = reconnect;
+  }
+
+  bool get isConnected => ssh.isConnected;
+
+  Future<void> bootstrap() async {
+    // Jangan sampai kegagalan satu penyimpanan membuat aplikasi mentok di splash.
+    try {
+      profile = await store.loadProfile();
+    } catch (_) {
+      profile = null;
+    }
+    try {
+      services = await store.loadServices();
+    } catch (_) {
+      services = List.unmodifiable(defaultServices);
+    }
+    try {
+      webApps = await store.loadWebApps();
+    } catch (_) {
+      webApps = List.unmodifiable(defaultWebApps);
+    }
+    try {
+      dark = await store.loadDarkMode();
+    } catch (_) {
+      dark = false;
+    }
+    try {
+      dynamicColor = await store.loadDynamicColor();
+    } catch (_) {
+      dynamicColor = true;
+    }
+    accentColor = await PlatformService.systemAccentColor();
+    try {
+      language = await store.loadLanguage();
+    } catch (_) {
+      language = 'id';
+    }
+    L10n.current = language == 'en' ? AppLanguage.en : AppLanguage.id;
+    ready = true;
+    notifyListeners();
+  }
+
+  Future<void> connect(
+    ServerProfile candidate, {
+    required Future<bool> Function(String, String) verifyHost,
+  }) async {
+    connecting = true;
+    lastError = null;
+    notifyListeners();
+    try {
+      await ssh.connect(candidate, verifyHost: verifyHost);
+      await store.saveProfile(candidate);
+      profile = candidate;
+      serverKey = '${candidate.host}:${candidate.port}';
+
+      final savedServices = await store.loadServicesFor(serverKey!);
+      final savedWebApps = await store.loadWebAppsFor(serverKey!);
+      if (savedServices != null && savedServices.isNotEmpty) {
+        services = savedServices;
+        webApps = savedWebApps ?? List.unmodifiable(defaultWebApps);
+      } else {
+        final found = await discovery.discover();
+        services = found.services.isNotEmpty
+            ? found.services
+            : List.unmodifiable(defaultServices);
+        webApps = found.webApps.isNotEmpty
+            ? found.webApps
+            : List.unmodifiable(defaultWebApps);
+        await store.saveDiscovery(serverKey!, services, webApps);
+      }
+      _startAlerts();
+      await PlatformService.startBackground();
+      await refreshWidget();
+    } catch (e) {
+      lastError = _friendlyError(e);
+      rethrow;
+    } finally {
+      connecting = false;
+      notifyListeners();
+    }
+  }
+
+  /// Sambung ulang otomatis kalau koneksi SSH putus (host key sudah di-pin).
+  /// Hanya satu proses reconnect yang berjalan; pemanggil lain menunggu hasil
+  /// yang sama supaya tidak membuka beberapa koneksi sekaligus.
+  Future<bool>? _reconnecting;
+
+  Future<bool> reconnect() {
+    return _reconnecting ??=
+        _reconnectNow().whenComplete(() => _reconnecting = null);
+  }
+
+  Future<bool> _reconnectNow() async {
+    final saved = profile;
+    if (saved == null) return false;
+    try {
+      await ssh.connect(
+        saved,
+        verifyHost: (_, __) async => true,
+      );
+      if (lastError != null) {
+        lastError = null;
+        notifyListeners();
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Simpan titik metrik terakhir untuk grafik riwayat kesehatan.
+  Future<void> recordHealth(ServerMetrics metrics) async {
+    final key = serverKey;
+    if (key == null) return;
+    try {
+      await store.addHealth(
+        key,
+        HealthPoint(
+          time: DateTime.now(),
+          cpu: metrics.cpuPercent,
+          mem: metrics.memPercent,
+          disk: metrics.diskPercent,
+        ),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> refreshWidget({ServerMetrics? metrics}) async {
+    final saved = profile;
+    if (saved == null) return;
+    await PlatformService.updateWidget(
+      name: saved.name,
+      host: saved.address,
+      online: isConnected,
+      metrics: metrics,
+      updatedAt: _clock(DateTime.now()),
+    );
+  }
+
+  static String _clock(DateTime time) =>
+      '${time.hour.toString().padLeft(2, '0')}:'
+      '${time.minute.toString().padLeft(2, '0')}';
+
+  /// Sinkronkan widget tanpa membawa data metrik (mis. setelah putus).
+  Future<void> markWidgetOffline() async {
+    final saved = profile;
+    if (saved == null) return;
+    await PlatformService.updateWidget(
+      name: saved.name,
+      host: saved.address,
+      online: false,
+    );
+  }
+
+  Future<void> rediscover() async {
+    if (!isConnected || serverKey == null) return;
+    final found = await discovery.discover();
+    if (found.services.isNotEmpty) services = found.services;
+    if (found.webApps.isNotEmpty) webApps = found.webApps;
+    await store.saveDiscovery(serverKey!, services, webApps);
+    notifyListeners();
+  }
+
+  void _startAlerts() {
+    _alertTimer?.cancel();
+    _lastStatuses = {};
+    _alertTimer = Timer.periodic(const Duration(minutes: 2), (_) async {
+      if (!isConnected) return;
+      try {
+        final statuses = await probe.serviceStatuses(services);
+        for (final entry in statuses.entries) {
+          final previous = _lastStatuses[entry.key];
+          if (previous == 'active' && entry.value != 'active') {
+            await NotificationService.show(
+              entry.key.hashCode,
+              'Layanan berhenti',
+              '${entry.key} sekarang ${entry.value}.',
+              server: serverKey,
+            );
+          }
+        }
+        _lastStatuses = statuses;
+
+        final metrics = await probe.metrics();
+        await recordHealth(metrics);
+        await refreshWidget(metrics: metrics);
+        if (metrics.cpuPercent >= 85) {
+          await NotificationService.show(
+            9001,
+            'CPU tinggi',
+            'Penggunaan CPU ${metrics.cpuPercent.toStringAsFixed(0)}%.',
+            server: serverKey,
+          );
+        }
+        if (metrics.diskPercent >= 85) {
+          await NotificationService.show(
+            9002,
+            'Disk hampir penuh',
+            'Penyimpanan ${metrics.diskPercent.toStringAsFixed(0)}%.',
+            server: serverKey,
+          );
+        }
+        if (metrics.memPercent >= 90) {
+          await NotificationService.show(
+            9003,
+            'Memori hampir penuh',
+            'Pemakaian memori ${metrics.memPercent.toStringAsFixed(0)}%.',
+            server: serverKey,
+          );
+        }
+      } catch (_) {}
+    });
+  }
+
+  void disconnect() {
+    _alertTimer?.cancel();
+    _alertTimer = null;
+    markWidgetOffline();
+    PlatformService.stopBackground();
+    ssh.disconnect();
+    notifyListeners();
+  }
+
+  Future<void> setDark(bool value) async {
+    dark = value;
+    await store.saveDarkMode(value);
+    notifyListeners();
+  }
+
+  Future<void> setDynamicColor(bool value) async {
+    dynamicColor = value;
+    await store.saveDynamicColor(value);
+    notifyListeners();
+  }
+
+  Future<void> setLanguage(String value) async {
+    language = value == 'en' ? 'en' : 'id';
+    L10n.current =
+        language == 'en' ? AppLanguage.en : AppLanguage.id;
+    await store.saveLanguage(language);
+    notifyListeners();
+  }
+
+  Future<void> addService(ServiceDef service) async {
+    services = [...services, service];
+    await store.saveServices(services);
+    notifyListeners();
+  }
+
+  Future<void> removeService(int index) async {
+    services = [...services]..removeAt(index);
+    await store.saveServices(services);
+    notifyListeners();
+  }
+
+  Future<void> addWebApp(WebAppDef app) async {
+    webApps = [...webApps, app];
+    await store.saveWebApps(webApps);
+    notifyListeners();
+  }
+
+  Future<void> removeWebApp(int index) async {
+    webApps = [...webApps]..removeAt(index);
+    await store.saveWebApps(webApps);
+    notifyListeners();
+  }
+
+  static String _friendlyError(Object error) {
+    final text = error.toString().toLowerCase();
+    if (text.contains('authentication') ||
+        text.contains('password') ||
+        text.contains('auth')) {
+      return 'Login gagal. Periksa username dan password SSH.';
+    }
+    if (text.contains('socket') ||
+        text.contains('connection') ||
+        text.contains('refused') ||
+        text.contains('timeout')) {
+      return 'Tidak bisa terhubung. Cek IP, port, dan koneksi internet.';
+    }
+    return 'Gagal terhubung: $error';
+  }
+
+  @override
+  void dispose() {
+    _alertTimer?.cancel();
+    ssh.disconnect();
+    super.dispose();
+  }
+}

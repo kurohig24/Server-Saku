@@ -1,0 +1,121 @@
+# ServerSaku ☕🖥️
+
+Aplikasi Flutter (Android) untuk mengelola VPS dari HP. Terinspirasi gaya visual
+[meowslim.id](https://www.meowslim.id/): cream hangat, aksen tangerine, kartu
+membulat, grid halus, dan mode gelap.
+
+## Fitur
+
+- **Login SSH + host key pinning** — kredensial di Android Keystore, sidik jari
+  SSH disetujui sekali lalu di-pin.
+- **Deteksi otomatis per VPS** — setiap kali login ke VPS baru, aplikasi
+  memindai systemd, port yang Listening, proses, dan konfigurasi Nginx lalu
+  menyusun daftar layanan & web app sendiri. Konfigurasi disimpan **per server**,
+  jadi VPS lain tidak memakai daftar VPS sebelumnya. Tombol *Deteksi ulang*
+  ada di Setelan.
+- **Dashboard** — hostname, IP, OS, uptime, load, CPU, memori, disk, aksi
+  restart & backup database.
+- **Layanan** — start/stop/restart (systemd **atau** proses non-systemd seperti
+  OpenCode) + log.
+- **Web Apps** — WebView + tunnel SSH otomatis untuk port lokal VPS.
+- **Terminal besar** — multi-tab, pewarnaan ANSI, snippet tersimpan, Ctrl+C/Tab,
+  salin output, dan pencarian output.
+- **File browser SFTP** — jelajah file VPS, upload dari HP, download ke
+  `Documents/serversaku/downloads`, dan lihat file teks.
+- **AI Assistant (OpenCode)** — chat memanggil `opencode run` di VPS, bisa
+  lampirkan file dari HP (di-upload via SFTP) dan mengunduh file hasil ke HP.
+- **Update sistem & ganti password SSH** — dari menu Setelan.
+- **Notifikasi alert** — layanan mati / CPU & disk tinggi (saat aplikasi
+  terbuka; notifikasi background penuh butuh foreground service).
+- **UI** — tema cream–tangerine ala meowslim.id, ikon launcher kucing oren,
+  mode gelap.
+
+## Build
+
+Toolchain yang dipakai di mesin ini:
+
+```bash
+export PATH=/home/kuro/.toolchains/flutter/bin:$PATH
+export JAVA_HOME=/home/kuro/.toolchains/jdk21   # lint butuh Java 21
+export PATH=$JAVA_HOME/bin:$PATH
+export ANDROID_SDK_ROOT=/home/kuro/.toolchains/android-sdk
+export ANDROID_HOME=$ANDROID_SDK_ROOT
+
+flutter pub get
+flutter analyze
+flutter build apk --release
+# -> build/app/outputs/flutter-apk/app-release.apk
+```
+
+Pasang di HP:
+
+```bash
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+## Isi VPS yang sudah dipetakan (43.156.151.234)
+
+Hasil inspeksi SSH pada 28 Nov 2026:
+
+| Item | Detail |
+|---|---|
+| OS | Ubuntu 26.04.1 LTS, kernel 7.0.0-30-generic |
+| Resource | 1.9 GiB RAM, 39 GiB disk (35% terpakai), uptime 30 hari |
+| Web server | Nginx (80/443), Certbot aktif |
+| Aplikasi | `kopiinlombok-api.service` → Express di `127.0.0.1:8787` |
+| Database | `postgresql@18-main.service` → `127.0.0.1:5432` |
+| PHP | `php8.5-fpm.service` (untuk `bimbelruangtumbuh.my.id`) |
+| OpenCode | Proses `/root/.opencode/bin/opencode serve --service` → `127.0.0.1:49374` (**bukan systemd**) |
+| Domain | `kopiinlombok.my.id`, `arldumpsdev.com`, `bimbelruangtumbuh.my.id` |
+| Cron | Backup DB 02.30, GSC check 07.00–07.10, Certbot |
+| Tidak ada | Docker, PM2, binary `agy` |
+
+Karena OpenCode bukan unit systemd, aplikasi memakai `pgrep -f 'opencode serve'`
+untuk cek status dan perintah `pkill`/`nohup` untuk start/stop/restart.
+Web UI OpenCode dibuka lewat tunnel SSH ke port 49374.
+
+> Catatan: binary `agy` tidak ditemukan. Yang ada di `/root` antara lain
+> `koma.bin`, `qoder`, `gemini`, dan `deepseek-harness-cli`. Beri tahu saya kalau
+> salah satu itu yang dimaksud, nanti saya tambahkan sebagai layanan/web app.
+
+## Prasyarat di VPS
+
+- SSH server aktif dan **password login diizinkan** (`PasswordAuthentication yes`
+  di `/etc/ssh/sshd_config`) untuk user yang dipakai.
+  - Alternatif lebih aman: gunakan user non-root + sudo (password dikirim via
+    stdin, bukan argv).
+- Untuk fitur layanan: systemd tersedia (`systemctl`).
+- Untuk web app tunneled: layanan mendengar di `127.0.0.1:<port>` pada VPS.
+
+## Menambah layanan / web app
+
+Buka tab **Setelan**:
+
+- **Layanan** → tombol `+`: isi nama tampilan, unit systemd (mis. `traefik`),
+  dan deskripsi.
+- **Web app** → tombol `+`: isi nama dan salah satu dari:
+  - **URL publik**, mis. `https://kopiinlombok.my.id`, atau
+  - **Port lokal VPS**, mis. `3000` → dibuka lewat tunnel SSH.
+
+## Catatan keamanan
+
+- Password hanya disimpan di keystore perangkat dan dikirim ke VPS lewat kanal
+  SSH terenkripsi.
+- Sidik jari host SSH di-`pin` setelah persetujuan pertama; perubahan sidik jari
+  akan membatalkan koneksi.
+- `usesCleartextTraffic` hanya diperlukan agar WebView bisa membuka tunnel
+  `http://127.0.0.1:<port>`; lalu lintas ke VPS tetap berada di dalam SSH.
+- Untuk produksi jangka panjang, pertimbangkan **SSH key** + passthrough atau
+  agent di VPS, agar password tidak perlu disimpan di HP sama sekali.
+
+## Struktur
+
+```
+lib/
+├── main.dart                  # entry + navigasi bawah
+├── core/                      # tema & widget bersama
+├── data/                      # model + penyimpanan (secure storage)
+├── services/                  # SSH, probe metrik, tunnel
+├── state/                     # provider state bersama
+└── screens/                   # connect, dashboard, services, web apps, terminal, settings
+```

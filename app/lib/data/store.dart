@@ -1,0 +1,353 @@
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'models.dart';
+
+/// Password dan profile disimpan di Android Keystore, bukan SharedPreferences.
+class AppStore {
+  static const _profileKey = 'ssh_profile';
+  static const _profilesKey = 'vps_profiles';
+  static const _servicesKey = 'service_defs';
+  static const _webAppsKey = 'webapp_defs';
+  static const _themeKey = 'dark_mode';
+  static const _dynamicColorKey = 'dynamic_color';
+  static const _languageKey = 'app_language';
+  static const _alertsKey = 'alert_history';
+  static const _healthPrefix = 'health_';
+  static const _chatPrefix = 'chat_sessions_';
+  static const _discoveryPrefix = 'discovery_';
+
+  final FlutterSecureStorage _secure = const FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+
+  Future<ServerProfile?> loadProfile() async {
+    final raw = await _secure.read(key: _profileKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return ServerProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveProfile(ServerProfile profile) =>
+      _secure.write(key: _profileKey, value: jsonEncode(profile.toJson()));
+
+  Future<void> clearProfile() => _secure.delete(key: _profileKey);
+
+  Future<List<ServerProfile>> loadProfiles() async {
+    final raw = await _secure.read(key: _profilesKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .map((e) => ServerProfile.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveProfiles(List<ServerProfile> profiles) =>
+      _secure.write(key: _profilesKey, value: jsonEncode(profiles.map((p) => p.toJson()).toList()));
+
+  Future<void> upsertProfile(ServerProfile profile) async {
+    final profiles = await loadProfiles();
+    final key = '${profile.host}:${profile.port}';
+    final updated = profiles
+        .where((p) => '${p.host}:${p.port}' != key)
+        .toList()
+      ..add(profile);
+    await saveProfiles(updated);
+  }
+
+  Future<void> removeProfile(String host, int port) async {
+    final profiles = await loadProfiles();
+    final updated = profiles
+        .where((p) => '${p.host}:${p.port}' != '$host:$port')
+        .toList();
+    await saveProfiles(updated);
+  }
+
+  Future<List<ServiceDef>> loadServices() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_servicesKey);
+    if (raw == null || raw.isEmpty) return List.unmodifiable(defaultServices);
+    try {
+      return raw
+          .map((e) => ServiceDef.fromJson(jsonDecode(e) as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return List.unmodifiable(defaultServices);
+    }
+  }
+
+  Future<void> saveServices(List<ServiceDef> services) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _servicesKey,
+      services.map((s) => jsonEncode(s.toJson())).toList(),
+    );
+  }
+
+  Future<List<WebAppDef>> loadWebApps() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_webAppsKey);
+    if (raw == null || raw.isEmpty) return List.unmodifiable(defaultWebApps);
+    try {
+      return raw
+          .map((e) => WebAppDef.fromJson(jsonDecode(e) as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return List.unmodifiable(defaultWebApps);
+    }
+  }
+
+  Future<void> saveWebApps(List<WebAppDef> apps) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _webAppsKey,
+      apps.map((a) => jsonEncode(a.toJson())).toList(),
+    );
+  }
+
+  Future<bool> loadDarkMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_themeKey) ?? false;
+  }
+
+  Future<void> saveDarkMode(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_themeKey, value);
+  }
+
+  Future<bool> loadDynamicColor() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_dynamicColorKey) ?? true;
+  }
+
+  Future<void> saveDynamicColor(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_dynamicColorKey, value);
+  }
+
+  Future<String> loadLanguage() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_languageKey) ?? 'id';
+  }
+
+  Future<void> saveLanguage(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, value);
+  }
+
+  Future<List<AlertItem>> loadAlerts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_alertsKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List<dynamic>)
+          .map((e) => AlertItem.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> addAlert(AlertItem item) async {
+    final prefs = await SharedPreferences.getInstance();
+    final existing = await loadAlerts();
+    final updated = [item, ...existing].take(120).toList();
+    await prefs.setString(
+      _alertsKey,
+      jsonEncode(updated.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<void> clearAlerts() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_alertsKey);
+  }
+
+  Future<List<HealthPoint>> loadHealth(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_healthPrefix$serverKey');
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List<dynamic>)
+          .map((e) => HealthPoint.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> addHealth(String serverKey, HealthPoint point) async {
+    final prefs = await SharedPreferences.getInstance();
+    final points = await loadHealth(serverKey);
+    final updated = [...points, point].take(48).toList();
+    await prefs.setString(
+      '$_healthPrefix$serverKey',
+      jsonEncode(updated.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<List<ChatSession>> loadChatSessions(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_chatPrefix$serverKey');
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List<dynamic>)
+          .map((e) => ChatSession.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveChatSessions(
+    String serverKey,
+    List<ChatSession> sessions,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final sorted = [...sessions]..sort((a, b) => b.updated.compareTo(a.updated));
+    await prefs.setString(
+      '$_chatPrefix$serverKey',
+      jsonEncode(sorted.take(40).map((e) => e.toJson()).toList()),
+    );
+  }
+
+  /// Data mentah untuk ekspor terenkripsi.
+  Future<Map<String, dynamic>> exportConfig() async {
+    final profiles = await loadProfiles();
+    final current = await loadProfile();
+    if (current != null &&
+        !profiles.any((p) => p.host == current.host && p.port == current.port)) {
+      profiles.add(current);
+    }
+    final servers = <Map<String, dynamic>>[];
+    for (final profile in profiles) {
+      final key = '${profile.host}:${profile.port}';
+      final services = await loadServicesFor(key);
+      final webApps = await loadWebAppsFor(key);
+      servers.add({
+        'profile': profile.toJson(),
+        'services': services?.map((e) => e.toJson()).toList(),
+        'webApps': webApps?.map((e) => e.toJson()).toList(),
+      });
+    }
+    return {
+      'app': 'ServerSaku',
+      'version': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'servers': servers,
+      'services': (await loadServices()).map((e) => e.toJson()).toList(),
+      'webApps': (await loadWebApps()).map((e) => e.toJson()).toList(),
+      'settings': {
+        'dark': await loadDarkMode(),
+        'dynamicColor': await loadDynamicColor(),
+        'language': await loadLanguage(),
+      },
+    };
+  }
+
+  /// Menggabungkan konfigurasi hasil impor dengan data yang ada.
+  Future<void> importConfig(Map<String, dynamic> data) async {
+    final servers = (data['servers'] as List<dynamic>? ?? []);
+    final profiles = await loadProfiles();
+    for (final raw in servers) {
+      if (raw is! Map<String, dynamic>) continue;
+      final profileRaw = raw['profile'];
+      if (profileRaw is! Map<String, dynamic>) continue;
+      final profile = ServerProfile.fromJson(profileRaw);
+      if (profile.host.isEmpty) continue;
+      final key = '${profile.host}:${profile.port}';
+      final updated = profiles
+          .where((p) => '${p.host}:${p.port}' != key)
+          .toList()
+        ..add(profile);
+      profiles
+        ..clear()
+        ..addAll(updated);
+      final services = (raw['services'] as List<dynamic>?)
+          ?.map((e) => ServiceDef.fromJson(e as Map<String, dynamic>))
+          .toList();
+      final webApps = (raw['webApps'] as List<dynamic>?)
+          ?.map((e) => WebAppDef.fromJson(e as Map<String, dynamic>))
+          .toList();
+      if (services != null && services.isNotEmpty) {
+        await saveDiscovery(key, services, webApps ?? const []);
+      }
+    }
+    await saveProfiles(profiles);
+    final globalServices = (data['services'] as List<dynamic>?)
+        ?.map((e) => ServiceDef.fromJson(e as Map<String, dynamic>))
+        .toList();
+    if (globalServices != null && globalServices.isNotEmpty) {
+      await saveServices(globalServices);
+    }
+    final globalWebApps = (data['webApps'] as List<dynamic>?)
+        ?.map((e) => WebAppDef.fromJson(e as Map<String, dynamic>))
+        .toList();
+    if (globalWebApps != null && globalWebApps.isNotEmpty) {
+      await saveWebApps(globalWebApps);
+    }
+    final settings = data['settings'];
+    if (settings is Map<String, dynamic>) {
+      if (settings['dark'] is bool) await saveDarkMode(settings['dark'] as bool);
+      if (settings['dynamicColor'] is bool) {
+        await saveDynamicColor(settings['dynamicColor'] as bool);
+      }
+      if (settings['language'] is String) {
+        await saveLanguage(settings['language'] as String);
+      }
+    }
+  }
+
+  /// Konfigurasi layanan/web app disimpan per server supaya VPS berbeda
+  /// tidak memakai daftar dari VPS lain.
+  Future<List<ServiceDef>?> loadServicesFor(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList('${_discoveryPrefix}${serverKey}_services');
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return raw
+          .map((e) => ServiceDef.fromJson(jsonDecode(e) as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<WebAppDef>?> loadWebAppsFor(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList('${_discoveryPrefix}${serverKey}_webapps');
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return raw
+          .map((e) => WebAppDef.fromJson(jsonDecode(e) as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveDiscovery(
+    String serverKey,
+    List<ServiceDef> services,
+    List<WebAppDef> webApps,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      '${_discoveryPrefix}${serverKey}_services',
+      services.map((s) => jsonEncode(s.toJson())).toList(),
+    );
+    await prefs.setStringList(
+      '${_discoveryPrefix}${serverKey}_webapps',
+      webApps.map((a) => jsonEncode(a.toJson())).toList(),
+    );
+  }
+}

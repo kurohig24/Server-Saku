@@ -1,0 +1,9 @@
+1.2.0 (3)
+- Neobrutal dock with 5 destinations, quick actions and a dedicated settings button.
+- New mascot artwork, launcher icon and full-screen splash.
+- Redesigned saved-server cards on the login screen.
+- Home widget with server status and backup countdown.
+- AI streaming with saved sessions, file attachments and output preview.
+- SFTP file manager: search, preview, rename, chmod, upload and delete.
+- Multi-server dashboard with health history and groups.
+- Indonesian/English UI and encrypted config export/import.

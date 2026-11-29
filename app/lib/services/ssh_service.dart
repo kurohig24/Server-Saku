@@ -1,0 +1,246 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dartssh2/dartssh2.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/models.dart';
+import 'key_service.dart';
+
+/// Koneksi SSH tunggal yang dipakai seluruh layar.
+/// Kredensial tidak pernah ditulis ke log maupun UI setelah tersimpan.
+class SshService {
+  SSHClient? _client;
+  ServerProfile? _profile;
+  final List<SSHForwardChannel> _forwards = [];
+  final List<StreamSubscription<dynamic>> _tunnelSubs = [];
+
+  /// Dipanggil otomatis saat koneksi putus (errno 103 / connection abort).
+  Future<bool> Function()? onReconnect;
+
+  bool get isConnected => _client != null;
+  ServerProfile? get profile => _profile;
+
+  SSHClient get _required {
+    final client = _client;
+    if (client == null) throw StateError('Belum terhubung ke server.');
+    return client;
+  }
+
+  /// Akses client mentah untuk SFTP / perintah streaming.
+  SSHClient get rawClient => _required;
+
+  /// Null kalau belum terhubung; dipakai untuk mendeteksi koneksi baru.
+  SSHClient? get clientOrNull => _client;
+
+  static bool _isConnectionError(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('connection') ||
+        text.contains('socket') ||
+        text.contains('abort') ||
+        text.contains('errno = 103') ||
+        text.contains('broken pipe') ||
+        text.contains('closed');
+  }
+
+  Future<T> _retry<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } catch (error) {
+      final callback = onReconnect;
+      if (_isConnectionError(error) && callback != null && await callback()) {
+        return action();
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> connect(
+    ServerProfile profile, {
+    required Future<bool> Function(String type, String fingerprint) verifyHost,
+  }) async {
+    disconnect();
+
+    final socket = await SSHSocket.connect(profile.host, profile.port);
+    final prefs = await SharedPreferences.getInstance();
+    final known = prefs.getStringList('known_hosts') ?? <String>[];
+
+    Future<bool> accept(String type, Uint8List fingerprint) async {
+      final fp = utf8.decode(fingerprint, allowMalformed: true);
+      final savedKey = '${profile.host}:${profile.port}';
+      for (final entry in known) {
+        if (entry.startsWith('$savedKey ')) {
+          return entry.substring(savedKey.length + 1) == fp;
+        }
+      }
+      final approved = await verifyHost(type, fp);
+      if (approved) {
+        await prefs.setStringList('known_hosts', [
+          ...known.where((e) => !e.startsWith('$savedKey ')),
+          '$savedKey $fp',
+        ]);
+      }
+      return approved;
+    }
+
+    final identities = profile.useKey ? await KeyService().identities() : const <SSHIdentity>[];
+    final client = SSHClient(
+      socket,
+      username: profile.username,
+      identities: identities,
+      onPasswordRequest: () => profile.password,
+      onVerifyHostKey: accept,
+      handshakeTimeout: const Duration(seconds: 20),
+      authTimeout: const Duration(seconds: 20),
+    );
+
+    try {
+      await client.authenticated;
+    } catch (_) {
+      client.close();
+      rethrow;
+    }
+
+    _client = client;
+    _profile = profile;
+  }
+
+  Future<String> run(String command, {bool includeStderr = false}) =>
+      _retry(() async {
+        final output = await _required
+            .run(command, stderr: includeStderr)
+            .timeout(const Duration(seconds: 25));
+        return utf8.decode(output, allowMalformed: true).trim();
+      });
+
+  /// Perintah lama (apt upgrade, opencode run) dengan timeout besar.
+  Future<String> runLong(
+    String command, {
+    Duration timeout = const Duration(minutes: 10),
+  }) =>
+      _retry(() async {
+        final output =
+            await _required.run(command, stderr: true).timeout(timeout);
+        return utf8.decode(output, allowMalformed: true).trim();
+      });
+
+  /// Ganti password user SSH sekarang (root tidak perlu password lama).
+  Future<String> changePassword(String newPassword) async {
+    final session = await _required.execute('passwd ${_profile!.username}');
+    session.stdin.add(utf8.encode('$newPassword\n$newPassword\n'));
+    await session.stdin.close();
+    final stdout = await _collect(session.stdout);
+    final stderr = await _collect(session.stderr);
+    await session.done.timeout(const Duration(seconds: 30));
+    return '$stdout$stderr'.trim();
+  }
+
+  /// Jalankan perintah systemd. Untuk user non-root, password dikirim lewat
+  /// stdin (bukan argv) agar tidak terlihat di `ps`.
+  Future<String> systemctl(String action, String unit) async {
+    final command = 'systemctl $action ${_shellQuote(unit)} 2>&1';
+    final profile = _profile!;
+    if (profile.username == 'root') return run(command);
+
+    final session = await _required.execute('sudo -S -p "" $command');
+    session.stdin.add(utf8.encode('${profile.password}\n'));
+    await session.stdin.close();
+    final stdout = await _collect(session.stdout);
+    final stderr = await _collect(session.stderr);
+    await session.done;
+    final result = '$stdout$stderr'.trim();
+    return result.isEmpty ? 'Perintah dijalankan.' : result;
+  }
+
+  Future<String> readLog(String unit, {int lines = 80}) async {
+    return run(
+      'journalctl -u ${_shellQuote(unit)} -n $lines --no-pager 2>&1 || tail -n $lines /var/log/syslog 2>&1',
+      includeStderr: true,
+    );
+  }
+
+  Future<SSHSession> openShell({SSHPtyConfig? pty}) =>
+      _retry(() => _required.shell(pty: pty));
+
+  /// Membuka port lokal yang diteruskan ke port di VPS (seperti `ssh -L`).
+  Future<TunnelHandle> openTunnel(String remoteHost, int remotePort) =>
+      _retry(() async {
+    final server = await ServerSocket.bind('127.0.0.1', 0);
+    final client = _required;
+
+    void onSocket(Socket socket) async {
+      try {
+        final forward = await client.forwardLocal(remoteHost, remotePort);
+        _forwards.add(forward);
+        final inputSub = socket.listen(
+          (data) => forward.sink.add(data),
+          onError: (_) => forward.sink.close(),
+          onDone: () => forward.sink.close(),
+          cancelOnError: true,
+        );
+        final outputSub = forward.stream.listen(
+          (data) => socket.add(data),
+          onError: (_) => socket.close(),
+          onDone: () => socket.close(),
+          cancelOnError: true,
+        );
+        _tunnelSubs.addAll([inputSub, outputSub]);
+      } catch (_) {
+        socket.close();
+      }
+    }
+
+    final serverSub = server.listen(onSocket);
+    return TunnelHandle(server, serverSub);
+  });
+
+  static String quote(String value) => _shellQuote(value);
+
+  static String _shellQuote(String value) {
+    if (RegExp(r'^[A-Za-z0-9_.@:\-/]+$').hasMatch(value)) return value;
+    return "'${value.replaceAll("'", "'\\''")}'";
+  }
+
+  static Future<String> _collect(Stream<Uint8List> stream) async {
+    final buffer = StringBuffer();
+    await for (final chunk in stream) {
+      buffer.write(utf8.decode(chunk, allowMalformed: true));
+    }
+    return buffer.toString();
+  }
+
+  void disposeTunnels() {
+    for (final sub in _tunnelSubs) {
+      sub.cancel();
+    }
+    _tunnelSubs.clear();
+    for (final forward in _forwards) {
+      forward.close();
+    }
+    _forwards.clear();
+  }
+
+  void disconnect() {
+    disposeTunnels();
+    _client?.close();
+    _client = null;
+    _profile = null;
+  }
+}
+
+class TunnelHandle {
+  final ServerSocket _server;
+  final StreamSubscription<Socket> _subscription;
+
+  TunnelHandle(this._server, this._subscription);
+
+  int get port => _server.port;
+  String get url => 'http://127.0.0.1:$port/';
+
+  void close() {
+    _subscription.cancel();
+    _server.close();
+  }
+}
