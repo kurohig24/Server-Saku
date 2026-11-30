@@ -90,6 +90,24 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
             nextBackup:
                 '${state.backupHour.toString().padLeft(2, '0')}:${state.backupMinute.toString().padLeft(2, '0')}',
           ),
+          const SizedBox(height: 12),
+          SoftCard(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.t('widgetSettings.variants'),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  L10n.t('widgetSettings.variantsSub'),
+                  style: context.theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 18),
           SoftCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

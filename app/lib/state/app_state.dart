@@ -46,6 +46,9 @@ class AppState extends ChangeNotifier {
   bool ready = false;
   bool connecting = false;
   String? lastError;
+
+  /// Rute yang diminta dari widget layar utama (AI, File, Terminal, dll).
+  String? pendingRoute;
   DateTime? _lastWidgetRefresh;
   Timer? _alertTimer;
   Map<String, String> _lastStatuses = {};
@@ -84,6 +87,16 @@ class AppState extends ChangeNotifier {
       dynamicColor = true;
     }
     accentColor = await PlatformService.systemAccentColor();
+    final widgetTarget = await PlatformService.consumeWidgetTarget();
+    if (widgetTarget != null && widgetTarget.isNotEmpty) {
+      pendingRoute = switch (widgetTarget) {
+        'ai' => '/ai',
+        'files' => '/files',
+        'services' => '/services',
+        'terminal' => '/terminal',
+        _ => '/home',
+      };
+    }
     try {
       language = await store.loadLanguage();
     } catch (_) {

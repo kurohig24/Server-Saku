@@ -1205,6 +1205,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         model: _selected!,
         uploadedPath: remotePath,
         sessionId: _remoteSessionId,
+        analyzingText: L10n.t('ai.analyzingFile'),
         onProgress: (partial) {
           if (!mounted) return;
           setState(() {

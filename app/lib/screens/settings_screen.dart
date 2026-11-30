@@ -946,7 +946,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 26, 20, 40),
               child: Text(
-                L10n.t('settings.footer', {'version': '1.4.2'}),
+                L10n.t('settings.footer', {'version': '1.4.3'}),
                 textAlign: TextAlign.center,
                 style: context.theme.textTheme.bodySmall,
               ),

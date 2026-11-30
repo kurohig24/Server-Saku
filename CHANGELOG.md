@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3 (8) — 2026-11-30
+
+- Analisis dokumen di AI Chat tidak lagi mudah timeout: file doc/docx/xls/xlsx/ppt/pptx/pdf/odt diekstrak jadi teks di VPS sebelum dikirim ke model, waktu tunggu diperpanjang sampai 15 menit, dan ada indikator "Membaca dan mengekstrak isi file".
+- Widget didesain ulang neobrutalis berwarna dengan kartu CPU/RAM/Disk dan memakai 3 gambar kucing statis.
+- Widget baru: **Aksi Cepat** (Server, AI Chat, File, Terminal) dan **Teman Kucing** (gambar kucing berganti sesuai status server). Tombol widget membuka langsung halaman yang dituju.
+
 ## 1.4.2 (7) — 2026-11-30
 
 - Perbaikan: kartu pratinjau output kini dilampirkan langsung ke pesan AI yang bersangkutan, bukan lagi bergantung pada penyebutan nama file di teks jawaban.
