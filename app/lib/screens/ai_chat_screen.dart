@@ -19,7 +19,7 @@ import '../state/app_state.dart';
 
 const _presetKeys = ['default', 'sysadmin', 'short', 'steps'];
 
-List<InlineSpan> _inlineSpans(String text, TextStyle base) {
+List<InlineSpan> _inlineSpans(String text, TextStyle base, {required bool dark}) {
   final spans = <InlineSpan>[];
   final pattern = RegExp(r'(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*)');
   var cursor = 0;
@@ -38,7 +38,7 @@ List<InlineSpan> _inlineSpans(String text, TextStyle base) {
         text: token.substring(1, token.length - 1),
         style: base.copyWith(
           fontFamily: 'monospace',
-          backgroundColor: Palette.creamDeep,
+          backgroundColor: dark ? Palette.surfaceDarkAlt : Palette.creamDeep,
         ),
       ));
     } else {
@@ -55,18 +55,18 @@ List<InlineSpan> _inlineSpans(String text, TextStyle base) {
   return spans;
 }
 
-const _codeBase = TextStyle(
-  fontFamily: 'monospace',
-  fontSize: 11.5,
-  height: 1.5,
-  color: Palette.ink,
-);
+TextStyle _codeStyle(bool dark) => TextStyle(
+      fontFamily: 'monospace',
+      fontSize: 11.5,
+      height: 1.5,
+      color: dark ? Palette.cream : Palette.ink,
+    );
 
 final _codePattern = RegExp(
   r'''(#[^\n]*|//[^\n]*|/\*[\s\S]*?\*/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(if|else|elif|for|while|return|function|const|let|var|class|import|from|def|async|await|sudo|systemctl|apt|get|cd|ls|cat|grep|echo|export|mkdir|rm|docker|nginx|chmod|chown|curl|wget|tail|head|sed|awk|pgrep|pkill|nohup)\b''',
 );
 
-List<TextSpan> _codeSpans(String code) {
+List<TextSpan> _codeSpans(String code, {required bool dark}) {
   final spans = <TextSpan>[];
   var cursor = 0;
   for (final match in _codePattern.allMatches(code)) {
@@ -79,21 +79,24 @@ List<TextSpan> _codeSpans(String code) {
     if (comment != null) {
       spans.add(TextSpan(
         text: comment,
-        style: const TextStyle(
-          color: Palette.inkSoft,
+        style: TextStyle(
+          color: dark ? const Color(0xFF9A8F84) : Palette.inkSoft,
           fontStyle: FontStyle.italic,
         ),
       ));
     } else if (string != null) {
       spans.add(TextSpan(
         text: string,
-        style: const TextStyle(color: Palette.pine, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          color: dark ? Palette.neoGreen : Palette.pine,
+          fontWeight: FontWeight.w700,
+        ),
       ));
     } else if (keyword != null) {
       spans.add(TextSpan(
         text: keyword,
-        style: const TextStyle(
-          color: Palette.tangerineDeep,
+        style: TextStyle(
+          color: dark ? Palette.neoYellow : Palette.tangerineDeep,
           fontWeight: FontWeight.w800,
         ),
       ));
@@ -107,10 +110,11 @@ List<TextSpan> _codeSpans(String code) {
 }
 
 class _CodeBlock extends StatelessWidget {
-  const _CodeBlock(this.code, this.language);
+  const _CodeBlock(this.code, this.language, {required this.dark});
 
   final String code;
   final String language;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -119,31 +123,38 @@ class _CodeBlock extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: Palette.creamDeep.withValues(alpha: 0.55),
+        color: dark ? Palette.surfaceDarkAlt : Palette.creamDeep.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Palette.neoBorder, width: 1.5),
+        border: Border.all(
+          color: dark ? const Color(0xFF574E46) : Palette.neoBorder,
+          width: 1.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.fromLTRB(10, 5, 5, 5),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: Palette.neoBorder, width: 1.5),
+                bottom: BorderSide(
+                  color: dark ? const Color(0xFF574E46) : Palette.neoBorder,
+                  width: 1.5,
+                ),
               ),
             ),
             child: Row(
               children: [
-                Icon(Icons.code_rounded, size: 14, color: Palette.tangerineDeep),
+                Icon(Icons.code_rounded, size: 14,
+                    color: dark ? Palette.neoYellow : Palette.tangerineDeep),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
-                      color: Palette.inkSoft,
+                      color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
                     ),
                   ),
                 ),
@@ -155,10 +166,11 @@ class _CodeBlock extends StatelessWidget {
                       SnackBar(content: Text(L10n.t('common.copied'))),
                     );
                   },
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
                     child: Icon(Icons.copy_rounded,
-                        size: 15, color: Palette.inkSoft),
+                        size: 15,
+                        color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft),
                   ),
                 ),
               ],
@@ -167,7 +179,7 @@ class _CodeBlock extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(10),
             child: SelectableText.rich(
-              TextSpan(style: _codeBase, children: _codeSpans(code)),
+              TextSpan(style: _codeStyle(dark), children: _codeSpans(code, dark: dark)),
             ),
           ),
         ],
@@ -176,8 +188,9 @@ class _CodeBlock extends StatelessWidget {
   }
 }
 
-Widget _markdownText(String text, TextStyle base) => SelectableText.rich(
-      TextSpan(style: base, children: _inlineSpans(text, base)),
+Widget _markdownText(String text, TextStyle base, {required bool dark}) =>
+    SelectableText.rich(
+      TextSpan(style: base, children: _inlineSpans(text, base, dark: dark)),
     );
 
 bool _isTableStart(List<String> lines, int index) {
@@ -196,7 +209,7 @@ List<String> _tableCells(String line) {
   return value.split('|').map((e) => e.trim()).toList();
 }
 
-Widget _markdownTable(List<List<String>> rows) {
+Widget _markdownTable(List<List<String>> rows, {required bool dark}) {
   if (rows.isEmpty) return const SizedBox.shrink();
   final columns = rows.map((r) => r.length).reduce((a, b) => a > b ? a : b);
   return SingleChildScrollView(
@@ -204,18 +217,26 @@ Widget _markdownTable(List<List<String>> rows) {
     child: Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        border: Border.all(color: Palette.neoBorder, width: 1.5),
+        border: Border.all(
+          color: dark ? const Color(0xFF574E46) : Palette.neoBorder,
+          width: 1.5,
+        ),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Table(
         defaultColumnWidth: const IntrinsicColumnWidth(),
-        border: TableBorder.all(color: Palette.neoBorder, width: 1),
+        border: TableBorder.all(
+          color: dark ? const Color(0xFF574E46) : Palette.neoBorder,
+          width: 1,
+        ),
         children: [
           for (var r = 0; r < rows.length; r++)
             TableRow(
               decoration: r == 0
                   ? BoxDecoration(
-                      color: Palette.neoYellow.withValues(alpha: 0.55))
+                      color: dark
+                          ? const Color(0xFF5A4A16)
+                          : Palette.neoYellow.withValues(alpha: 0.55))
                   : null,
               children: [
                 for (var c = 0; c < columns; c++)
@@ -228,7 +249,7 @@ Widget _markdownTable(List<List<String>> rows) {
                         fontSize: 11.5,
                         fontWeight:
                             r == 0 ? FontWeight.w800 : FontWeight.normal,
-                        color: Palette.ink,
+                        color: dark ? Palette.cream : Palette.ink,
                       ),
                     ),
                   ),
@@ -240,10 +261,225 @@ Widget _markdownTable(List<List<String>> rows) {
   );
 }
 
+/// Perintah SSH yang diusulkan AI dalam mode Copilot.
+class _CommandProposal {
+  final String command;
+  final String note;
+  final String risk;
+
+  const _CommandProposal({
+    required this.command,
+    this.note = '',
+    this.risk = 'low',
+  });
+}
+
+const _highRiskPatterns = [
+  'rm -rf /', 'rm -fr /', 'mkfs', 'dd if=', 'reboot', 'shutdown',
+  'halt', 'init 0', 'chmod -r 777 /', 'chmod -r 777 /etc',
+  'iptables -f', 'ufw disable', 'passwd', 'userdel', 'deluser',
+  'curl ', 'wget ', ':(){', 'fork bomb',
+];
+const _mediumRiskPatterns = [
+  'rm ', 'mv ', 'cp ', 'systemctl stop', 'systemctl restart',
+  'systemctl disable', 'service restart', 'service stop',
+  'apt remove', 'apt purge', 'apt-get remove', 'apt-get purge',
+  'yum remove', 'dnf remove', 'kill ', 'pkill', 'killall',
+  'chown', 'chmod', 'docker rm', 'docker stop', 'docker system prune',
+  'truncate', '> /', 'tee /', 'crontab -r',
+];
+
+String _detectRisk(String command) {
+  final lower = command.toLowerCase();
+  // curl/wget boleh dipakai untuk baca API; hanya berisiko bila dipipe ke shell.
+  final piped = lower.contains('| sh') || lower.contains('| bash') ||
+      lower.contains('|sh') || lower.contains('|bash');
+  for (final pattern in _highRiskPatterns) {
+    if ((pattern == 'curl ' || pattern == 'wget ') && !piped) continue;
+    if (lower.contains(pattern)) return 'high';
+  }
+  for (final pattern in _mediumRiskPatterns) {
+    if (lower.contains(pattern)) return 'medium';
+  }
+  return 'low';
+}
+
+int _riskRank(String risk) => switch (risk) {
+      'high' => 3,
+      'medium' => 2,
+      _ => 1,
+    };
+
+bool _isBlockedCommand(String command) {
+  final lower = command.toLowerCase().trim();
+  return lower.startsWith('rm -rf /') ||
+      lower.startsWith('rm -fr /') ||
+      lower.contains('mkfs') ||
+      lower.contains('dd if=') ||
+      lower.contains(':(){') ||
+      lower.contains('fork bomb');
+}
+
+_CommandProposal? _parseCommandProposal(String raw, String language) {
+  final lang = language.toLowerCase().trim();
+  if (lang == 'serversaku-command' || lang == 'serversaku') {
+    try {
+      final decoded = jsonDecode(raw.trim());
+      if (decoded is Map<String, dynamic>) {
+        final cmd = (decoded['command'] as String? ?? '').trim();
+        if (cmd.isNotEmpty) {
+          final claimed = (decoded['risk'] as String? ?? 'low').toLowerCase();
+          final detected = _detectRisk(cmd);
+          return _CommandProposal(
+            command: cmd,
+            note: decoded['note'] as String? ?? '',
+            risk: _riskRank(claimed) > _riskRank(detected) ? claimed : detected,
+          );
+        }
+      }
+    } catch (_) {
+      final line = raw.split('\n').firstWhere(
+            (l) => l.trim().isNotEmpty,
+            orElse: () => '',
+          );
+      if (line.trim().isNotEmpty) {
+        return _CommandProposal(
+          command: line.trim(),
+          risk: _detectRisk(line),
+        );
+      }
+    }
+    return null;
+  }
+  if (['bash', 'sh', 'shell', 'console', 'text'].contains(lang)) {
+    final lines = raw
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty && !l.startsWith('#'))
+        .toList();
+    if (lines.length == 1) {
+      return _CommandProposal(
+        command: lines.first,
+        risk: _detectRisk(lines.first),
+      );
+    }
+  }
+  return null;
+}
+
+class _CommandCard extends StatelessWidget {
+  const _CommandCard({
+    required this.proposal,
+    required this.dark,
+    required this.onRun,
+  });
+
+  final _CommandProposal proposal;
+  final bool dark;
+  final VoidCallback onRun;
+
+  @override
+  Widget build(BuildContext context) {
+    final risk = proposal.risk;
+    final color = risk == 'high'
+        ? Palette.rose
+        : risk == 'medium'
+            ? Palette.neoYellow
+            : Palette.neoGreen;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: dark ? Palette.surfaceDarkAlt : Palette.creamSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.terminal_rounded, size: 15, color: color),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  L10n.t('ai.copilot'),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: dark ? Palette.cream : Palette.ink,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  L10n.t('ai.commandRisk.${risk == 'medium' ? 'medium' : risk == 'high' ? 'high' : 'low'}'),
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    color: dark ? Palette.cream : Palette.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SelectableText(
+            proposal.command,
+            style: _codeStyle(dark).copyWith(fontSize: 11.5),
+          ),
+          if (proposal.note.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              proposal.note,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: onRun,
+              icon: const Icon(Icons.play_arrow_rounded, size: 16),
+              label: Text(L10n.t('ai.commandRun')),
+              style: FilledButton.styleFrom(
+                backgroundColor: color,
+                foregroundColor: Palette.ink,
+                minimumSize: const Size(0, 34),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                textStyle: const TextStyle(
+                    fontSize: 11, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Perender Markdown ringan: heading, bullet, nomor, tabel, kutipan,
 /// tebal/miring, `kode`, dan blok kode dengan label bahasa.
-Widget _assistantMarkdown(String text) {
-  final base = const TextStyle(color: Palette.ink, fontSize: 13, height: 1.45);
+Widget _assistantMarkdown(
+  String text, {
+  required bool dark,
+  bool copilot = false,
+  Future<void> Function(String command)? onRun,
+}) {
+  final base = TextStyle(
+    color: dark ? Palette.cream : Palette.ink,
+    fontSize: 13,
+    height: 1.45,
+  );
   final nodes = <Widget>[];
   final lines = text.split('\n');
   final paragraph = <String>[];
@@ -253,7 +489,7 @@ Widget _assistantMarkdown(String text) {
 
   void flushParagraph() {
     if (paragraph.isEmpty) return;
-    nodes.add(_markdownText(paragraph.join(' '), base));
+    nodes.add(_markdownText(paragraph.join(' '), base, dark: dark));
     paragraph.clear();
   }
 
@@ -269,7 +505,18 @@ Widget _assistantMarkdown(String text) {
         language = trimmed.substring(3).trim();
         code.clear();
       } else {
-        nodes.add(_CodeBlock(code.join('\n'), language));
+        final proposal = copilot
+            ? _parseCommandProposal(code.join('\n'), language)
+            : null;
+        if (proposal != null && onRun != null) {
+          nodes.add(_CommandCard(
+            proposal: proposal,
+            dark: dark,
+            onRun: () => onRun(proposal.command),
+          ));
+        } else {
+          nodes.add(_CodeBlock(code.join('\n'), language, dark: dark));
+        }
         inCode = false;
       }
       index++;
@@ -294,12 +541,15 @@ Widget _assistantMarkdown(String text) {
         rows.add(_tableCells(lines[index]));
         index++;
       }
-      nodes.add(_markdownTable(rows));
+      nodes.add(_markdownTable(rows, dark: dark));
       continue;
     }
     if (RegExp(r'^(---|\*\*\*|___)$').hasMatch(trimmed)) {
       flushParagraph();
-      nodes.add(const Divider(height: 14, color: Palette.creamDeep));
+      nodes.add(Divider(
+        height: 14,
+        color: dark ? const Color(0xFF574E46) : Palette.creamDeep,
+      ));
       index++;
       continue;
     }
@@ -315,6 +565,7 @@ Widget _assistantMarkdown(String text) {
             fontWeight: FontWeight.w800,
             fontSize: level <= 2 ? 16 : 14.5,
           ),
+          dark: dark,
         ),
       ));
       index++;
@@ -330,7 +581,11 @@ Widget _assistantMarkdown(String text) {
         ),
         child: _markdownText(
           trimmed.substring(2),
-          base.copyWith(fontStyle: FontStyle.italic, color: Palette.inkSoft),
+          base.copyWith(
+            fontStyle: FontStyle.italic,
+            color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+          ),
+          dark: dark,
         ),
       ));
       index++;
@@ -353,13 +608,13 @@ Widget _assistantMarkdown(String text) {
           children: [
             Text(
               marker,
-              style: const TextStyle(
-                color: Palette.tangerineDeep,
+              style: TextStyle(
+                color: dark ? Palette.neoYellow : Palette.tangerineDeep,
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            Expanded(child: _markdownText(content, base)),
+            Expanded(child: _markdownText(content, base, dark: dark)),
           ],
         ),
       ));
@@ -369,7 +624,20 @@ Widget _assistantMarkdown(String text) {
     paragraph.add(trimmed);
     index++;
   }
-  if (inCode) nodes.add(_CodeBlock(code.join('\n'), language));
+  if (inCode) {
+    final proposal = copilot
+        ? _parseCommandProposal(code.join('\n'), language)
+        : null;
+    if (proposal != null && onRun != null) {
+      nodes.add(_CommandCard(
+        proposal: proposal,
+        dark: dark,
+        onRun: () => onRun(proposal.command),
+      ));
+    } else {
+      nodes.add(_CodeBlock(code.join('\n'), language, dark: dark));
+    }
+  }
   flushParagraph();
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: nodes);
 }
@@ -742,6 +1010,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
   bool _healthBusy = false;
   bool _busy = false;
   String _preset = 'default';
+  String _effort = 'medium';
+  bool _copilot = false;
+  String _note = '';
   String? _remoteSessionId;
   String? _localSessionId;
   List<ChatSession> _sessions = [];
@@ -757,6 +1028,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     _serverKey = state.serverKey ??
         '${state.profile?.host ?? 'unknown'}:${state.profile?.port ?? 22}';
     _loadSessions();
+    _loadServerNote();
     _messages.add(_Message(false, text: L10n.t('ai.connecting')));
     // Pastikan folder output ada di file manager sebelum file pertama tiba.
     PlatformService.ensureOutputFolder();
@@ -768,6 +1040,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
         await context.read<AppState>().store.loadChatSessions(_serverKey);
     if (!mounted) return;
     setState(() => _sessions = sessions);
+  }
+
+  Future<void> _loadServerNote() async {
+    final note = await context.read<AppState>().store.loadServerNote(_serverKey);
+    if (!mounted) return;
+    setState(() => _note = note);
   }
 
   Future<void> _saveSession() async {
@@ -784,6 +1062,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
       remoteId: _remoteSessionId,
       updated: DateTime.now(),
       preset: _preset,
+      effort: _effort,
+      copilot: _copilot,
       messages: _messages
           .where((m) => !m.loading && m.text.trim().isNotEmpty)
           .map((m) => ChatMessage(
@@ -912,6 +1192,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
     setState(() {
       _selected = model ?? _selected;
       _preset = session.preset;
+      _effort = session.effort;
+      _copilot = session.copilot;
       _remoteSessionId = session.remoteId;
       _localSessionId = session.id;
       _messages
@@ -1003,6 +1285,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           subtitle: Text(
                             '${session.messages.length} pesan • '
                             '${session.preset == 'default' ? L10n.t('ai.preset.default') : L10n.t('ai.preset.${session.preset}')} • '
+                            '${L10n.t('ai.effort.${session.effort}').split(' • ').first}'
+                            '${session.copilot ? ' • ${L10n.t('ai.copilot')}' : ''} • '
                             '${session.updated.day}/${session.updated.month} '
                             '${session.updated.hour.toString().padLeft(2, '0')}:'
                             '${session.updated.minute.toString().padLeft(2, '0')}',
@@ -1111,6 +1395,160 @@ class _AiChatScreenState extends State<AiChatScreen> {
   String get _presetPrompt =>
       _preset == 'default' ? '' : L10n.t('ai.presetPrompt.$_preset');
 
+  String get _effortPrompt => L10n.t('ai.effortPrompt.$_effort');
+
+  String get _copilotPrompt => _copilot ? L10n.t('ai.copilotPrompt') : '';
+
+  String get _notePrompt => _note.trim().isEmpty
+      ? ''
+      : L10n.t('ai.notePrompt', {'note': _note.trim()});
+
+  Future<void> _pickEffort() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: context.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(L10n.t('ai.effortTitle'),
+                style: ctx.theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            for (final key in ['low', 'medium', 'high'])
+              RadioListTile<String>(
+                value: key,
+                groupValue: _effort,
+                contentPadding: EdgeInsets.zero,
+                title: Text(L10n.t('ai.effort.$key')),
+                subtitle: Text(L10n.t('ai.effortHint.$key')),
+                onChanged: (value) => Navigator.pop(ctx, value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _effort = picked);
+      await _saveSession();
+    }
+  }
+
+  Future<void> _toggleCopilot() async {
+    setState(() => _copilot = !_copilot);
+    if (_copilot) _toast(L10n.t('ai.copilotHint'));
+    await _saveSession();
+  }
+
+  Future<void> _editNote() async {
+    final controller = TextEditingController(text: _note);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(L10n.t('ai.noteTitle')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(L10n.t('ai.noteHint'),
+                style: ctx.theme.textTheme.bodySmall),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 5,
+              maxLength: 1200,
+              decoration: InputDecoration(
+                hintText: 'Production VPS, jangan restart nginx…',
+                fillColor: ctx.surfaceAlt,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(L10n.t('common.save'))),
+        ],
+      ),
+    );
+    if (saved != true || !mounted) return;
+    final note = controller.text.trim();
+    await context.read<AppState>().store.saveServerNote(_serverKey, note);
+    setState(() => _note = note);
+    _toast(L10n.t('ai.noteSaved'));
+  }
+
+  Future<void> _runCommand(String command) async {
+    if (_busy) {
+      _toast(L10n.t('common.busy'));
+      return;
+    }
+    if (_isBlockedCommand(command)) {
+      _toast(L10n.t('ai.commandBlocked'));
+      return;
+    }
+    final risk = _detectRisk(command);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(L10n.t('ai.commandConfirm')),
+        content: Text(
+          risk == 'low'
+              ? L10n.t('ai.commandConfirmSafe', {'command': command})
+              : L10n.t('ai.commandConfirmBody', {'command': command}),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(L10n.t('ai.commandRun'))),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _messages.add(_Message(true, text: '\$ $command'));
+    });
+    _scrollToBottom();
+    final result = _Message(false, loading: true);
+    setState(() => _messages.add(result));
+    try {
+      final output = await _api.runCommand(command);
+      if (!mounted) return;
+      setState(() {
+        result.loading = false;
+        result.text =
+            '${L10n.t('ai.commandDone')}\n\n```text\n$output\n```';
+      });
+      _scrollToBottom();
+      await _saveSession();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        result.loading = false;
+        result.text = L10n.t('ai.commandFailed', {'error': '$e'});
+      });
+      _scrollToBottom();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _pickFile() async {
     final result = await FilePicker.pickFiles(withData: true);
     final picked = result?.files.single;
@@ -1198,14 +1636,20 @@ class _AiChatScreenState extends State<AiChatScreen> {
         }
       }
       final startedAt = DateTime.now();
-      final prefix = _presetPrompt;
-      final effective = prefix.isEmpty ? prompt : '$prefix\n\n$prompt';
+      final prefixes = [
+        _presetPrompt,
+        _notePrompt,
+      ].where((value) => value.trim().isNotEmpty).toList();
+      final effective =
+          prefixes.isEmpty ? prompt : '${prefixes.join('\n\n')}\n\n$prompt';
       final reply = await _api.chat(
         text: effective,
         model: _selected!,
         uploadedPath: remotePath,
         sessionId: _remoteSessionId,
         analyzingText: L10n.t('ai.analyzingFile'),
+        effortInstruction: _effortPrompt,
+        copilotInstruction: _copilotPrompt,
         onProgress: (partial) {
           if (!mounted) return;
           setState(() {
@@ -1301,6 +1745,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
       ..writeln('- Server: ${context.read<AppState>().profile?.name ?? '-'}')
       ..writeln('- Model: ${_selected?.key ?? '-'}')
       ..writeln('- Preset: ${L10n.t('ai.preset.$_preset')}')
+      ..writeln('- Effort: ${L10n.t('ai.effort.$_effort')}')
+      ..writeln('- Copilot: ${_copilot ? L10n.t('common.enabled') : L10n.t('common.disabled')}')
+      ..writeln('- Catatan server: ${_note.isEmpty ? '-' : _note}')
       ..writeln('- Diekspor: ${DateTime.now().toIso8601String()}')
       ..writeln()
       ..writeln('---');
@@ -1518,6 +1965,46 @@ class _AiChatScreenState extends State<AiChatScreen> {
     super.dispose();
   }
 
+  Widget _bannerChip({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool active = false,
+  }) {
+    final borderColor = active ? Palette.tangerineDeep : Palette.neoBorder;
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: active
+              ? Palette.neoYellow.withValues(alpha: 0.45)
+              : (context.isDark ? Palette.surfaceDarkAlt : Colors.white),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: borderColor, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: Palette.tangerineDeep),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                color: context.isDark && !active
+                    ? Palette.cream
+                    : Palette.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _modelBanner() {
     return Material(
       color: Palette.tangerine.withValues(alpha: 0.12),
@@ -1564,39 +2051,42 @@ class _AiChatScreenState extends State<AiChatScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-            child: Row(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 5,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                InkWell(
-                  borderRadius: BorderRadius.circular(999),
+                _bannerChip(
+                  icon: Icons.tune_rounded,
+                  label: '${L10n.t('ai.preset')}: ${L10n.t('ai.preset.$_preset')}',
                   onTap: _pickPreset,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: context.isDark
-                          ? Palette.surfaceDarkAlt
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: Palette.neoBorder, width: 1.5),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.tune_rounded, size: 13),
-                        const SizedBox(width: 5),
-                        Text(
-                          '${L10n.t('ai.preset')}: ${L10n.t('ai.preset.$_preset')}',
-                          style: const TextStyle(
-                              fontSize: 10.5, fontWeight: FontWeight.w800),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
-                const Spacer(),
+                _bannerChip(
+                  icon: Icons.bolt_rounded,
+                  label: '${L10n.t('ai.effort')}: ${L10n.t('ai.effort.$_effort').split(' • ').first}',
+                  onTap: _pickEffort,
+                  active: _effort == 'high',
+                ),
+                _bannerChip(
+                  icon: Icons.terminal_rounded,
+                  label: _copilot ? L10n.t('ai.copilotOn') : L10n.t('ai.copilot'),
+                  onTap: _toggleCopilot,
+                  active: _copilot,
+                ),
+                _bannerChip(
+                  icon: Icons.note_alt_rounded,
+                  label: _note.isEmpty
+                      ? L10n.t('ai.note')
+                      : L10n.t('ai.noteActive'),
+                  onTap: _editNote,
+                  active: _note.isNotEmpty,
+                ),
                 Text(
                   '${_messages.where((m) => !m.loading).length} ${L10n.t('ai.messages')}',
-                  style: const TextStyle(fontSize: 10, color: Palette.inkSoft),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: context.isDark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+                  ),
                 ),
               ],
             ),
@@ -1759,11 +2249,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           bottomLeft: Radius.circular(isUser ? 18 : 4),
                           bottomRight: Radius.circular(isUser ? 4 : 18),
                         ),
-                        border: Border.all(color: Palette.neoBorder, width: 2),
-                        boxShadow: const [
+                        border: Border.all(
+                          color: context.isDark
+                              ? const Color(0xFF574E46)
+                              : Palette.neoBorder,
+                          width: 2,
+                        ),
+                        boxShadow: [
                           BoxShadow(
-                            color: Palette.neoBorder,
-                            offset: Offset(4, 4),
+                            color: context.isDark
+                                ? const Color(0xFF574E46)
+                                : Palette.neoBorder,
+                            offset: const Offset(4, 4),
                             blurRadius: 0,
                           ),
                         ],
@@ -1793,8 +2290,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                       : (_selected?.label ?? 'OpenCode'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Palette.ink,
+                                  style: TextStyle(
+                                    color: isUser || !context.isDark
+                                        ? Palette.ink
+                                        : Palette.cream,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 12,
                                   ),
@@ -1805,8 +2304,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                 elapsed == null
                                     ? timeText
                                     : '$timeText • ${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}s',
-                                style: const TextStyle(
-                                  color: Palette.inkSoft,
+                                style: TextStyle(
+                                  color: isUser || !context.isDark
+                                      ? Palette.inkSoft
+                                      : const Color(0xFFB8ADA0),
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1819,8 +2320,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   iconSize: 18,
                                   constraints: const BoxConstraints(
                                       minWidth: 26, minHeight: 26),
-                                  icon: const Icon(Icons.more_horiz_rounded,
-                                      size: 18, color: Palette.inkSoft),
+                                  icon: Icon(Icons.more_horiz_rounded,
+                                      size: 18,
+                                      color: isUser || !context.isDark
+                                          ? Palette.inkSoft
+                                          : const Color(0xFFB8ADA0)),
                                   onSelected: (action) =>
                                       _onMessageAction(action, index),
                                   itemBuilder: (ctx) => [
@@ -1861,7 +2365,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                     height: 1.45,
                                   ),
                                 )
-                              : _assistantMarkdown(message.text),
+                              : _assistantMarkdown(
+                                  message.text,
+                                  dark: context.isDark,
+                                  copilot: _copilot,
+                                  onRun: _runCommand,
+                                ),
                           if (!isUser) _outputPreview(message.outputs),
                           if (message.loading)
                             const Padding(

@@ -274,6 +274,8 @@ print(len(text))
     String? uploadedPath,
     String? sessionId,
     String analyzingText = 'Menganalisis file…',
+    String effortInstruction = '',
+    String copilotInstruction = '',
     void Function(String partial)? onProgress,
   }) async {
     Future<String> createSession() async {
@@ -323,9 +325,16 @@ print(len(text))
         ? '\n\nFile terlampir sudah diekstrak sebagai teks. Gunakan isinya '
             'sebagai sumber utama analisis.'
         : '';
+    final instructions = [
+      if (effortInstruction.trim().isNotEmpty) effortInstruction.trim(),
+      if (copilotInstruction.trim().isNotEmpty) copilotInstruction.trim(),
+    ].join('\n\n');
+    final instructionNote =
+        instructions.isEmpty ? '' : '\n\n$instructions';
     final fullText =
-        '$text$fileNote\n\nJika kamu membuat file sebagai hasil, simpan di '
-        '/root/serversaku_outputs/ dan sebutkan namanya di jawaban.';
+        '$text$fileNote$instructionNote\n\nJika kamu membuat file sebagai '
+        'hasil, simpan di /root/serversaku_outputs/ dan sebutkan namanya '
+        'di jawaban.';
     final body = <String, dynamic>{'text': fullText};
     if (attachment != null && attachment.isNotEmpty) {
       final name = attachment.split('/').last;
@@ -391,6 +400,15 @@ print(len(text))
       'OpenCode tidak merespons dalam $waitMinutes menit. '
       'Coba lagi atau periksa koneksi VPS.',
     );
+  }
+
+  /// Jalankan perintah yang diusulkan Copilot di VPS. Memakai runLong karena
+  /// perintah seperti apt/journalctl bisa memakan waktu lebih dari 25 detik.
+  Future<String> runCommand(String command) async {
+    final clean = command.trim();
+    if (clean.isEmpty) throw StateError('Perintah kosong.');
+    final output = await ssh.runLong(clean, timeout: const Duration(minutes: 8));
+    return output.isEmpty ? '(perintah selesai, tanpa output)' : output;
   }
 
   void dispose() {}

@@ -357,6 +357,12 @@ class ChatSession {
   /// Preset system prompt: default, sysadmin, short, steps.
   final String preset;
 
+  /// Kedalaman penalaran yang dipilih user: low, medium, high.
+  final String effort;
+
+  /// Mode asisten usul perintah SSH (AI Command Copilot).
+  final bool copilot;
+
   const ChatSession({
     required this.id,
     required this.title,
@@ -365,6 +371,8 @@ class ChatSession {
     this.remoteId,
     this.messages = const [],
     this.preset = 'default',
+    this.effort = 'medium',
+    this.copilot = false,
   });
 
   ChatSession copyWith({
@@ -374,6 +382,8 @@ class ChatSession {
     DateTime? updated,
     List<ChatMessage>? messages,
     String? preset,
+    String? effort,
+    bool? copilot,
   }) =>
       ChatSession(
         id: id,
@@ -383,6 +393,8 @@ class ChatSession {
         updated: updated ?? this.updated,
         messages: messages ?? this.messages,
         preset: preset ?? this.preset,
+        effort: effort ?? this.effort,
+        copilot: copilot ?? this.copilot,
       );
 
   Map<String, dynamic> toJson() => {
@@ -393,6 +405,8 @@ class ChatSession {
         'updated': updated.toIso8601String(),
         'messages': messages.map((m) => m.toJson()).toList(),
         'preset': preset,
+        'effort': effort,
+        'copilot': copilot,
       };
 
   factory ChatSession.fromJson(Map<String, dynamic> json) => ChatSession(
@@ -406,6 +420,8 @@ class ChatSession {
             .map((e) => ChatMessage.fromJson(e as Map<String, dynamic>))
             .toList(),
         preset: json['preset'] as String? ?? 'default',
+        effort: json['effort'] as String? ?? 'medium',
+        copilot: json['copilot'] as bool? ?? false,
       );
 }
 

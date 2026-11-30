@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.4 (9) — 2026-11-30
+
+- **AI Command Copilot** — mode baru yang mengusulkan perintah SSH dalam kartu aksi dengan label risiko. Perintah dijalankan hanya setelah konfirmasi; perintah destruktif katastropik diblokir.
+- **Effort model** — pengguna bisa memilih Low, Medium, atau High per percakapan. Pilihan disimpan di riwayat chat dan disertakan dalam ekspor Markdown.
+- **Catatan konteks per server** — catatan dari Setelan → Server disisipkan ke prompt AI untuk server terkait, dengan pintasan di banner AI Chat.
+- **Perbaikan mode gelap AI Chat** — teks Markdown, blok kode, tabel, bubble, dan ikon kini punya kontras yang baik di tema gelap.
+- **Launcher** — ikon baru dan label aplikasi menjadi **Server Saku** (dengan spasi), termasuk label widget.
+
 ## 1.4.3 (8) — 2026-11-30
 
 - Analisis dokumen di AI Chat tidak lagi mudah timeout: file doc/docx/xls/xlsx/ppt/pptx/pdf/odt diekstrak jadi teks di VPS sebelum dikirim ke model, waktu tunggu diperpanjang sampai 15 menit, dan ada indikator "Membaca dan mengekstrak isi file".

@@ -1,3 +1,10 @@
+1.4.4 (9)
+- AI Command Copilot proposes SSH commands with risk labels. Commands run only after confirmation, and catastrophic commands are blocked.
+- Selectable AI effort: Low, Medium, or High, saved per conversation.
+- Per-server AI context notes, accessible from Settings and the AI chat banner.
+- Dark-mode contrast fixes for AI chat Markdown, code blocks, tables, bubbles, and icons.
+- New launcher icon and app label: Server Saku (with a space).
+
 1.4.3 (8)
 - Document analysis is now reliable: PDF/Office files are extracted to text on the VPS before being sent to the AI, with a 15-minute wait window and a visible reading indicator.
 - Colorful neobrutalist widgets using three static cat images.

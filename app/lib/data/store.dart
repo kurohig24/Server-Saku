@@ -27,6 +27,7 @@ class AppStore {
   static const _alertsKey = 'alert_history';
   static const _healthPrefix = 'health_';
   static const _chatPrefix = 'chat_sessions_';
+  static const _serverNotePrefix = 'server_note_';
   static const _discoveryPrefix = 'discovery_';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
@@ -219,6 +220,22 @@ class AppStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_backupHourKey, hour);
     await prefs.setInt(_backupMinuteKey, minute);
+  }
+
+  /// Catatan konteks per server, disisipkan ke prompt AI.
+  Future<String> loadServerNote(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('$_serverNotePrefix$serverKey') ?? '';
+  }
+
+  Future<void> saveServerNote(String serverKey, String note) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = '$_serverNotePrefix$serverKey';
+    if (note.trim().isEmpty) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, note.trim());
+    }
   }
 
   Future<List<AlertItem>> loadAlerts() async {

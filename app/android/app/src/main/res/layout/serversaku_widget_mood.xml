@@ -25,7 +25,7 @@
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:text="ServerSaku"
+        android:text="Server Saku"
         android:textColor="#1A1817"
         android:textSize="12sp"
         android:textStyle="bold" />

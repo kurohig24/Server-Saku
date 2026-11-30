@@ -83,7 +83,7 @@ class AppView extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     Widget app() => MaterialApp(
-          title: 'ServerSaku',
+          title: 'Server Saku',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(
             Brightness.light,

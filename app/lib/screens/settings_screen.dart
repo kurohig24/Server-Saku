@@ -461,6 +461,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ));
   }
 
+  Future<void> _editServerNote() async {
+    final state = context.read<AppState>();
+    final key = state.serverKey ?? '';
+    final controller = TextEditingController(
+      text: await state.store.loadServerNote(key),
+    );
+    if (!mounted) return;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(L10n.t('ai.noteTitle')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(L10n.t('ai.noteHint'),
+                style: ctx.theme.textTheme.bodySmall),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 5,
+              maxLength: 1200,
+              decoration: InputDecoration(
+                hintText: 'Production VPS, jangan restart nginx…',
+                fillColor: ctx.surfaceAlt,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(L10n.t('common.save'))),
+        ],
+      ),
+    );
+    if (saved != true || !mounted) return;
+    await state.store.saveServerNote(key, controller.text);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(L10n.t('ai.noteSaved'))),
+    );
+  }
+
   Future<void> _systemUpdate() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -588,6 +638,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               MaterialPageRoute(
                   builder: (_) => const ServerSettingsScreen()),
             ),
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.serverNote'),
+            subtitle: L10n.t('settings.serverNoteSub'),
+            icon: Icons.note_alt_rounded,
+            color: Palette.pine,
+            keywords: 'catatan konteks ai note server prompt',
+            onTap: _editServerNote,
           ),
           _SettingsEntry(
             title: L10n.t('settings.rediscover'),
@@ -946,7 +1004,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 26, 20, 40),
               child: Text(
-                L10n.t('settings.footer', {'version': '1.4.3'}),
+                L10n.t('settings.footer', {'version': '1.4.4'}),
                 textAlign: TextAlign.center,
                 style: context.theme.textTheme.bodySmall,
               ),

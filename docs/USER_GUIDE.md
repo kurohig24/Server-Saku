@@ -39,6 +39,9 @@ Dock otomatis tersembunyi saat keyboard muncul.
 ## 5. Asisten AI
 
 - Pilih model dari banner model. Kirim prompt; jawaban streaming langsung tampil.
+- Chip **Effort** di banner memilih Low/Medium/High. Pilihan mengikuti percakapan dan ikut diekspor ke Markdown.
+- Chip **Copilot** membuat AI mengusulkan perintah SSH dalam kartu aksi. Kartu menampilkan risiko dan tombol **Jalankan**; konfirmasi diminta, dan perintah katastropik diblokir.
+- Chip **Catatan** memuat catatan konteks server. Isi dari **Setelan → Server → Catatan konteks AI** disisipkan otomatis ke prompt server terkait.
 - **Chat baru** mengosongkan sesi; **Riwayat chat** memuat sesi tersimpan. Pesan berikutnya melanjutkan sesi yang sama.
 - **Lampirkan file** mengunggah file ke `/root/serversaku_uploads/` sebelum prompt dikirim.
 - **File hasil** menampilkan file yang dibuat AI di `/root/serversaku_outputs/` sejak prompt terakhir.
@@ -52,7 +55,7 @@ serta kartu per server yang dikelompokkan berdasarkan **Grup** yang kamu isi.
 
 - **Mode gelap**, **Warna dinamis Material You**, dan **Bahasa** (Indonesia/Inggris).
 - **Riwayat notifikasi**, **Tentang & Donasi**, **Putuskan & ganti server**.
-- **Update sistem**, **Ganti password SSH**, **Deteksi ulang server**.
+- **Update sistem**, **Ganti password SSH**, **Deteksi ulang server**, **Catatan konteks AI per server**.
 - **SSH Key (Ed25519)**: buat, pasang ke `~/.ssh/authorized_keys`, atau salin public key.
 - **Ekspor/impor konfigurasi**: file `.enc` terenkripsi dengan passphrase pilihanmu.
 

@@ -73,6 +73,7 @@ abstract final class L10n {
     'common.saved': ('Tersimpan.', 'Saved.'),
     'common.yes': ('Ya', 'Yes'),
     'common.no': ('Tidak', 'No'),
+    'common.busy': ('Masih ada proses yang berjalan.', 'A process is still running.'),
     'common.add': ('Tambah', 'Add'),
     'common.run': ('Jalankan', 'Run'),
     'common.back': ('Kembali', 'Back'),
@@ -243,6 +244,9 @@ abstract final class L10n {
       'Status • Aksi Cepat • Teman Kucing. Tambah dari widget launcher, lalu pilih ServerSaku.',
       'Status • Quick Actions • Cat Companion. Add from the launcher widget picker, then choose ServerSaku.',
     ),
+    'settings.serverNote': ('Catatan konteks AI', 'AI context note'),
+    'settings.serverNoteSub': ('Dijadikan konteks saat chat AI',
+        'Used as context in AI chat'),
     'settings.outputFolder': ('Folder file hasil AI', 'AI output folder'),
     'settings.backupSchedule': ('Jadwal backup', 'Backup schedule'),
     'settings.backupScheduleSub': ('Waktu backup harian di widget',
@@ -445,6 +449,80 @@ abstract final class L10n {
     'ai.presetPrompt.steps': (
       'Jawab sebagai langkah bernomor yang ringkas dan bisa langsung dijalankan.',
       'Answer as short, numbered steps that can be run directly.'),
+    // AI Command Copilot + effort + catatan server
+    'ai.copilot': ('Copilot', 'Copilot'),
+    'ai.copilotOn': ('Copilot aktif', 'Copilot on'),
+    'ai.copilotOff': ('Copilot nonaktif', 'Copilot off'),
+    'ai.copilotTitle': ('AI Command Copilot', 'AI Command Copilot'),
+    'ai.copilotHint': (
+      'AI akan mengusulkan perintah SSH. Kamu yang memutuskan untuk menjalankannya.',
+      'The AI suggests SSH commands. You decide whether to run them.'),
+    'ai.copilotPrompt': (
+      'Kamu berada dalam mode AI Command Copilot. Untuk setiap perintah yang '
+      'di usulkan, tampilkan blok kode dengan bahasa serversaku-command dan '
+      'isi JSON satu baris: {"command":"...", "risk":"low|medium|high", '
+      '"note":"penjelasan singkat"}. Jangan pernah menyuruh user menjalankan '
+      'perintah destruktif tanpa peringatan. Utamakan perintah read-only dan '
+      'jelaskan cara memverifikasi hasilnya.',
+      'You are in AI Command Copilot mode. For every proposed command, output '
+      'a fenced block with language serversaku-command containing one JSON '
+      'line: {"command":"...", "risk":"low|medium|high", '
+      '"note":"short explanation"}. Never suggest destructive commands '
+      'without a warning. Prefer read-only commands and explain how to verify.'),
+    'ai.commandRun': ('Jalankan', 'Run'),
+    'ai.commandConfirm': ('Jalankan perintah ini?', 'Run this command?'),
+    'ai.commandConfirmBody': (
+      'Perintah akan dijalankan di VPS sebagai root. Pastikan kamu memahami '
+      'risikonya sebelum melanjutkan.\n\n{command}',
+      'This command will run on the VPS as root. Make sure you understand the '
+      'risk before continuing.\n\n{command}'),
+    'ai.commandConfirmSafe': (
+      'Jalankan perintah read-only ini di VPS?\n\n{command}',
+      'Run this read-only command on the VPS?\n\n{command}'),
+    'ai.commandRisk.low': ('Aman', 'Safe'),
+    'ai.commandRisk.medium': ('Hati-hati', 'Caution'),
+    'ai.commandRisk.high': ('Berisiko', 'Risky'),
+    'ai.commandRunning': ('Menjalankan perintah…', 'Running command…'),
+    'ai.commandDone': ('Perintah selesai.', 'Command finished.'),
+    'ai.commandFailed': ('Gagal menjalankan: {error}', 'Could not run: {error}'),
+    'ai.commandBlocked': (
+      'Perintah ini terlalu berisiko dan diblokir.',
+      'This command is too risky and was blocked.'),
+    'ai.effort': ('Effort', 'Effort'),
+    'ai.effortTitle': ('Tingkat effort AI', 'AI effort level'),
+    'ai.effort.low': ('Rendah • cepat', 'Low • fast'),
+    'ai.effort.medium': ('Sedang • seimbang', 'Medium • balanced'),
+    'ai.effort.high': ('Tinggi • mendalam', 'High • thorough'),
+    'ai.effortHint.low': ('Jawab cepat dengan penalaran minimal.',
+        'Answer quickly with minimal reasoning.'),
+    'ai.effortHint.medium': ('Keseimbangan kecepatan dan ketelitian.',
+        'Balance between speed and accuracy.'),
+    'ai.effortHint.high': (
+      'Pikirkan mendalam, cek edge case, dan verifikasi jawaban.',
+      'Reason deeply, check edge cases, and verify the answer.'),
+    'ai.effortPrompt.low': (
+      'Gunakan effort rendah: jawab cepat dan ringkas, tanpa analisis panjang.',
+      'Use low effort: answer quickly and concisely, without long analysis.'),
+    'ai.effortPrompt.medium': (
+      'Gunakan effort sedang: seimbangkan kecepatan dan ketelitian.',
+      'Use medium effort: balance speed and accuracy.'),
+    'ai.effortPrompt.high': (
+      'Gunakan effort tinggi: pikirkan langkah demi langkah, pertimbangkan '
+      'edge case, dan verifikasi jawaban sebelum mengirim.',
+      'Use high effort: think step by step, consider edge cases, and verify '
+      'the answer before replying.'),
+    'ai.note': ('Catatan server', 'Server note'),
+    'ai.noteTitle': ('Catatan konteks server', 'Server context note'),
+    'ai.noteHint': (
+      'Catatan ini disisipkan ke setiap prompt AI untuk server ini. '
+      'Misal: "VPS produksi, jangan restart nginx tanpa konfirmasi".',
+      'This note is added to every AI prompt for this server. '
+      'E.g. "Production VPS, never restart nginx without confirmation".'),
+    'ai.noteSaved': ('Catatan server disimpan.', 'Server note saved.'),
+    'ai.notePrompt': (
+      'Konteks server ini: {note}. Utamakan instruksi khusus server ini di atas petunjuk umum.',
+      'Context for this server: {note}. Above all, follow these server-specific instructions.'),
+    'ai.noteActive': ('Ada catatan', 'Note set'),
     'ai.healthTitle': ('Model AI belum siap', 'AI model is not ready'),
     'ai.noModelsHint': (
       'OpenCode berjalan tetapi tidak mengembalikan model. Coba lagi atau mulai ulang layanan di VPS.',

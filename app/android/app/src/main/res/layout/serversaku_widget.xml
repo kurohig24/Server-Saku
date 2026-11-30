@@ -34,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="ServerSaku"
+                android:text="Server Saku"
                 android:textColor="#1A1817"
                 android:textSize="14sp"
                 android:textStyle="bold" />
