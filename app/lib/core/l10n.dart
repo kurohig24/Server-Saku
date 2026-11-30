@@ -238,6 +238,7 @@ abstract final class L10n {
         'Preview and refresh interval'),
     'settings.notificationsSub': ('Kanal alert dan jam tenang', 'Alert channels and quiet hours'),
     'settings.pinSub': ('Ganti atau nonaktifkan PIN', 'Change or disable the PIN'),
+    'settings.outputFolder': ('Folder file hasil AI', 'AI output folder'),
     'settings.backupSchedule': ('Jadwal backup', 'Backup schedule'),
     'settings.backupScheduleSub': ('Waktu backup harian di widget',
         'Daily backup time shown in the widget'),

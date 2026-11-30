@@ -428,6 +428,9 @@ class _Message {
   Duration? elapsed;
   int tokens = 0;
 
+  /// File hasil yang dihasilkan bersamaan dengan pesan ini.
+  List<_OutputFile> outputs = const [];
+
   _Message(
     this.isUser, {
     this.text = '',
@@ -1221,7 +1224,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       });
       _scrollToBottom();
       await _saveSession();
-      await _collectOutputs(since: startedAt);
+      final outputs = await _collectOutputs(since: startedAt);
+      if (!mounted) return;
+      setState(() => assistant.outputs = outputs);
+      _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1372,15 +1378,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (!opened) _toast(L10n.t('ai.outputSaveFailed'));
   }
 
-  Future<void> _collectOutputs({DateTime? since}) async {
+  Future<List<_OutputFile>> _collectOutputs({DateTime? since}) async {
+    final collected = <_OutputFile>[];
     try {
       await PlatformService.ensureOutputFolder();
       final outputs = await _files.outputs(since: since);
-      if (outputs.isEmpty || !mounted) return;
+      if (outputs.isEmpty || !mounted) return collected;
       final dir = await getApplicationDocumentsDirectory();
       final target = Directory('${dir.path}/serversaku/ai_outputs')
         ..createSync(recursive: true);
-      final added = <String>[];
       for (final out in outputs.take(8)) {
         if (_downloaded.contains(out.name)) continue;
         final local = '${target.path}/${out.name}';
@@ -1396,31 +1402,23 @@ class _AiChatScreenState extends State<AiChatScreen> {
           }
           final location =
               await PlatformService.copyToDownloads(local, out.name);
-          if (!mounted) return;
-          setState(() {
-            _outputs.add(_OutputFile(
-              name: out.name,
-              localPath: local,
-              remotePath: out.path,
-              size: out.size,
-              kind: kind,
-              thumbPath: thumb,
-              publicLocation: location,
-            ));
-          });
-          added.add(out.name);
+          final file = _OutputFile(
+            name: out.name,
+            localPath: local,
+            remotePath: out.path,
+            size: out.size,
+            kind: kind,
+            thumbPath: thumb,
+            publicLocation: location,
+          );
+          collected.add(file);
+          if (!mounted) return collected;
+          setState(() => _outputs.add(file));
         } catch (_) {}
       }
-      if (added.isNotEmpty && mounted) {
-        setState(() {
-          _messages.add(_Message(
-            false,
-            text: '📥 ${L10n.t('ai.outputs')}: ${added.join(', ')}',
-          ));
-        });
-        _scrollToBottom();
-      }
+      if (collected.isNotEmpty && mounted) _scrollToBottom();
     } catch (_) {}
+    return collected;
   }
 
   Future<void> _showOutputs() async {
@@ -1494,11 +1492,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
   }
 
-  Widget _outputPreview(String text) {
-    final files = _outputs
-        .where((f) => text.contains(f.name))
-        .take(3)
-        .toList();
+  Widget _outputPreview(List<_OutputFile> files) {
     if (files.isEmpty) return const SizedBox.shrink();
     return Column(
       children: [
@@ -1692,6 +1686,16 @@ class _AiChatScreenState extends State<AiChatScreen> {
             icon: const Icon(Icons.ios_share_rounded),
           ),
           IconButton(
+            tooltip: L10n.t('settings.outputFolder'),
+            onPressed: () async {
+              final ok = await PlatformService.ensureOutputFolder();
+              _toast(ok
+                  ? L10n.t('ai.outputFolderReady')
+                  : L10n.t('ai.outputSaveFailed'));
+            },
+            icon: const Icon(Icons.create_new_folder_rounded),
+          ),
+          IconButton(
             tooltip: L10n.t('ai.outputs'),
             onPressed: _showOutputs,
             icon: Badge(
@@ -1857,7 +1861,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   ),
                                 )
                               : _assistantMarkdown(message.text),
-                          if (!isUser) _outputPreview(message.text),
+                          if (!isUser) _outputPreview(message.outputs),
                           if (message.loading)
                             const Padding(
                               padding: EdgeInsets.only(top: 10),

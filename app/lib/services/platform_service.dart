@@ -76,7 +76,7 @@ class PlatformService {
 
   static Future<bool> _storageReady() async {
     if (!Platform.isAndroid) return true;
-    if (await sdkInt >= 29) return true;
+    if (await sdkInt > 29) return true;
     if (await Permission.storage.isGranted) return true;
     final status = await Permission.storage.request();
     return status.isGranted;

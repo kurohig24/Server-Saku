@@ -10,6 +10,7 @@ import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/config_transfer.dart';
 import '../services/key_service.dart';
+import '../services/platform_service.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
 import 'settings/server_settings_screen.dart';
@@ -237,6 +238,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (picked == null) return;
     await state.setBackupTime(picked.hour, picked.minute);
+  }
+
+  Future<void> _ensureOutputFolder() async {
+    final ok = await PlatformService.ensureOutputFolder();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok
+            ? L10n.t('ai.outputFolderReady')
+            : L10n.t('ai.outputSaveFailed')),
+      ),
+    );
   }
 
   Future<void> _checkUpdate() async {
@@ -702,6 +715,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Navigator.of(context).pushNamed('/settings/notifications'),
           ),
           _SettingsEntry(
+            title: L10n.t('settings.outputFolder'),
+            subtitle: L10n.t('ai.outputFolder'),
+            icon: Icons.folder_rounded,
+            color: Palette.pine,
+            keywords: 'folder download output ai file hasil',
+            onTap: _ensureOutputFolder,
+          ),
+          _SettingsEntry(
             title: L10n.t('settings.backupSchedule'),
             subtitle:
                 '${state.backupHour.toString().padLeft(2, '0')}:${state.backupMinute.toString().padLeft(2, '0')}',
@@ -925,7 +946,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 26, 20, 40),
               child: Text(
-                L10n.t('settings.footer', {'version': '1.4.1'}),
+                L10n.t('settings.footer', {'version': '1.4.2'}),
                 textAlign: TextAlign.center,
                 style: context.theme.textTheme.bodySmall,
               ),

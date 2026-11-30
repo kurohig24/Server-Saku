@@ -95,7 +95,7 @@ class MainActivity : FlutterActivity() {
 
     /** Pastikan folder "Download/Server Saku" terlihat di file manager. */
     private fun ensureOutputFolder() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val resolver = contentResolver
             val selection = "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?"
             val args = arrayOf(RELATIVE_PATH, GUIDE_NAME)
@@ -132,7 +132,7 @@ class MainActivity : FlutterActivity() {
         val source = File(localPath)
         if (!source.exists()) return null
         val name = safeName(rawName)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val resolver = contentResolver
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)

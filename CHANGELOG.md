@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.2 (7) — 2026-11-30
+
+- Perbaikan: kartu pratinjau output kini dilampirkan langsung ke pesan AI yang bersangkutan, bukan lagi bergantung pada penyebutan nama file di teks jawaban.
+- Perbaikan: folder `Download/Server Saku` dibuat lebih awal dan memakai storage legacy untuk Android 10, MediaStore untuk Android 11+.
+- Tombol "Folder file hasil AI" di Setelan dan tombol folder di chat AI untuk membuat/mengecek folder secara manual beserta status izin.
+
 ## 1.4.1 (6) — 2026-11-30
 
 - Output AI (gambar, video, PDF, teks/kode, dan dokumen Office) kini punya kartu pratinjau langsung di bubble chat.

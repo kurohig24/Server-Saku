@@ -1,3 +1,8 @@
+1.4.2 (7)
+- Output previews are now attached directly to the AI reply message.
+- More reliable Download/Server Saku folder creation: legacy storage on Android 10, MediaStore on Android 11+.
+- Added a manual "AI output folder" button in Settings and AI chat to check/create the folder.
+
 1.4.1 (6)
 - AI output files (images, video, PDF, text/code, Office docs) now preview inline in the chat bubble.
 - Outputs are saved automatically to the Download/Server Saku folder, visible in the device file manager.
