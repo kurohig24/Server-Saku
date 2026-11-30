@@ -386,6 +386,8 @@ abstract final class L10n {
         'Failed to connect to OpenCode: {error}'),
     'ai.stopping': ('Menghentikan…', 'Stopping…'),
     'ai.outputs': ('File hasil', 'Output files'),
+    'ai.analyzingFile': ('📎 Membaca dan mengekstrak isi file…',
+        '📎 Reading and extracting file contents…'),
     'ai.preview': ('Pratinjau', 'Preview'),
     'ai.outputFolder': ('Download/Server Saku', 'Download/Server Saku'),
     'ai.outputDownload': ('Unduh', 'Download'),

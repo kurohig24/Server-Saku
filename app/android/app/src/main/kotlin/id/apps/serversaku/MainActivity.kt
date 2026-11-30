@@ -245,6 +245,17 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        intent?.getStringExtra("widget_target")?.let { target ->
+            getSharedPreferences("serversaku_widget", MODE_PRIVATE)
+                .edit()
+                .putString("pending_target", target)
+                .apply()
+            intent.removeExtra("widget_target")
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
@@ -329,6 +340,12 @@ class MainActivity : FlutterActivity() {
                     } catch (e: Exception) {
                         result.error("open", e.message, null)
                     }
+                }
+                "consumeWidgetTarget" -> {
+                    val prefs = getSharedPreferences("serversaku_widget", MODE_PRIVATE)
+                    val target = prefs.getString("pending_target", null)
+                    prefs.edit().remove("pending_target").apply()
+                    result.success(target)
                 }
                 "videoThumbnail" -> result.success(videoThumbnail(call.argument<String>("path")))
                 "pdfThumbnail" -> result.success(pdfThumbnail(call.argument<String>("path")))

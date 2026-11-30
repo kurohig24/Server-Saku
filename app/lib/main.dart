@@ -110,6 +110,9 @@ class AppView extends StatelessWidget {
             '/': (_) => const SplashScreen(),
             '/connect': (_) => const ConnectScreen(),
             '/home': (_) => const MainShell(),
+            '/ai': (_) => const MainShell(initialIndex: 4),
+            '/files': (_) => const MainShell(initialIndex: 3),
+            '/services': (_) => const MainShell(initialIndex: 1),
             '/terminal': (_) => const TerminalScreen(),
             '/servers': (_) => const ServersScreen(),
             '/notifications': (_) => const NotificationsScreen(),
@@ -177,7 +180,8 @@ class _SplashScreenState extends State<SplashScreen>
     final locked = await PinService.instance.hasPin();
     final target = locked
         ? '/pin'
-        : (state.isConnected ? '/home' : '/connect');
+        : (state.isConnected ? (state.pendingRoute ?? '/home') : '/connect');
+    state.pendingRoute = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.of(context).pushReplacementNamed(target);
     });
@@ -277,7 +281,9 @@ class _SplashScreenState extends State<SplashScreen>
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.initialIndex = 0});
+
+  final int initialIndex;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -285,6 +291,12 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.initialIndex.clamp(0, 4);
+  }
   bool _updateShown = false;
   static const _pages = [
     DashboardScreen(),

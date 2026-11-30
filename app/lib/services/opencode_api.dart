@@ -145,6 +145,114 @@ class OpenCodeApi {
     return data;
   }
 
+  /// skrip stdlib di VPS untuk mengubah dokumen (pdf/docx/xlsx/pptx/odt)
+  /// menjadi teks. Model jauh lebih cepat membaca .txt daripada file biner,
+  /// jadi analisis tidak sampai timeout.
+  static const _extractScript = r'''
+import html
+import os
+import re
+import subprocess
+import sys
+import zipfile
+
+src, dst = sys.argv[1], sys.argv[2]
+ext = os.path.splitext(src)[1].lower()
+raw = ''
+try:
+    if ext == '.pdf':
+        try:
+            raw = subprocess.check_output(
+                ['pdftotext', '-layout', src, '-'],
+                stderr=subprocess.DEVNULL, timeout=90,
+            ).decode('utf-8', 'ignore')
+        except Exception:
+            raw = open(src, 'rb').read().decode('utf-8', 'ignore')
+    elif ext in ('.docx', '.xlsx', '.pptx', '.odt', '.ods', '.odp'):
+        with zipfile.ZipFile(src) as z:
+            names = z.namelist()
+            if ext == '.docx':
+                xml = z.read('word/document.xml').decode('utf-8', 'ignore')
+                xml = re.sub(r'</w:p>', '\n', xml)
+                xml = re.sub(r'<w:tab[^>]*/>', '\t', xml)
+                xml = re.sub(r'<w:br[^>]*/>', '\n', xml)
+                raw = re.sub(r'<[^>]+>', '', xml)
+            elif ext == '.xlsx':
+                shared = []
+                if 'xl/sharedStrings.xml' in names:
+                    sx = z.read('xl/sharedStrings.xml').decode('utf-8', 'ignore')
+                    for si in re.findall(r'<si>(.*?)</si>', sx, re.S):
+                        shared.append(''.join(re.findall(r'<t[^>]*>(.*?)</t>', si, re.S)))
+                for n in sorted(x for x in names if re.match(r'xl/worksheets/sheet\d+\.xml$', x)):
+                    sx = z.read(n).decode('utf-8', 'ignore')
+                    raw += '\n--- %s ---\n' % n
+                    for row in re.findall(r'<row[^>]*>(.*?)</row>', sx, re.S):
+                        cells = []
+                        for m in re.finditer(r'<c\b([^>]*)>(.*?)</c>', row, re.S):
+                            attrs, body = m.group(1), m.group(2)
+                            t = re.search(r't="([^"]+)"', attrs)
+                            t = t.group(1) if t else ''
+                            v = re.search(r'<v>(.*?)</v>', body, re.S)
+                            val = v.group(1) if v else ''
+                            if t == 's' and val.isdigit():
+                                i = int(val)
+                                val = shared[i] if i < len(shared) else val
+                            elif t == 'inlineStr':
+                                val = ''.join(re.findall(r'<t[^>]*>(.*?)</t>', body, re.S))
+                            cells.append(val)
+                        raw += '\t'.join(cells) + '\n'
+            else:
+                pattern = r'ppt/slides/slide\d+\.xml$' if ext == '.pptx' else r'content\.xml$'
+                for n in sorted(x for x in names if re.search(pattern, x)):
+                    sx = z.read(n).decode('utf-8', 'ignore')
+                    raw += '\n--- %s ---\n' % n
+                    raw += '\n'.join(re.findall(r'<(?:a:t|text:p)[^>]*>(.*?)</(?:a:t|text:p)>', sx, re.S))
+    else:
+        data = open(src, 'rb').read()
+        raw = data.decode('utf-8', 'ignore')
+        if not raw.strip():
+            raw = data.decode('latin-1', 'ignore')
+except Exception:
+    raw = ''
+text = html.unescape(raw).replace('\xa0', ' ')
+text = re.sub(r'[ \t]+\n', '\n', text)
+text = re.sub(r'\n{3,}', '\n\n', text).strip()[:200000]
+open(dst, 'w', encoding='utf-8').write(text)
+print(len(text))
+''';
+
+  /// Ekstrak teks dokumen agar AI tidak perlu membaca file biner (yang sering
+  /// membuat respons lama/timeout). Mengembalikan path .txt bila berhasil.
+  Future<String?> extractText(String remotePath) async {
+    final lower = remotePath.toLowerCase();
+    const supported = [
+      '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+      '.odt', '.ods', '.odp', '.rtf', '.txt', '.md', '.csv', '.json', '.log',
+    ];
+    if (!supported.any(lower.endsWith)) return null;
+
+    final script = '/root/.serversaku_extract_text.py';
+    final encoded = base64.encode(utf8.encode(_extractScript));
+    try {
+      await ssh.run(
+        'echo ${SshService.quote(encoded)} | base64 -d > ${SshService.quote(script)}',
+      );
+      final dot = remotePath.lastIndexOf('.');
+      final target = dot > 20
+          ? '${remotePath.substring(0, dot)}_serversaku.txt'
+          : '$remotePath.txt';
+      final output = await ssh.runLong(
+        'python3 ${SshService.quote(script)} '
+        '${SshService.quote(remotePath)} ${SshService.quote(target)}',
+        timeout: const Duration(minutes: 4),
+      );
+      final length = int.tryParse(output.trim().split(RegExp(r'\s+')).last) ?? 0;
+      return length > 0 ? target : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static String _messageText(Map<String, dynamic> message) {
     final content = message['content'] as List<dynamic>? ?? [];
     final parts = <String>[];
@@ -165,6 +273,7 @@ class OpenCodeApi {
     required AiModel model,
     String? uploadedPath,
     String? sessionId,
+    String analyzingText = 'Menganalisis file…',
     void Function(String partial)? onProgress,
   }) async {
     Future<String> createSession() async {
@@ -203,24 +312,42 @@ class OpenCodeApi {
     }
     _currentSessionId = id;
 
+    var attachment = uploadedPath;
+    if (attachment != null && attachment.isNotEmpty) {
+      onProgress?.call(analyzingText);
+      final extracted = await extractText(attachment);
+      if (extracted != null) attachment = extracted;
+    }
+
+    final fileNote = attachment != null && attachment != uploadedPath
+        ? '\n\nFile terlampir sudah diekstrak sebagai teks. Gunakan isinya '
+            'sebagai sumber utama analisis.'
+        : '';
     final fullText =
-        '$text\n\nJika kamu membuat file sebagai hasil, simpan di '
+        '$text$fileNote\n\nJika kamu membuat file sebagai hasil, simpan di '
         '/root/serversaku_outputs/ dan sebutkan namanya di jawaban.';
     final body = <String, dynamic>{'text': fullText};
-    if (uploadedPath != null && uploadedPath.isNotEmpty) {
+    if (attachment != null && attachment.isNotEmpty) {
+      final name = attachment.split('/').last;
       body['files'] = [
-        {'uri': 'file://$uploadedPath'},
+        {
+          'uri': 'file://$attachment',
+          'name': name,
+          'description': 'Isi file yang dianalisis',
+        },
       ];
     }
     try {
       await _api('POST', '/api/session/$id/prompt', body: body);
     } catch (_) {
       body.remove('files');
-      body['text'] = '$fullText\n\nFile: $uploadedPath';
+      body['text'] = '$fullText\n\nFile: $attachment';
       await _api('POST', '/api/session/$id/prompt', body: body);
     }
 
-    final deadline = DateTime.now().add(const Duration(minutes: 4));
+    // analisis dokumen besar bisa > 4 menit; beri ruang sampai 15 menit.
+    const waitMinutes = 15;
+    final deadline = DateTime.now().add(const Duration(minutes: waitMinutes));
     var lastPartial = '';
     while (DateTime.now().isBefore(deadline)) {
       if (_stopRequested) {
@@ -260,7 +387,10 @@ class OpenCodeApi {
       }
     }
     _currentSessionId = null;
-    throw TimeoutException('OpenCode tidak merespons dalam 4 menit.');
+    throw TimeoutException(
+      'OpenCode tidak merespons dalam $waitMinutes menit. '
+      'Coba lagi atau periksa koneksi VPS.',
+    );
   }
 
   void dispose() {}

@@ -1,3 +1,8 @@
+1.4.3 (8)
+- Document analysis is now reliable: PDF/Office files are extracted to text on the VPS before being sent to the AI, with a 15-minute wait window and a visible reading indicator.
+- Colorful neobrutalist widgets using three static cat images.
+- Two new widgets: Quick Actions (Server, AI Chat, Files, Terminal) and Cat Companion (image changes with server status). Widget buttons deep-link to the right screen.
+
 1.4.2 (7)
 - Output previews are now attached directly to the AI reply message.
 - More reliable Download/Server Saku folder creation: legacy storage on Android 10, MediaStore on Android 11+.

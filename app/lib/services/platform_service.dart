@@ -119,6 +119,15 @@ class PlatformService {
     }
   }
 
+  /// Ambil (dan hapus) pintasan dari widget yang dibuka user.
+  static Future<String?> consumeWidgetTarget() async {
+    try {
+      return await _channel.invokeMethod<String>('consumeWidgetTarget');
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<String?> videoThumbnail(String path) async {
     try {
       return await _channel.invokeMethod<String>('videoThumbnail', {'path': path});

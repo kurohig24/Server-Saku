@@ -115,10 +115,11 @@ class SshService {
         return utf8.decode(output, allowMalformed: true).trim();
       });
 
-  /// Perintah lama (apt upgrade, opencode run) dengan timeout besar.
+  /// Perintah lama (apt upgrade, opencode run, analisis file AI) dengan
+  /// timeout besar. Analisis dokumen bisa memakan waktu lebih dari 10 menit.
   Future<String> runLong(
     String command, {
-    Duration timeout = const Duration(minutes: 10),
+    Duration timeout = const Duration(minutes: 20),
   }) =>
       _retry(() async {
         final output =
