@@ -12,6 +12,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/opencode_api.dart';
+import '../services/platform_service.dart';
 import '../services/remote_file_service.dart';
 import '../services/tts_service.dart';
 import '../state/app_state.dart';
@@ -375,6 +376,49 @@ Widget _assistantMarkdown(String text) {
 
 enum _MsgAction { copy, speak, regenerate, edit, delete }
 
+enum _OutputKind { image, video, pdf, text, doc }
+
+_OutputKind _kindFor(String name) {
+  final lower = name.toLowerCase();
+  if (['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'].any(lower.endsWith)) {
+    return _OutputKind.image;
+  }
+  if (['.mp4', '.webm', '.mov', '.mkv', '.avi'].any(lower.endsWith)) {
+    return _OutputKind.video;
+  }
+  if (lower.endsWith('.pdf')) return _OutputKind.pdf;
+  if (['.txt', '.md', '.json', '.log', '.sh', '.py', '.js', '.ts', '.dart',
+          '.php', '.html', '.css', '.sql', '.yaml', '.yml', '.csv', '.xml']
+      .any(lower.endsWith)) {
+    return _OutputKind.text;
+  }
+  return _OutputKind.doc;
+}
+
+String _formatBytes(int? size) {
+  if (size == null || size <= 0) return '—';
+  if (size < 1024) return '$size B';
+  if (size < 1024 * 1024) return '${(size / 1024).toStringAsFixed(1)} KB';
+  return '${(size / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+String _kindLabel(_OutputKind kind) => L10n.t('ai.outputKind.${kind.name}');
+
+IconData _kindIcon(_OutputKind kind) {
+  switch (kind) {
+    case _OutputKind.image:
+      return Icons.image_rounded;
+    case _OutputKind.video:
+      return Icons.video_file_rounded;
+    case _OutputKind.pdf:
+      return Icons.picture_as_pdf_rounded;
+    case _OutputKind.text:
+      return Icons.description_rounded;
+    case _OutputKind.doc:
+      return Icons.file_present_rounded;
+  }
+}
+
 class _Message {
   final bool isUser;
   final DateTime time;
@@ -397,12 +441,277 @@ class _OutputFile {
   final String name;
   final String localPath;
   final String remotePath;
+  final int? size;
+  final _OutputKind kind;
+  final String? thumbPath;
+  final String? publicLocation;
 
   const _OutputFile({
     required this.name,
     required this.localPath,
     required this.remotePath,
+    this.size,
+    _OutputKind? kind,
+    this.thumbPath,
+    this.publicLocation,
+  }) : kind = kind ?? _OutputKind.doc;
+
+  bool get isSaved => publicLocation != null && publicLocation!.isNotEmpty;
+
+  String get publicPath => '${L10n.t('ai.outputFolder')}/$name';
+
+  _OutputFile copyWith({String? thumbPath, String? publicLocation}) => _OutputFile(
+        name: name,
+        localPath: localPath,
+        remotePath: remotePath,
+        size: size,
+        kind: kind,
+        thumbPath: thumbPath ?? this.thumbPath,
+        publicLocation: publicLocation ?? this.publicLocation,
+      );
+}
+
+/// Kartu pratinjau file hasil AI. Dipakai di bubble chat dan di sheet daftar
+/// output. [compact] menampilkan pratinjau ringkas di dalam bubble.
+class _OutputCard extends StatelessWidget {
+  const _OutputCard({
+    required this.file,
+    required this.onOpen,
+    required this.onSave,
+    this.compact = false,
   });
+
+  final _OutputFile file;
+  final VoidCallback onOpen;
+  final VoidCallback onSave;
+  final bool compact;
+
+  Widget _thumb(BuildContext context) {
+    final previewPath = file.thumbPath ?? file.localPath;
+    final canPreviewImage = file.kind == _OutputKind.image ||
+        ((file.kind == _OutputKind.video || file.kind == _OutputKind.pdf) &&
+            file.thumbPath != null);
+    if (canPreviewImage && File(previewPath).existsSync()) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.file(
+              File(previewPath),
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Icon(_kindIcon(file.kind)),
+            ),
+          ),
+          if (file.kind == _OutputKind.video)
+            const Center(
+              child: Icon(Icons.play_circle_fill_rounded,
+                  color: Colors.white, size: 30),
+            ),
+        ],
+      );
+    }
+    return Icon(_kindIcon(file.kind), size: 26, color: Palette.tangerineDeep);
+  }
+
+  Widget _body() {
+    switch (file.kind) {
+      case _OutputKind.image:
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: compact ? 170 : 360,
+              maxWidth: double.infinity,
+            ),
+            child: Image.file(
+              File(file.localPath),
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) =>
+                  Text(L10n.t('ai.outputNoPreview')),
+            ),
+          ),
+        );
+      case _OutputKind.video:
+      case _OutputKind.pdf:
+        if (file.thumbPath != null && File(file.thumbPath!).existsSync()) {
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: Image.file(
+                    File(file.thumbPath!),
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              Container(
+                decoration: const BoxDecoration(
+                  color: Palette.ink,
+                  shape: BoxShape.circle,
+                ),
+                padding: const EdgeInsets.all(8),
+                child: const Icon(Icons.play_arrow_rounded,
+                    color: Colors.white, size: 28),
+              ),
+            ],
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.all(10),
+          child: Text(L10n.t('ai.outputNoPreview')),
+        );
+      case _OutputKind.text:
+        return FutureBuilder<String>(
+          future: File(file.localPath).readAsString(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) {
+              return const Padding(
+                padding: EdgeInsets.all(8),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              );
+            }
+            final text = snapshot.data!.trim();
+            final shown = text.length > 1200 ? '${text.substring(0, 1200)}…' : text;
+            return Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Palette.creamDeep.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Palette.neoBorder, width: 1.5),
+              ),
+              child: SelectableText(
+                shown.isEmpty ? '—' : shown,
+                maxLines: compact ? 5 : 14,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 11.5,
+                  height: 1.45,
+                ),
+              ),
+            );
+          },
+        );
+      case _OutputKind.doc:
+        return Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              Icon(_kindIcon(file.kind), size: 30, color: Palette.tangerineDeep),
+              const SizedBox(width: 10),
+              Expanded(child: Text(L10n.t('ai.outputNoPreview'))),
+            ],
+          ),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(
+        color: context.isDark ? Palette.surfaceDarkAlt : Palette.creamSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Palette.neoBorder, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+            child: Row(
+              children: [
+                SizedBox(width: 38, height: 38, child: _thumb(context)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        file.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${_kindLabel(file.kind)} • ${_formatBytes(file.size)}'
+                        ' • ${file.publicPath}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Palette.inkSoft,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: onOpen,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: _body(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton.icon(
+                  onPressed: onOpen,
+                  icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                  label: Text(L10n.t('ai.outputOpen')),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 32),
+                    foregroundColor: Palette.tangerineDeep,
+                    textStyle: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onSave,
+                  icon: Icon(
+                    file.isSaved
+                        ? Icons.download_done_rounded
+                        : Icons.download_rounded,
+                    size: 15,
+                  ),
+                  label: Text(file.isSaved
+                      ? L10n.t('ai.outputSaved')
+                      : L10n.t('ai.outputDownload')),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 32),
+                    foregroundColor: Palette.pine,
+                    textStyle: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class AiChatScreen extends StatefulWidget {
@@ -446,6 +755,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
         '${state.profile?.host ?? 'unknown'}:${state.profile?.port ?? 22}';
     _loadSessions();
     _messages.add(_Message(false, text: L10n.t('ai.connecting')));
+    // Pastikan folder output ada di file manager sebelum file pertama tiba.
+    PlatformService.ensureOutputFolder();
     _init();
   }
 
@@ -1019,8 +1330,51 @@ class _AiChatScreenState extends State<AiChatScreen> {
     }
   }
 
+  void _toast(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _saveOutput(_OutputFile file) async {
+    if (file.isSaved) {
+      _toast(L10n.t('ai.outputSavedTo', {'path': file.publicPath}));
+      return;
+    }
+    final location =
+        await PlatformService.copyToDownloads(file.localPath, file.name);
+    if (location == null) {
+      _toast(L10n.t('ai.outputSaveFailed'));
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      final index = _outputs.indexOf(file);
+      if (index >= 0) _outputs[index] = file.copyWith(publicLocation: location);
+    });
+    _toast(L10n.t('ai.outputSavedTo', {'path': file.publicPath}));
+  }
+
+  _OutputFile _fresh(_OutputFile file) {
+    final index = _outputs.indexWhere((f) => f.name == file.name);
+    return index >= 0 ? _outputs[index] : file;
+  }
+
+  Future<void> _openOutput(_OutputFile file) async {
+    var target = _fresh(file);
+    if (!target.isSaved) {
+      await _saveOutput(target);
+      target = _fresh(file);
+    }
+    if (!mounted) return;
+    final location = target.isSaved ? target.publicLocation! : target.localPath;
+    final opened =
+        await PlatformService.openFile(location, name: target.name);
+    if (!opened) _toast(L10n.t('ai.outputSaveFailed'));
+  }
+
   Future<void> _collectOutputs({DateTime? since}) async {
     try {
+      await PlatformService.ensureOutputFolder();
       final outputs = await _files.outputs(since: since);
       if (outputs.isEmpty || !mounted) return;
       final dir = await getApplicationDocumentsDirectory();
@@ -1033,11 +1387,27 @@ class _AiChatScreenState extends State<AiChatScreen> {
         try {
           await _files.downloadFile(out.path, local);
           _downloaded.add(out.name);
-          _outputs.add(_OutputFile(
-            name: out.name,
-            localPath: local,
-            remotePath: out.path,
-          ));
+          final kind = _kindFor(out.name);
+          String? thumb;
+          if (kind == _OutputKind.video) {
+            thumb = await PlatformService.videoThumbnail(local);
+          } else if (kind == _OutputKind.pdf) {
+            thumb = await PlatformService.pdfThumbnail(local);
+          }
+          final location =
+              await PlatformService.copyToDownloads(local, out.name);
+          if (!mounted) return;
+          setState(() {
+            _outputs.add(_OutputFile(
+              name: out.name,
+              localPath: local,
+              remotePath: out.path,
+              size: out.size,
+              kind: kind,
+              thumbPath: thumb,
+              publicLocation: location,
+            ));
+          });
           added.add(out.name);
         } catch (_) {}
       }
@@ -1060,18 +1430,43 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (!mounted) return;
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: context.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        padding: EdgeInsets.fromLTRB(
+            16, 16, 16, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(L10n.t('ai.outputs'), style: ctx.theme.textTheme.titleLarge),
-            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(L10n.t('ai.outputs'),
+                      style: ctx.theme.textTheme.titleLarge),
+                ),
+                if (_outputs.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () async {
+                      for (final file in _outputs) {
+                        await _saveOutput(file);
+                      }
+                    },
+                    icon: const Icon(Icons.download_rounded, size: 16),
+                    label: Text(L10n.t('ai.outputDownloads')),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              L10n.t('ai.outputFolder'),
+              style: ctx.theme.textTheme.bodySmall
+                  ?.copyWith(color: Palette.tangerineDeep),
+            ),
+            const SizedBox(height: 8),
             if (_outputs.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
@@ -1084,15 +1479,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   itemCount: _outputs.length,
                   itemBuilder: (ctx, index) {
                     final file = _outputs[index];
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.insert_drive_file_rounded,
-                          color: Palette.pine),
-                      title: Text(file.name,
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(file.remotePath,
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                      onTap: () => _previewOutput(file),
+                    return _OutputCard(
+                      file: file,
+                      compact: false,
+                      onOpen: () => _openOutput(file),
+                      onSave: () => _saveOutput(file),
                     );
                   },
                 ),
@@ -1103,86 +1494,22 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
   }
 
-  Future<void> _previewOutput(_OutputFile file) async {
-    final lower = file.name.toLowerCase();
-    final isImage = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
-        .any(lower.endsWith);
-    final isText = ['.txt', '.md', '.json', '.log', '.sh', '.py', '.js', '.ts',
-            '.dart', '.php', '.html', '.css', '.sql', '.yaml', '.yml', '.csv']
-        .any(lower.endsWith);
-    Widget child;
-    if (isImage) {
-      child = Image.file(File(file.localPath), fit: BoxFit.contain);
-    } else if (isText) {
-      final text = await File(file.localPath).readAsString();
-      child = SelectableText(
-        text,
-        style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
-      );
-    } else {
-      child = Padding(
-        padding: const EdgeInsets.all(20),
-        child: Text(L10n.t('file.previewUnsupported')),
-      );
-    }
-    if (!mounted) return;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(file.name, style: ctx.theme.textTheme.titleLarge),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 420,
-              width: double.infinity,
-              child: SingleChildScrollView(child: child),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  bool _isImageName(String name) {
-    final lower = name.toLowerCase();
-    return ['.png', '.jpg', '.jpeg', '.gif', '.webp'].any(lower.endsWith);
-  }
-
   Widget _outputPreview(String text) {
-    final images = _outputs
-        .where((f) => _isImageName(f.name) && text.contains(f.name))
-        .take(2)
+    final files = _outputs
+        .where((f) => text.contains(f.name))
+        .take(3)
         .toList();
-    if (images.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        children: [
-          for (final image in images)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.file(
-                  File(image.localPath),
-                  height: 160,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
-            ),
-        ],
-      ),
+    if (files.isEmpty) return const SizedBox.shrink();
+    return Column(
+      children: [
+        for (final file in files)
+          _OutputCard(
+            file: file,
+            compact: true,
+            onOpen: () => _openOutput(file),
+            onSave: () => _saveOutput(file),
+          ),
+      ],
     );
   }
 

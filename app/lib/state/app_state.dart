@@ -106,6 +106,9 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       widgetHost = null;
     }
+    // Folder output AI dibuat sejak aplikasi dibuka agar langsung terlihat
+    // di file manager, bukan hanya saat chat AI dibuka.
+    PlatformService.ensureOutputFolder();
     ready = true;
     notifyListeners();
     checkUpdate();
