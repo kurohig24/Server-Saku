@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 (4) — 2026-11-30
+
+- Splash screen baru dengan progress bar bawah dan animasi kucing berlari.
+- Widget: indikator "Data lama" saat metrik basi, pilih server untuk widget, refresh otomatis tiap 2 menit.
+- AI: markdown ringan (heading, bullet, tebal, kode), tombol Salin, dan Stop yang benar-benar memutus polling.
+- File manager: trash + Urungkan, mode pilih banyak untuk hapus massal.
+- Cek update otomatis dari GitHub Releases + menu Cek update di Setelan.
+- PIN lock (hash PBKDF2 di SecureStorage) — kunci aplikasi saat dibuka.
+- CI GitHub Actions untuk analyze, test, dan build debug APK.
+
 ## 1.2.0 (3) — 2026-11-29
 
 - Dock neobrutalis 5 tab dengan tombol aksi cepat (Terminal, Backup, Restart) dan Setelan terpisah.

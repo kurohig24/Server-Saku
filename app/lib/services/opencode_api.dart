@@ -94,10 +94,17 @@ class OpenCodeApi {
     }
   }
 
+  bool _stopRequested = false;
+
   Future<void> interrupt() async {
+    _stopRequested = true;
     final id = _currentSessionId;
     if (id == null) return;
-    await _api('POST', '/api/session/$id/interrupt');
+    try {
+      await _api('POST', '/api/session/$id/interrupt');
+    } catch (_) {
+      // Polling lokal tetap berhenti walau server gagal merespons.
+    }
   }
 
   Map<String, dynamic> _decode(String raw) {
@@ -154,6 +161,7 @@ class OpenCodeApi {
       return createdId;
     }
 
+    _stopRequested = false;
     var id = sessionId;
     var existingMax = 0;
     if (id == null || id.isEmpty) {
@@ -200,6 +208,14 @@ class OpenCodeApi {
     final deadline = DateTime.now().add(const Duration(minutes: 4));
     var lastPartial = '';
     while (DateTime.now().isBefore(deadline)) {
+      if (_stopRequested) {
+        _currentSessionId = null;
+        _stopRequested = false;
+        return AiReply(
+          lastPartial.isEmpty ? 'Diberhentikan.' : lastPartial,
+          id,
+        );
+      }
       await Future.delayed(const Duration(milliseconds: 1200));
       final result = _decode(await _api('GET', '/api/session/$id/message'));
       final messages =

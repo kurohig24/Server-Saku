@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,12 +15,14 @@ import 'screens/connect_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/file_browser_screen.dart';
 import 'screens/notifications_screen.dart';
+import 'screens/pin_lock_screen.dart';
 import 'screens/servers_screen.dart';
 import 'screens/services_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'screens/web_apps_screen.dart';
 import 'services/notification_service.dart';
+import 'services/pin_service.dart';
 import 'state/app_state.dart';
 
 Future<void> main() async {
@@ -107,6 +110,7 @@ class AppView extends StatelessWidget {
             '/notifications': (_) => const NotificationsScreen(),
             '/about': (_) => const AboutScreen(),
             '/settings': (_) => const SettingsScreen(),
+            '/pin': (_) => const PinLockScreen(),
           },
         );
 
@@ -131,22 +135,39 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
   static const _minimumDisplay = Duration(milliseconds: 1900);
   late final DateTime _startedAt = DateTime.now();
+  late final AnimationController _run = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat();
+  late final AnimationController _progress = AnimationController(
+      vsync: this, duration: _minimumDisplay);
   bool _navigated = false;
   Timer? _timer;
 
   @override
+  void initState() {
+    super.initState();
+    _progress.forward();
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
+    _run.dispose();
+    _progress.dispose();
     super.dispose();
   }
 
-  void _navigate(AppState state) {
+  Future<void> _navigate(AppState state) async {
     if (_navigated || !mounted) return;
     _navigated = true;
-    final target = state.isConnected ? '/home' : '/connect';
+    final locked = await PinService.instance.hasPin();
+    final target = locked
+        ? '/pin'
+        : (state.isConnected ? '/home' : '/connect');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.of(context).pushReplacementNamed(target);
     });
@@ -172,19 +193,58 @@ class _SplashScreenState extends State<SplashScreen> {
             fit: BoxFit.cover,
             gaplessPlayback: true,
           ),
-          const Positioned(
-            bottom: 64,
+          // Progress bar di bagian paling bawah + kucing yang berlari.
+          Positioned(
             left: 0,
             right: 0,
-            child: Center(
-              child: SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
+            bottom: 42,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_run, _progress]),
+              builder: (context, _) {
+                final phase = _run.value;
+                final travel = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
+                final bounce = math.sin(phase * 4 * math.pi).abs() * 7;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 58,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: 18 + travel * (MediaQuery.sizeOf(context).width - 110),
+                            bottom: 0,
+                            child: Transform.translate(
+                              offset: Offset(0, -bounce),
+                              child: Transform.rotate(
+                                angle: (phase - 0.5) * 0.12,
+                                child: Image.asset(
+                                  'assets/icon/cat.png',
+                                  width: 74,
+                                  height: 74,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 26),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: _progress.value,
+                          minHeight: 12,
+                          backgroundColor: Palette.creamDeep,
+                          color: Palette.tangerine,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -202,6 +262,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  bool _updateShown = false;
   static const _pages = [
     DashboardScreen(),
     ServicesScreen(),
@@ -214,7 +275,13 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     // Dengar perubahan state supaya label dock ikut berubah saat bahasa
     // diganti dari halaman Setelan.
-    context.watch<AppState>();
+    final state = context.watch<AppState>();
+    final release = state.latestRelease;
+    if (release != null && !_updateShown) {
+      _updateShown = true;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _showUpdateDialog(context, release.url));
+    }
     // Saat keyboard muncul, dock disembunyikan supaya tidak tertutup IME.
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
@@ -232,6 +299,33 @@ class _MainShellState extends State<MainShell> {
               onAction: _handleAction,
               onSettings: () => Navigator.of(context).pushNamed('/settings'),
             ),
+    );
+  }
+
+  void _showUpdateDialog(BuildContext context, String url) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(L10n.t('update.title')),
+        content: Text(url),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(L10n.t('update.later'))),
+          FilledButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: url));
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(L10n.t('common.copied'))),
+              );
+            },
+            child: Text(L10n.t('update.open')),
+          ),
+        ],
+      ),
     );
   }
 

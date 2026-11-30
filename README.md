@@ -42,6 +42,7 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Widget home screen** — status server terakhir dan hitung mundur backup berikutnya (02:30).
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
+- **Baru di 1.3.0** — PIN lock, cek update GitHub Releases, widget dengan indikator data basi & pilih server, AI markdown/copy/stop, serta trash + multi-pilih file.
 
 ## Tampilan
 

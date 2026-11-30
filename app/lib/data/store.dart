@@ -14,6 +14,7 @@ class AppStore {
   static const _themeKey = 'dark_mode';
   static const _dynamicColorKey = 'dynamic_color';
   static const _languageKey = 'app_language';
+  static const _widgetHostKey = 'widget_host';
   static const _alertsKey = 'alert_history';
   static const _healthPrefix = 'health_';
   static const _chatPrefix = 'chat_sessions_';
@@ -137,6 +138,20 @@ class AppStore {
   Future<String> loadLanguage() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_languageKey) ?? 'id';
+  }
+
+  Future<String?> loadWidgetHost() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_widgetHostKey);
+  }
+
+  Future<void> saveWidgetHost(String? host) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (host == null || host.isEmpty) {
+      await prefs.remove(_widgetHostKey);
+    } else {
+      await prefs.setString(_widgetHostKey, host);
+    }
   }
 
   Future<void> saveLanguage(String value) async {

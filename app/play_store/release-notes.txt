@@ -1,3 +1,10 @@
+1.3.0 (4)
+- New splash artwork with bottom progress bar and a running cat.
+- PIN app lock, GitHub Releases update checker.
+- Widget: stale-data indicator and server selection.
+- AI: markdown rendering, copy button and a working Stop action.
+- File manager: trash with Undo and multi-select delete.
+
 1.2.0 (3)
 - Neobrutal dock with 5 destinations, quick actions and a dedicated settings button.
 - New mascot artwork, launcher icon and full-screen splash.

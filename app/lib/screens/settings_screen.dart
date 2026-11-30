@@ -9,6 +9,7 @@ import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/config_transfer.dart';
 import '../services/key_service.dart';
+import '../services/pin_service.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
 
@@ -22,11 +23,15 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final _keys = KeyService();
   bool _hasKey = false;
+  bool _pinEnabled = false;
 
   @override
   void initState() {
     super.initState();
     _loadKey();
+    PinService.instance.hasPin().then((value) {
+      if (mounted) setState(() => _pinEnabled = value);
+    });
   }
 
   Future<void> _loadKey() async {
@@ -216,6 +221,102 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (picked != null) await state.setLanguage(picked);
+  }
+
+  Future<String?> _askPin(String title) async {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          maxLength: 8,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'PIN', counterText: ''),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: Text(L10n.t('common.save'))),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _configurePin() async {
+    final hasPin = await PinService.instance.hasPin();
+    if (hasPin) {
+      final current = await _askPin(L10n.t('pin.current'));
+      if (current == null || !mounted) return;
+      if (!await PinService.instance.verify(current)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(L10n.t('pin.wrong'))));
+        return;
+      }
+      await PinService.instance.clear();
+      if (!mounted) return;
+      setState(() => _pinEnabled = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(L10n.t('pin.disabled'))));
+      return;
+    }
+    final first = await _askPin(L10n.t('pin.setTitle'));
+    if (first == null || first.length < 4 || !mounted) {
+      if (mounted && first != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(L10n.t('pin.hint'))));
+      }
+      return;
+    }
+    final second = await _askPin(L10n.t('pin.confirm'));
+    if (second == null || !mounted) return;
+    if (second != first) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(L10n.t('pin.mismatch'))));
+      return;
+    }
+    await PinService.instance.setPin(first);
+    if (!mounted) return;
+    setState(() => _pinEnabled = true);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(L10n.t('pin.saved'))));
+  }
+
+  Future<void> _pickWidgetServer() async {
+    final state = context.read<AppState>();
+    final profiles = await state.store.loadProfiles();
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        backgroundColor: ctx.surface,
+        title: Text(L10n.t('settings.widgetServer')),
+        children: [
+          RadioListTile<String>(
+            value: '',
+            groupValue: state.widgetHost ?? '',
+            title: Text(L10n.t('settings.activeServer')),
+            onChanged: (v) => Navigator.pop(ctx, v),
+          ),
+          for (final profile in profiles)
+            RadioListTile<String>(
+              value: profile.host,
+              groupValue: state.widgetHost ?? '',
+              title: Text(profile.name),
+              subtitle: Text(profile.host),
+              onChanged: (v) => Navigator.pop(ctx, v),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) await state.setWidgetHost(picked.isEmpty ? null : picked);
   }
 
   Future<void> _addService() async {
@@ -580,6 +681,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.widgets_rounded,
+                      color: Palette.pine),
+                  title: Text(L10n.t('settings.widgetServer')),
+                  subtitle: Text(
+                    state.widgetHost ?? L10n.t('settings.activeServer'),
+                  ),
+                  onTap: _pickWidgetServer,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.pin_rounded,
+                      color: _pinEnabled ? Palette.rose : Palette.inkSoft),
+                  title: Text(L10n.t('settings.pinLock')),
+                  subtitle: Text(_pinEnabled
+                      ? L10n.t('common.active')
+                      : L10n.t('settings.pinLockSub')),
+                  onTap: _configurePin,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.notifications_active_rounded,
                       color: Palette.pine),
                   title: Text(L10n.t('settings.notifications')),
@@ -598,6 +721,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: Text(L10n.t('settings.about')),
                   subtitle: const Text('ServerSaku by Sahrul Adami'),
                   onTap: () => Navigator.of(context).pushNamed('/about'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.system_update_rounded,
+                      color: Palette.tangerineDeep),
+                  title: Text(L10n.t('update.check')),
+                  subtitle: Text(L10n.t('update.checkSub')),
+                  onTap: () async {
+                    final before = state.latestRelease?.tag;
+                    await state.checkUpdate();
+                    if (!mounted) return;
+                    final release = state.latestRelease;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          release == null
+                              ? L10n.t('update.failed')
+                              : (release.tag == before
+                                  ? L10n.t('update.none')
+                                  : '${L10n.t('update.title')}: ${release.tag}'),
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 const Divider(height: 1),
                 ListTile(

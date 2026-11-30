@@ -35,6 +35,7 @@ class PlatformService {
     required bool online,
     ServerMetrics? metrics,
     String? updatedAt,
+    int? updatedAtEpoch,
   }) async {
     try {
       await _channel.invokeMethod<void>('updateWidget', {
@@ -46,6 +47,7 @@ class PlatformService {
         'disk': metrics?.diskPercent.round() ?? 0,
         'uptime': metrics?.uptime ?? '—',
         'updatedAt': updatedAt ?? '',
+        'updatedAtEpoch': updatedAtEpoch ?? DateTime.now().millisecondsSinceEpoch,
         'nextBackup': _nextBackupMillis(),
       });
     } catch (_) {}

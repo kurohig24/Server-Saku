@@ -27,6 +27,7 @@ class ServerSakuWidget : AppWidgetProvider() {
                 putInt("disk", (data["disk"] as? Number)?.toInt() ?: 0)
                 putString("uptime", data["uptime"] as? String ?: "—")
                 putString("updatedAt", data["updatedAt"] as? String ?: "")
+                putLong("updatedEpoch", (data["updatedAtEpoch"] as? Number)?.toLong() ?: System.currentTimeMillis())
                 putLong("nextBackup", (data["nextBackup"] as? Number)?.toLong() ?: 0L)
             }.apply()
 
@@ -61,10 +62,21 @@ class ServerSakuWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_mem, "${prefs.getInt("mem", 0)}%")
             views.setTextViewText(R.id.widget_disk, "${prefs.getInt("disk", 0)}%")
             val updated = prefs.getString("updatedAt", "").orEmpty()
+            val updatedEpoch = prefs.getLong("updatedEpoch", 0L)
+            val stale = updatedEpoch > 0L &&
+                System.currentTimeMillis() - updatedEpoch > 5 * 60 * 1000L
             views.setTextViewText(
                 R.id.widget_updated,
-                if (updated.isEmpty()) "Belum ada data" else "Diperbarui $updated"
+                when {
+                    updated.isEmpty() -> "Belum ada data"
+                    stale -> "Data lama • $updated"
+                    else -> "Diperbarui $updated"
+                }
             )
+            if (stale) {
+                views.setTextViewText(R.id.widget_status, "● Data lama")
+                views.setTextColor(R.id.widget_status, 0xFFFFD84D.toInt())
+            }
             val nextBackup = prefs.getLong("nextBackup", 0L)
             val remaining = nextBackup - System.currentTimeMillis()
             if (remaining > 0L) {

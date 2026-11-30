@@ -138,6 +138,30 @@ class RemoteFileService {
     });
   }
 
+  static const trashDir = '/root/.serversaku_trash';
+
+  /// Pindahkan ke folder sampah supaya bisa dibatalkan.
+  /// Mengembalikan path baru di dalam trash.
+  Future<String> trash(String remotePath) => _retry(() async {
+        final name = remotePath.split('/').last;
+        final unique = '${DateTime.now().millisecondsSinceEpoch}_$name';
+        await ssh.run(
+          'mkdir -p ${SshService.quote(trashDir)} && '
+          'mv ${SshService.quote(remotePath)} ${SshService.quote("$trashDir/$unique")}',
+        );
+        return '$trashDir/$unique';
+      });
+
+  /// Kembalikan file dari trash ke lokasi semula.
+  Future<void> restore(String trashPath, String originalPath) => _retry(() async {
+        final slash = originalPath.lastIndexOf('/');
+        final parent = slash <= 0 ? '/' : originalPath.substring(0, slash);
+        await ssh.run(
+          'mkdir -p ${SshService.quote(parent)} && '
+          'mv ${SshService.quote(trashPath)} ${SshService.quote(originalPath)}',
+        );
+      });
+
   Future<void> delete(String remotePath) => _retry(() async {
         await ssh.run('rm -rf ${SshService.quote(remotePath)}');
       });

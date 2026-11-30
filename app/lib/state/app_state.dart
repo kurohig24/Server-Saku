@@ -11,6 +11,7 @@ import '../services/notification_service.dart';
 import '../services/platform_service.dart';
 import '../services/server_probe.dart';
 import '../services/ssh_service.dart';
+import '../services/update_service.dart';
 
 class AppState extends ChangeNotifier {
   final ssh = SshService();
@@ -27,6 +28,8 @@ class AppState extends ChangeNotifier {
   bool dynamicColor = true;
   int? accentColor;
   String language = 'id';
+  String? widgetHost;
+  ReleaseInfo? latestRelease;
   bool ready = false;
   bool connecting = false;
   String? lastError;
@@ -73,7 +76,20 @@ class AppState extends ChangeNotifier {
       language = 'id';
     }
     L10n.current = language == 'en' ? AppLanguage.en : AppLanguage.id;
+    try {
+      widgetHost = await store.loadWidgetHost();
+    } catch (_) {
+      widgetHost = null;
+    }
     ready = true;
+    notifyListeners();
+    checkUpdate();
+  }
+
+  Future<void> checkUpdate() async {
+    final release = await UpdateService().latest();
+    if (release == null || !UpdateService.isNewer(release.tag)) return;
+    latestRelease = release;
     notifyListeners();
   }
 
@@ -162,8 +178,25 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> setWidgetHost(String? host) async {
+    widgetHost = (host == null || host.isEmpty) ? null : host;
+    await store.saveWidgetHost(widgetHost);
+    await refreshWidget();
+  }
+
   Future<void> refreshWidget({ServerMetrics? metrics}) async {
-    final saved = profile;
+    ServerProfile? saved = profile;
+    if (widgetHost != null && widgetHost!.isNotEmpty) {
+      try {
+        final profiles = await store.loadProfiles();
+        for (final candidate in profiles) {
+          if (candidate.host == widgetHost) {
+            saved = candidate;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
     if (saved == null) return;
     await PlatformService.updateWidget(
       name: saved.name,
@@ -171,6 +204,7 @@ class AppState extends ChangeNotifier {
       online: isConnected,
       metrics: metrics,
       updatedAt: _clock(DateTime.now()),
+      updatedAtEpoch: DateTime.now().millisecondsSinceEpoch,
     );
   }
 
@@ -186,6 +220,7 @@ class AppState extends ChangeNotifier {
       name: saved.name,
       host: saved.address,
       online: false,
+      updatedAtEpoch: DateTime.now().millisecondsSinceEpoch,
     );
   }
 

@@ -14,6 +14,109 @@ import '../services/opencode_api.dart';
 import '../services/remote_file_service.dart';
 import '../state/app_state.dart';
 
+List<InlineSpan> _inlineSpans(String text, TextStyle base) {
+  final spans = <InlineSpan>[];
+  final pattern = RegExp(r'(\*\*[^*]+\*\*|`[^`]+`)');
+  var cursor = 0;
+  for (final match in pattern.allMatches(text)) {
+    if (match.start > cursor) {
+      spans.add(TextSpan(text: text.substring(cursor, match.start), style: base));
+    }
+    final token = match.group(0)!;
+    if (token.startsWith('**')) {
+      spans.add(TextSpan(
+        text: token.substring(2, token.length - 2),
+        style: base.copyWith(fontWeight: FontWeight.w800),
+      ));
+    } else {
+      spans.add(TextSpan(
+        text: token.substring(1, token.length - 1),
+        style: base.copyWith(
+          fontFamily: 'monospace',
+          backgroundColor: Palette.creamDeep,
+        ),
+      ));
+    }
+    cursor = match.end;
+  }
+  if (cursor < text.length) {
+    spans.add(TextSpan(text: text.substring(cursor), style: base));
+  }
+  return spans;
+}
+
+Widget _codeBlock(String code) => Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Palette.creamDeep.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: SelectableText(
+        code,
+        style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, height: 1.4),
+      ),
+    );
+
+/// Perender Markdown ringan: heading, bullet, tebal, `kode`, dan blok kode.
+Widget _assistantMarkdown(String text) {
+  final base = const TextStyle(color: Palette.ink, fontSize: 13, height: 1.45);
+  final widgets = <Widget>[];
+  var inCode = false;
+  final codeBuffer = <String>[];
+
+  for (final raw in text.split('\n')) {
+    final line = raw.trimRight();
+    if (line.trim() == '```') {
+      if (codeBuffer.isNotEmpty) {
+        widgets.add(_codeBlock(codeBuffer.join('\n')));
+        codeBuffer.clear();
+      }
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) {
+      codeBuffer.add(raw);
+      continue;
+    }
+    if (line.trim().isEmpty) {
+      widgets.add(const SizedBox(height: 6));
+      continue;
+    }
+    final trimmed = line.trimLeft();
+    final heading = trimmed.startsWith('#');
+    final bullet = trimmed.startsWith('- ') || trimmed.startsWith('* ');
+    final content = heading
+        ? trimmed.replaceFirst(RegExp(r'^#+\s*'), '')
+        : (bullet ? trimmed.substring(2) : line);
+    final style = base.copyWith(
+      fontWeight: heading ? FontWeight.w800 : FontWeight.normal,
+      fontSize: heading ? 15 : 13,
+    );
+    widgets.add(
+      Padding(
+        padding: EdgeInsets.only(left: bullet ? 10 : 0, top: heading ? 4 : 0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (bullet)
+              const Text('•  ',
+                  style: TextStyle(color: Palette.tangerineDeep, fontSize: 13)),
+            Expanded(
+              child: SelectableText.rich(
+                TextSpan(style: style, children: _inlineSpans(content, style)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  if (codeBuffer.isNotEmpty) widgets.add(_codeBlock(codeBuffer.join('\n')));
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: widgets);
+}
+
 class _Message {
   final bool isUser;
   final DateTime time;
@@ -700,18 +803,40 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
+                              if (!isUser &&
+                                  !message.loading &&
+                                  message.text.isNotEmpty)
+                                IconButton(
+                                  tooltip: L10n.t('common.copy'),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 26, minHeight: 26),
+                                  icon: const Icon(Icons.copy_rounded,
+                                      size: 15, color: Palette.inkSoft),
+                                  onPressed: () {
+                                    Clipboard.setData(
+                                        ClipboardData(text: message.text));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(L10n.t('common.copied')),
+                                      ),
+                                    );
+                                  },
+                                ),
                             ],
                           ),
                           const SizedBox(height: 9),
-                          SelectableText(
-                            message.text,
-                            style: TextStyle(
-                              color: Palette.ink,
-                              fontFamily: isUser ? null : 'monospace',
-                              fontSize: isUser ? 14 : 12.5,
-                              height: 1.45,
-                            ),
-                          ),
+                          isUser
+                              ? SelectableText(
+                                  message.text,
+                                  style: const TextStyle(
+                                    color: Palette.ink,
+                                    fontSize: 14,
+                                    height: 1.45,
+                                  ),
+                                )
+                              : _assistantMarkdown(message.text),
                           if (message.loading)
                             const Padding(
                               padding: EdgeInsets.only(top: 10),

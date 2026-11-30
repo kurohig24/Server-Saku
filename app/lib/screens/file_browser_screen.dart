@@ -30,6 +30,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   bool _isGrid = true;
   bool _searching = false;
   bool _remoteSearch = false;
+  bool _selecting = false;
+  final Set<String> _selected = <String>{};
   String? _error;
 
   @override
@@ -178,17 +180,103 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      await _files.delete(entry.path);
+      final trashPath = await _files.trash(entry.path);
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${entry.name} — ${L10n.t('common.delete')}')),
+        SnackBar(
+          content: Text('${entry.name} — ${L10n.t('file.trashed')}'),
+          action: SnackBarAction(
+            label: L10n.t('file.undo'),
+            onPressed: () async {
+              try {
+                await _files.restore(trashPath, entry.path);
+                await _load();
+              } catch (_) {}
+            },
+          ),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
     }
+  }
+
+  void _tapEntry(RemoteEntry entry) {
+    if (!_selecting) {
+      _view(entry);
+      return;
+    }
+    setState(() {
+      if (_selected.contains(entry.path)) {
+        _selected.remove(entry.path);
+      } else {
+        _selected.add(entry.path);
+      }
+    });
+  }
+
+  Future<void> _deleteSelected() async {
+    if (_selected.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        title: Text(L10n.t('file.deleteSelected')),
+        content:
+            Text('${_selected.length} ${L10n.t('file.selected')}'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(L10n.t('common.delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final moved = <MapEntry<String, String>>[];
+    final failed = <String>[];
+    for (final path in _selected) {
+      try {
+        moved.add(MapEntry(await _files.trash(path), path));
+      } catch (_) {
+        failed.add(path);
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _selected.clear();
+      _selecting = false;
+    });
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${moved.length} ${L10n.t('file.trashed')}'
+          '${failed.isEmpty ? '' : ' • ${failed.length} gagal'}',
+        ),
+        action: moved.isEmpty
+            ? null
+            : SnackBarAction(
+                label: L10n.t('file.undo'),
+                onPressed: () async {
+                  for (final item in moved) {
+                    try {
+                      await _files.restore(item.key, item.value);
+                    } catch (_) {}
+                  }
+                  await _load();
+                },
+              ),
+      ),
+    );
   }
 
   Future<void> _download(RemoteEntry entry) async {
@@ -470,7 +558,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     if (grid) {
       return SoftCard(
         padding: const EdgeInsets.all(10),
-        onTap: () => _view(entry),
+        color: _selected.contains(entry.path) ? Palette.neoYellow : null,
+        onTap: () => _tapEntry(entry),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -500,7 +589,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
 
     return SoftCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      onTap: () => _view(entry),
+      color: _selected.contains(entry.path) ? Palette.neoYellow : null,
+      onTap: () => _tapEntry(entry),
       child: Row(
         children: [
           icon,
@@ -566,6 +656,18 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             tooltip: L10n.t('file.multiUpload'),
             onPressed: _upload,
             icon: const Icon(Icons.upload_file_rounded),
+          ),
+          IconButton(
+            tooltip: _selecting
+                ? L10n.t('file.exitSelection')
+                : L10n.t('file.select'),
+            onPressed: () => setState(() {
+              _selecting = !_selecting;
+              _selected.clear();
+            }),
+            icon: Icon(_selecting
+                ? Icons.checklist_rounded
+                : Icons.check_box_outlined),
           ),
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -640,6 +742,41 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(_error!, style: const TextStyle(color: Palette.rose)),
+            ),
+          if (_selecting)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: SoftCard(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                radius: 14,
+                child: Row(
+                  children: [
+                    Icon(Icons.checklist_rounded,
+                        size: 18, color: Palette.tangerineDeep),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${_selected.length} ${L10n.t('file.selected')}',
+                      style: context.theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _selecting = false;
+                        _selected.clear();
+                      }),
+                      child: Text(L10n.t('common.cancel')),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: Palette.rose),
+                      onPressed: _selected.isEmpty ? null : _deleteSelected,
+                      child: Text(L10n.t('common.delete')),
+                    ),
+                  ],
+                ),
+              ),
             ),
           Expanded(
             child: _loading
