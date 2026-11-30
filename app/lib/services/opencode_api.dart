@@ -71,6 +71,21 @@ class OpenCodeApi {
     }
   }
 
+  /// Hentikan lalu jalankan ulang `opencode serve`, berguna saat model
+  /// kosong atau proses di VPS berhenti.
+  Future<void> restartServer() async {
+    final bin = await _bin;
+    try {
+      await ssh.run("pkill -f 'opencode serve' >/dev/null 2>&1 || true");
+    } catch (_) {}
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await ssh.run(
+      'nohup $bin serve --service >/root/.opencode/serve.log 2>&1 &',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    await prepare();
+  }
+
   Future<String> _api(String method, String path, {Object? body}) async {
     final bin = await _bin;
     final dataPart =

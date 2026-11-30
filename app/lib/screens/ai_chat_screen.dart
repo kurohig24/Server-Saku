@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -12,29 +13,37 @@ import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/opencode_api.dart';
 import '../services/remote_file_service.dart';
+import '../services/tts_service.dart';
 import '../state/app_state.dart';
+
+const _presetKeys = ['default', 'sysadmin', 'short', 'steps'];
 
 List<InlineSpan> _inlineSpans(String text, TextStyle base) {
   final spans = <InlineSpan>[];
-  final pattern = RegExp(r'(\*\*[^*]+\*\*|`[^`]+`)');
+  final pattern = RegExp(r'(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*)');
   var cursor = 0;
   for (final match in pattern.allMatches(text)) {
     if (match.start > cursor) {
       spans.add(TextSpan(text: text.substring(cursor, match.start), style: base));
     }
     final token = match.group(0)!;
-    if (token.startsWith('**')) {
+    if (token.startsWith('**') || token.startsWith('__')) {
       spans.add(TextSpan(
         text: token.substring(2, token.length - 2),
         style: base.copyWith(fontWeight: FontWeight.w800),
       ));
-    } else {
+    } else if (token.startsWith('`')) {
       spans.add(TextSpan(
         text: token.substring(1, token.length - 1),
         style: base.copyWith(
           fontFamily: 'monospace',
           backgroundColor: Palette.creamDeep,
         ),
+      ));
+    } else {
+      spans.add(TextSpan(
+        text: token.substring(1, token.length - 1),
+        style: base.copyWith(fontStyle: FontStyle.italic),
       ));
     }
     cursor = match.end;
@@ -45,77 +54,326 @@ List<InlineSpan> _inlineSpans(String text, TextStyle base) {
   return spans;
 }
 
-Widget _codeBlock(String code) => Container(
+const _codeBase = TextStyle(
+  fontFamily: 'monospace',
+  fontSize: 11.5,
+  height: 1.5,
+  color: Palette.ink,
+);
+
+final _codePattern = RegExp(
+  r'''(#[^\n]*|//[^\n]*|/\*[\s\S]*?\*/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(if|else|elif|for|while|return|function|const|let|var|class|import|from|def|async|await|sudo|systemctl|apt|get|cd|ls|cat|grep|echo|export|mkdir|rm|docker|nginx|chmod|chown|curl|wget|tail|head|sed|awk|pgrep|pkill|nohup)\b''',
+);
+
+List<TextSpan> _codeSpans(String code) {
+  final spans = <TextSpan>[];
+  var cursor = 0;
+  for (final match in _codePattern.allMatches(code)) {
+    if (match.start > cursor) {
+      spans.add(TextSpan(text: code.substring(cursor, match.start)));
+    }
+    final comment = match.group(1);
+    final string = match.group(2);
+    final keyword = match.group(3);
+    if (comment != null) {
+      spans.add(TextSpan(
+        text: comment,
+        style: const TextStyle(
+          color: Palette.inkSoft,
+          fontStyle: FontStyle.italic,
+        ),
+      ));
+    } else if (string != null) {
+      spans.add(TextSpan(
+        text: string,
+        style: const TextStyle(color: Palette.pine, fontWeight: FontWeight.w700),
+      ));
+    } else if (keyword != null) {
+      spans.add(TextSpan(
+        text: keyword,
+        style: const TextStyle(
+          color: Palette.tangerineDeep,
+          fontWeight: FontWeight.w800,
+        ),
+      ));
+    }
+    cursor = match.end;
+  }
+  if (cursor < code.length) {
+    spans.add(TextSpan(text: code.substring(cursor)));
+  }
+  return spans;
+}
+
+class _CodeBlock extends StatelessWidget {
+  const _CodeBlock(this.code, this.language);
+
+  final String code;
+  final String language;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = language.isEmpty ? L10n.t('ai.code') : language;
+    return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 5),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: Palette.creamDeep.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(10),
+        color: Palette.creamDeep.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Palette.neoBorder, width: 1.5),
       ),
-      child: SelectableText(
-        code,
-        style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, height: 1.4),
-      ),
-    );
-
-/// Perender Markdown ringan: heading, bullet, tebal, `kode`, dan blok kode.
-Widget _assistantMarkdown(String text) {
-  final base = const TextStyle(color: Palette.ink, fontSize: 13, height: 1.45);
-  final widgets = <Widget>[];
-  var inCode = false;
-  final codeBuffer = <String>[];
-
-  for (final raw in text.split('\n')) {
-    final line = raw.trimRight();
-    if (line.trim() == '```') {
-      if (codeBuffer.isNotEmpty) {
-        widgets.add(_codeBlock(codeBuffer.join('\n')));
-        codeBuffer.clear();
-      }
-      inCode = !inCode;
-      continue;
-    }
-    if (inCode) {
-      codeBuffer.add(raw);
-      continue;
-    }
-    if (line.trim().isEmpty) {
-      widgets.add(const SizedBox(height: 6));
-      continue;
-    }
-    final trimmed = line.trimLeft();
-    final heading = trimmed.startsWith('#');
-    final bullet = trimmed.startsWith('- ') || trimmed.startsWith('* ');
-    final content = heading
-        ? trimmed.replaceFirst(RegExp(r'^#+\s*'), '')
-        : (bullet ? trimmed.substring(2) : line);
-    final style = base.copyWith(
-      fontWeight: heading ? FontWeight.w800 : FontWeight.normal,
-      fontSize: heading ? 15 : 13,
-    );
-    widgets.add(
-      Padding(
-        padding: EdgeInsets.only(left: bullet ? 10 : 0, top: heading ? 4 : 0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (bullet)
-              const Text('•  ',
-                  style: TextStyle(color: Palette.tangerineDeep, fontSize: 13)),
-            Expanded(
-              child: SelectableText.rich(
-                TextSpan(style: style, children: _inlineSpans(content, style)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(10, 5, 5, 5),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Palette.neoBorder, width: 1.5),
               ),
             ),
-          ],
-        ),
+            child: Row(
+              children: [
+                Icon(Icons.code_rounded, size: 14, color: Palette.tangerineDeep),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Palette.inkSoft,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: code));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(L10n.t('common.copied'))),
+                    );
+                  },
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.copy_rounded,
+                        size: 15, color: Palette.inkSoft),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: SelectableText.rich(
+              TextSpan(style: _codeBase, children: _codeSpans(code)),
+            ),
+          ),
+        ],
       ),
     );
   }
-  if (codeBuffer.isNotEmpty) widgets.add(_codeBlock(codeBuffer.join('\n')));
-  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: widgets);
 }
+
+Widget _markdownText(String text, TextStyle base) => SelectableText.rich(
+      TextSpan(style: base, children: _inlineSpans(text, base)),
+    );
+
+bool _isTableStart(List<String> lines, int index) {
+  if (index + 1 >= lines.length) return false;
+  final header = lines[index].trim();
+  final separator = lines[index + 1].trim();
+  if (!header.contains('|')) return false;
+  return RegExp(r'^\|?[\s:|-]+\|[\s:|-]*$').hasMatch(separator) &&
+      separator.contains('-');
+}
+
+List<String> _tableCells(String line) {
+  var value = line.trim();
+  if (value.startsWith('|')) value = value.substring(1);
+  if (value.endsWith('|')) value = value.substring(0, value.length - 1);
+  return value.split('|').map((e) => e.trim()).toList();
+}
+
+Widget _markdownTable(List<List<String>> rows) {
+  if (rows.isEmpty) return const SizedBox.shrink();
+  final columns = rows.map((r) => r.length).reduce((a, b) => a > b ? a : b);
+  return SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        border: Border.all(color: Palette.neoBorder, width: 1.5),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Table(
+        defaultColumnWidth: const IntrinsicColumnWidth(),
+        border: TableBorder.all(color: Palette.neoBorder, width: 1),
+        children: [
+          for (var r = 0; r < rows.length; r++)
+            TableRow(
+              decoration: r == 0
+                  ? BoxDecoration(
+                      color: Palette.neoYellow.withValues(alpha: 0.55))
+                  : null,
+              children: [
+                for (var c = 0; c < columns; c++)
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Text(
+                      c < rows[r].length ? rows[r][c] : '',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight:
+                            r == 0 ? FontWeight.w800 : FontWeight.normal,
+                        color: Palette.ink,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Perender Markdown ringan: heading, bullet, nomor, tabel, kutipan,
+/// tebal/miring, `kode`, dan blok kode dengan label bahasa.
+Widget _assistantMarkdown(String text) {
+  final base = const TextStyle(color: Palette.ink, fontSize: 13, height: 1.45);
+  final nodes = <Widget>[];
+  final lines = text.split('\n');
+  final paragraph = <String>[];
+  var inCode = false;
+  var language = '';
+  final code = <String>[];
+
+  void flushParagraph() {
+    if (paragraph.isEmpty) return;
+    nodes.add(_markdownText(paragraph.join(' '), base));
+    paragraph.clear();
+  }
+
+  var index = 0;
+  while (index < lines.length) {
+    final line = lines[index];
+    final trimmed = line.trim();
+
+    if (trimmed.startsWith('```')) {
+      flushParagraph();
+      if (!inCode) {
+        inCode = true;
+        language = trimmed.substring(3).trim();
+        code.clear();
+      } else {
+        nodes.add(_CodeBlock(code.join('\n'), language));
+        inCode = false;
+      }
+      index++;
+      continue;
+    }
+    if (inCode) {
+      code.add(line);
+      index++;
+      continue;
+    }
+    if (trimmed.isEmpty) {
+      flushParagraph();
+      nodes.add(const SizedBox(height: 6));
+      index++;
+      continue;
+    }
+    if (_isTableStart(lines, index)) {
+      flushParagraph();
+      final rows = <List<String>>[_tableCells(lines[index])];
+      index += 2;
+      while (index < lines.length && lines[index].contains('|')) {
+        rows.add(_tableCells(lines[index]));
+        index++;
+      }
+      nodes.add(_markdownTable(rows));
+      continue;
+    }
+    if (RegExp(r'^(---|\*\*\*|___)$').hasMatch(trimmed)) {
+      flushParagraph();
+      nodes.add(const Divider(height: 14, color: Palette.creamDeep));
+      index++;
+      continue;
+    }
+    if (trimmed.startsWith('#')) {
+      flushParagraph();
+      final level = RegExp(r'^#+').firstMatch(trimmed)?.group(0)?.length ?? 1;
+      final content = trimmed.replaceFirst(RegExp(r'^#+\s*'), '');
+      nodes.add(Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 2),
+        child: _markdownText(
+          content,
+          base.copyWith(
+            fontWeight: FontWeight.w800,
+            fontSize: level <= 2 ? 16 : 14.5,
+          ),
+        ),
+      ));
+      index++;
+      continue;
+    }
+    if (trimmed.startsWith('> ')) {
+      flushParagraph();
+      nodes.add(Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: Palette.tangerine, width: 3)),
+        ),
+        child: _markdownText(
+          trimmed.substring(2),
+          base.copyWith(fontStyle: FontStyle.italic, color: Palette.inkSoft),
+        ),
+      ));
+      index++;
+      continue;
+    }
+    final bullet = trimmed.startsWith('- ') || trimmed.startsWith('* ');
+    final numbered = RegExp(r'^\d+[.)]\s+').hasMatch(trimmed);
+    if (bullet || numbered) {
+      flushParagraph();
+      final content = bullet
+          ? trimmed.substring(2)
+          : trimmed.replaceFirst(RegExp(r'^\d+[.)]\s+'), '');
+      final marker = bullet
+          ? '•  '
+          : '${RegExp(r'^\d+').firstMatch(trimmed)?.group(0)}.  ';
+      nodes.add(Padding(
+        padding: const EdgeInsets.only(left: 8, top: 1, bottom: 1),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              marker,
+              style: const TextStyle(
+                color: Palette.tangerineDeep,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Expanded(child: _markdownText(content, base)),
+          ],
+        ),
+      ));
+      index++;
+      continue;
+    }
+    paragraph.add(trimmed);
+    index++;
+  }
+  if (inCode) nodes.add(_CodeBlock(code.join('\n'), language));
+  flushParagraph();
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: nodes);
+}
+
+enum _MsgAction { copy, speak, regenerate, edit, delete }
 
 class _Message {
   final bool isUser;
@@ -123,6 +381,8 @@ class _Message {
   String text;
   bool loading;
   final String? model;
+  Duration? elapsed;
+  int tokens = 0;
 
   _Message(
     this.isUser, {
@@ -155,7 +415,9 @@ class AiChatScreen extends StatefulWidget {
 class _AiChatScreenState extends State<AiChatScreen> {
   final _messages = <_Message>[];
   final _controller = TextEditingController();
+  final _focus = FocusNode();
   final _scroll = ScrollController();
+  final _tts = TtsService();
   late final OpenCodeApi _api;
   late final RemoteFileService _files;
   late final String _serverKey;
@@ -165,7 +427,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Uint8List? _attachedBytes;
   String? _initError;
   bool _initializing = true;
+  bool _healthBusy = false;
   bool _busy = false;
+  String _preset = 'default';
   String? _remoteSessionId;
   String? _localSessionId;
   List<ChatSession> _sessions = [];
@@ -186,7 +450,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
   }
 
   Future<void> _loadSessions() async {
-    final sessions = await context.read<AppState>().store.loadChatSessions(_serverKey);
+    final sessions =
+        await context.read<AppState>().store.loadChatSessions(_serverKey);
     if (!mounted) return;
     setState(() => _sessions = sessions);
   }
@@ -204,6 +469,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       modelKey: _selected?.key ?? '',
       remoteId: _remoteSessionId,
       updated: DateTime.now(),
+      preset: _preset,
       messages: _messages
           .where((m) => !m.loading && m.text.trim().isNotEmpty)
           .map((m) => ChatMessage(
@@ -222,19 +488,38 @@ class _AiChatScreenState extends State<AiChatScreen> {
     await context.read<AppState>().store.saveChatSessions(_serverKey, updated);
   }
 
-  Future<void> _init() async {
+  Future<void> _init({bool restartMessages = false}) async {
+    if (restartMessages) {
+      setState(() {
+        _initializing = true;
+        _initError = null;
+        _messages
+          ..clear()
+          ..add(_Message(false, text: L10n.t('ai.connecting')));
+      });
+    }
+    final preferredKey =
+        context.read<AppState>().profile?.defaultModel.trim() ?? '';
     try {
       await _api.prepare();
       final models = await _api.models();
       AiModel? preferred;
       for (final m in models) {
-        if (m.key == 'google/gemini-3.5-flash-lite') preferred = m;
+        if (preferredKey.isNotEmpty && m.key == preferredKey) {
+          preferred = m;
+        }
+      }
+      if (preferred == null) {
+        for (final m in models) {
+          if (m.key == 'google/gemini-3.5-flash-lite') preferred = m;
+        }
       }
       if (!mounted) return;
       setState(() {
         _models = models;
         _selected = preferred ?? (models.isNotEmpty ? models.first : null);
         _initializing = false;
+        _initError = null;
         _messages
           ..clear()
           ..add(_Message(
@@ -249,10 +534,41 @@ class _AiChatScreenState extends State<AiChatScreen> {
       setState(() {
         _initError = '$e';
         _initializing = false;
+        _models = [];
+        _selected = null;
         _messages
           ..clear()
           ..add(_Message(false, text: L10n.t('ai.connectFailed', {'error': '$e'})));
       });
+    }
+  }
+
+  Future<void> _retryInit() async {
+    await _init(restartMessages: true);
+  }
+
+  Future<void> _restartOpenCode() async {
+    if (_healthBusy) return;
+    setState(() => _healthBusy = true);
+    try {
+      await _api.restartServer();
+      await _init(restartMessages: true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('ai.restartDone'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _initError = '$e';
+        _initializing = false;
+        _healthBusy = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('ai.restartFailed', {'error': '$e'}))),
+      );
+    } finally {
+      if (mounted) setState(() => _healthBusy = false);
     }
   }
 
@@ -281,6 +597,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     }
     setState(() {
       _selected = model ?? _selected;
+      _preset = session.preset;
       _remoteSessionId = session.remoteId;
       _localSessionId = session.id;
       _messages
@@ -298,78 +615,123 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Future<void> _showHistory() async {
     await _loadSessions();
     if (!mounted) return;
+    var query = '';
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: context.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(L10n.t('ai.history'), style: ctx.theme.textTheme.titleLarge),
-              const SizedBox(height: 10),
-              if (_sessions.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: Text(L10n.t('ai.emptyHistory'))),
-                )
-              else
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _sessions.length,
-                    itemBuilder: (ctx, index) {
-                      final session = _sessions[index];
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.chat_bubble_outline_rounded,
-                            color: Palette.tangerineDeep),
-                        title: Text(session.title,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                          '${session.messages.length} pesan • '
-                          '${session.updated.day}/${session.updated.month} '
-                          '${session.updated.hour.toString().padLeft(2, '0')}:'
-                          '${session.updated.minute.toString().padLeft(2, '0')}',
-                        ),
-                        trailing: IconButton(
-                          tooltip: L10n.t('ai.deleteSession'),
-                          icon: const Icon(Icons.delete_outline_rounded,
-                              color: Palette.rose),
-                          onPressed: () async {
-                            final updated = _sessions
-                                .where((s) => s.id != session.id)
-                                .toList();
-                            setState(() => _sessions = updated);
-                            await context
-                                .read<AppState>()
-                                .store
-                                .saveChatSessions(_serverKey, updated);
-                            setSheetState(() {});
-                          },
-                        ),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _openSession(session);
-                        },
-                      );
-                    },
+        builder: (ctx, setSheetState) {
+          final filtered = _sessions.where((s) {
+            if (query.isEmpty) return true;
+            final needle = query.toLowerCase();
+            return s.title.toLowerCase().contains(needle) ||
+                s.messages.any(
+                    (m) => m.text.toLowerCase().contains(needle));
+          }).toList();
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+                16, 16, 16, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(L10n.t('ai.history'),
+                          style: ctx.theme.textTheme.titleLarge),
+                    ),
+                    IconButton(
+                      tooltip: L10n.t('ai.export'),
+                      onPressed: _exportChat,
+                      icon: const Icon(Icons.ios_share_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  onChanged: (value) =>
+                      setSheetState(() => query = value.trim()),
+                  decoration: InputDecoration(
+                    hintText: L10n.t('ai.searchHistory'),
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    isDense: true,
                   ),
                 ),
-            ],
-          ),
-        ),
+                const SizedBox(height: 10),
+                if (_sessions.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: Text(L10n.t('ai.emptyHistory'))),
+                  )
+                else if (filtered.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: Text(L10n.t('ai.noResults'))),
+                  )
+                else
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: filtered.length,
+                      itemBuilder: (ctx, index) {
+                        final session = filtered[index];
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.chat_bubble_outline_rounded,
+                              color: Palette.tangerineDeep),
+                          title: Text(session.title,
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(
+                            '${session.messages.length} pesan • '
+                            '${session.preset == 'default' ? L10n.t('ai.preset.default') : L10n.t('ai.preset.${session.preset}')} • '
+                            '${session.updated.day}/${session.updated.month} '
+                            '${session.updated.hour.toString().padLeft(2, '0')}:'
+                            '${session.updated.minute.toString().padLeft(2, '0')}',
+                          ),
+                          trailing: IconButton(
+                            tooltip: L10n.t('ai.deleteSession'),
+                            icon: const Icon(Icons.delete_outline_rounded,
+                                color: Palette.rose),
+                            onPressed: () async {
+                              final updated = _sessions
+                                  .where((s) => s.id != session.id)
+                                  .toList();
+                              setState(() => _sessions = updated);
+                              await context
+                                  .read<AppState>()
+                                  .store
+                                  .saveChatSessions(_serverKey, updated);
+                              setSheetState(() {});
+                            },
+                          ),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _openSession(session);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
   Future<void> _pickModel() async {
-    if (_models.isEmpty) return;
+    if (_models.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('ai.noModels'))),
+      );
+      return;
+    }
     final picked = await showModalBottomSheet<AiModel>(
       context: context,
       backgroundColor: context.surface,
@@ -396,6 +758,44 @@ class _AiChatScreenState extends State<AiChatScreen> {
       setState(() => _selected = picked);
     }
   }
+
+  Future<void> _pickPreset() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: context.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(L10n.t('ai.presetTitle'),
+                style: ctx.theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            for (final key in _presetKeys)
+              RadioListTile<String>(
+                value: key,
+                groupValue: _preset,
+                contentPadding: EdgeInsets.zero,
+                title: Text(L10n.t('ai.preset.$key')),
+                subtitle: Text(L10n.t('ai.presetHint.$key')),
+                onChanged: (value) => Navigator.pop(ctx, value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _preset = picked);
+      await _saveSession();
+    }
+  }
+
+  String get _presetPrompt =>
+      _preset == 'default' ? '' : L10n.t('ai.presetPrompt.$_preset');
 
   Future<void> _pickFile() async {
     final result = await FilePicker.pickFiles(withData: true);
@@ -425,9 +825,32 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
   }
 
+  int get _tokenEstimate => _messages.fold<int>(
+        0,
+        (sum, m) => sum + (m.text.length / 4).ceil(),
+      );
+
+  String get _tokenLabel {
+    final tokens = _tokenEstimate;
+    if (tokens >= 1000) return '${(tokens / 1000).toStringAsFixed(1)}k';
+    return '$tokens';
+  }
+
   Future<void> _send() async {
     final prompt = _controller.text.trim();
+    if (prompt.isEmpty) return;
+    _controller.clear();
+    _focus.unfocus();
+    await _sendPrompt(prompt);
+  }
+
+  Future<void> _sendPrompt(String prompt) async {
     if (prompt.isEmpty || _busy || _selected == null || _api.isReady == false) {
+      if (_selected == null || _api.isReady == false) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(L10n.t('ai.notReady'))),
+        );
+      }
       return;
     }
     HapticFeedback.lightImpact();
@@ -437,7 +860,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _localSessionId ??= '${DateTime.now().millisecondsSinceEpoch}';
       _messages.addAll([user, assistant]);
       _busy = true;
-      _controller.clear();
     });
     _scrollToBottom();
 
@@ -462,8 +884,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
         }
       }
       final startedAt = DateTime.now();
+      final prefix = _presetPrompt;
+      final effective = prefix.isEmpty ? prompt : '$prefix\n\n$prompt';
       final reply = await _api.chat(
-        text: prompt,
+        text: effective,
         model: _selected!,
         uploadedPath: remotePath,
         sessionId: _remoteSessionId,
@@ -480,6 +904,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
       setState(() {
         assistant.loading = false;
         assistant.text = reply.text;
+        assistant.elapsed = DateTime.now().difference(startedAt);
+        assistant.tokens = (reply.text.length / 4).ceil();
         _remoteSessionId = reply.sessionId;
       });
       _scrollToBottom();
@@ -499,6 +925,97 @@ class _AiChatScreenState extends State<AiChatScreen> {
           _attachedBytes = null;
         });
       }
+    }
+  }
+
+  Future<void> _onMessageAction(_MsgAction action, int index) async {
+    if (index < 0 || index >= _messages.length) return;
+    final message = _messages[index];
+    switch (action) {
+      case _MsgAction.copy:
+        Clipboard.setData(ClipboardData(text: message.text));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(L10n.t('common.copied'))),
+        );
+      case _MsgAction.speak:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(L10n.t('ai.speaking'))),
+        );
+        await _tts.speak(message.text);
+      case _MsgAction.regenerate:
+        final userIndex = _messages
+            .sublist(0, index)
+            .lastIndexWhere((m) => m.isUser && !m.loading);
+        if (userIndex < 0) return;
+        final prompt = _messages[userIndex].text;
+        setState(() {
+          _messages.removeRange(userIndex, _messages.length);
+          _remoteSessionId = null;
+          _localSessionId = DateTime.now().millisecondsSinceEpoch.toString();
+        });
+        await _sendPrompt(prompt);
+      case _MsgAction.edit:
+        if (!message.isUser) return;
+        setState(() {
+          _controller.text = message.text;
+          _controller.selection = TextSelection.collapsed(
+              offset: message.text.length);
+          _messages.removeRange(index, _messages.length);
+          _remoteSessionId = null;
+        });
+        _focus.requestFocus();
+      case _MsgAction.delete:
+        setState(() {
+          _messages.removeAt(index);
+          if (_messages.isEmpty) {
+            _messages.add(_Message(false, text: L10n.t('ai.emptyChat')));
+          }
+        });
+        await _saveSession();
+    }
+  }
+
+  Future<void> _exportChat() async {
+    if (_messages.isEmpty) return;
+    final buffer = StringBuffer()
+      ..writeln('# ServerSaku Chat')
+      ..writeln()
+      ..writeln('- Server: ${context.read<AppState>().profile?.name ?? '-'}')
+      ..writeln('- Model: ${_selected?.key ?? '-'}')
+      ..writeln('- Preset: ${L10n.t('ai.preset.$_preset')}')
+      ..writeln('- Diekspor: ${DateTime.now().toIso8601String()}')
+      ..writeln()
+      ..writeln('---');
+    for (final message in _messages) {
+      if (message.loading || message.text.trim().isEmpty) continue;
+      final time = '${message.time.hour.toString().padLeft(2, '0')}:'
+          '${message.time.minute.toString().padLeft(2, '0')}';
+      buffer
+        ..writeln()
+        ..writeln('## ${message.isUser ? L10n.t('ai.you') : 'AI'} — $time')
+        ..writeln()
+        ..writeln(message.text);
+    }
+    try {
+      final path = await FilePicker.saveFile(
+        dialogTitle: L10n.t('ai.export'),
+        fileName:
+            'serversaku-chat-${DateTime.now().millisecondsSinceEpoch}.md',
+        bytes: Uint8List.fromList(utf8.encode(buffer.toString())),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(path == null
+              ? L10n.t('common.cancel')
+              : L10n.t('ai.exportDone')),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
+      );
     }
   }
 
@@ -635,12 +1152,195 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
   }
 
+  bool _isImageName(String name) {
+    final lower = name.toLowerCase();
+    return ['.png', '.jpg', '.jpeg', '.gif', '.webp'].any(lower.endsWith);
+  }
+
+  Widget _outputPreview(String text) {
+    final images = _outputs
+        .where((f) => _isImageName(f.name) && text.contains(f.name))
+        .take(2)
+        .toList();
+    if (images.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        children: [
+          for (final image in images)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.file(
+                  File(image.localPath),
+                  height: 160,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
     _scroll.dispose();
+    _tts.dispose();
     _api.dispose();
     super.dispose();
+  }
+
+  Widget _modelBanner() {
+    return Material(
+      color: Palette.tangerine.withValues(alpha: 0.12),
+      child: Column(
+        children: [
+          InkWell(
+            onTap: _pickModel,
+            child: Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              child: Row(
+                children: [
+                  const Icon(Icons.auto_awesome_rounded,
+                      size: 16, color: Palette.tangerineDeep),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _initializing
+                          ? L10n.t('ai.loadingModels')
+                          : L10n.t('ai.model', {
+                              'model': '${_selected?.label ?? L10n.t('ai.noModel')}'
+                                  '  •  ${_selected?.key ?? "-"}',
+                            }),
+                      style: context.theme.textTheme.bodySmall?.copyWith(
+                        color: Palette.tangerineDeep,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text('~$_tokenLabel ${L10n.t('ai.tokens')}',
+                      style: const TextStyle(
+                          fontSize: 10, color: Palette.inkSoft)),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.expand_more_rounded, size: 18),
+                ],
+              ),
+            ),
+          ),
+          LinearProgressIndicator(
+            value: (_tokenEstimate / 128000).clamp(0.0, 1.0),
+            minHeight: 3,
+            backgroundColor: Palette.creamDeep,
+            color: Palette.tangerine,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+            child: Row(
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: _pickPreset,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: context.isDark
+                          ? Palette.surfaceDarkAlt
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: Palette.neoBorder, width: 1.5),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.tune_rounded, size: 13),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${L10n.t('ai.preset')}: ${L10n.t('ai.preset.$_preset')}',
+                          style: const TextStyle(
+                              fontSize: 10.5, fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${_messages.where((m) => !m.loading).length} ${L10n.t('ai.messages')}',
+                  style: const TextStyle(fontSize: 10, color: Palette.inkSoft),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _healthBanner() {
+    final empty = !_initializing && _models.isEmpty;
+    if (_initError == null && !empty) return const SizedBox.shrink();
+    final message = _initError ?? L10n.t('ai.noModelsHint');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+      child: SoftCard(
+        color: Palette.rose.withValues(alpha: 0.12),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.warning_amber_rounded,
+                    size: 18, color: Palette.rose),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    L10n.t('ai.healthTitle'),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              message,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: Palette.inkSoft),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                OutlinedButton(
+                  onPressed: _healthBusy ? null : _retryInit,
+                  child: Text(L10n.t('common.retry')),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _healthBusy ? null : _restartOpenCode,
+                  child: _healthBusy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(L10n.t('ai.restartOpenCode')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -660,6 +1360,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
             icon: const Icon(Icons.history_rounded),
           ),
           IconButton(
+            tooltip: L10n.t('ai.export'),
+            onPressed: _exportChat,
+            icon: const Icon(Icons.ios_share_rounded),
+          ),
+          IconButton(
             tooltip: L10n.t('ai.outputs'),
             onPressed: _showOutputs,
             icon: Badge(
@@ -672,44 +1377,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
       ),
       body: Column(
         children: [
-          Material(
-            color: Palette.tangerine.withValues(alpha: 0.12),
-            child: InkWell(
-              onTap: _pickModel,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 18, vertical: 10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.auto_awesome_rounded,
-                        size: 16, color: Palette.tangerineDeep),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _initializing
-                            ? L10n.t('ai.loadingModels')
-                            : L10n.t('ai.model', {
-                                'model': '${_selected?.label ?? L10n.t('ai.noModel')}'
-                                    '  •  ${_selected?.key ?? "-"}',
-                              }),
-                        style: context.theme.textTheme.bodySmall?.copyWith(
-                          color: Palette.tangerineDeep,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const Icon(Icons.expand_more_rounded, size: 18),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (_initError != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(_initError!,
-                  style: const TextStyle(color: Palette.rose, fontSize: 12)),
-            ),
+          _modelBanner(),
+          _healthBanner(),
           if (_attachedName != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -739,6 +1408,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 final timeText =
                     '${message.time.hour.toString().padLeft(2, '0')}:'
                     '${message.time.minute.toString().padLeft(2, '0')}';
+                final elapsed = message.elapsed;
                 return Align(
                   alignment:
                       isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -784,45 +1454,68 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                isUser
-                                    ? L10n.t('ai.you')
-                                    : (_selected?.label ?? 'OpenCode'),
-                                style: const TextStyle(
-                                  color: Palette.ink,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12,
+                              Flexible(
+                                child: Text(
+                                  isUser
+                                      ? L10n.t('ai.you')
+                                      : (_selected?.label ?? 'OpenCode'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Palette.ink,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 6),
                               Text(
-                                timeText,
+                                elapsed == null
+                                    ? timeText
+                                    : '$timeText • ${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}s',
                                 style: const TextStyle(
                                   color: Palette.inkSoft,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              if (!isUser &&
-                                  !message.loading &&
+                              if (!message.loading &&
                                   message.text.isNotEmpty)
-                                IconButton(
-                                  tooltip: L10n.t('common.copy'),
-                                  visualDensity: VisualDensity.compact,
+                                PopupMenuButton<_MsgAction>(
+                                  tooltip: L10n.t('common.more'),
                                   padding: EdgeInsets.zero,
+                                  iconSize: 18,
                                   constraints: const BoxConstraints(
                                       minWidth: 26, minHeight: 26),
-                                  icon: const Icon(Icons.copy_rounded,
-                                      size: 15, color: Palette.inkSoft),
-                                  onPressed: () {
-                                    Clipboard.setData(
-                                        ClipboardData(text: message.text));
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(L10n.t('common.copied')),
+                                  icon: const Icon(Icons.more_horiz_rounded,
+                                      size: 18, color: Palette.inkSoft),
+                                  onSelected: (action) =>
+                                      _onMessageAction(action, index),
+                                  itemBuilder: (ctx) => [
+                                    PopupMenuItem(
+                                      value: _MsgAction.copy,
+                                      child: Text(L10n.t('common.copy')),
+                                    ),
+                                    if (!isUser)
+                                      PopupMenuItem(
+                                        value: _MsgAction.speak,
+                                        child: Text(L10n.t('ai.speak')),
                                       ),
-                                    );
-                                  },
+                                    if (!isUser)
+                                      PopupMenuItem(
+                                        value: _MsgAction.regenerate,
+                                        child: Text(L10n.t('ai.regenerate')),
+                                      ),
+                                    if (isUser)
+                                      PopupMenuItem(
+                                        value: _MsgAction.edit,
+                                        child: Text(L10n.t('ai.editSend')),
+                                      ),
+                                    PopupMenuItem(
+                                      value: _MsgAction.delete,
+                                      child: Text(L10n.t('common.delete')),
+                                    ),
+                                  ],
                                 ),
                             ],
                           ),
@@ -837,6 +1530,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   ),
                                 )
                               : _assistantMarkdown(message.text),
+                          if (!isUser) _outputPreview(message.text),
                           if (message.loading)
                             const Padding(
                               padding: EdgeInsets.only(top: 10),
@@ -870,6 +1564,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
+                      focusNode: _focus,
                       enabled: !_busy && _api.isReady,
                       maxLines: 3,
                       minLines: 1,

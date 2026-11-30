@@ -18,7 +18,7 @@ class ReleaseInfo {
 
 class UpdateService {
   static const repo = 'kurohig24/Server-Saku';
-  static const currentVersion = '1.3.0';
+  static const currentVersion = '1.4.0';
   static const releasePage = 'https://github.com/$repo/releases/latest';
 
   Future<ReleaseInfo?> latest() async {

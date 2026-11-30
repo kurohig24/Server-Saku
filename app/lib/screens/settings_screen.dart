@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
@@ -9,9 +10,9 @@ import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/config_transfer.dart';
 import '../services/key_service.dart';
-import '../services/pin_service.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
+import 'settings/server_settings_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -22,16 +23,20 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _keys = KeyService();
+  final _search = TextEditingController();
   bool _hasKey = false;
-  bool _pinEnabled = false;
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     _loadKey();
-    PinService.instance.hasPin().then((value) {
-      if (mounted) setState(() => _pinEnabled = value);
-    });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _loadKey() async {
@@ -223,100 +228,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (picked != null) await state.setLanguage(picked);
   }
 
-  Future<String?> _askPin(String title) async {
-    final controller = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          obscureText: true,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          maxLength: 8,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'PIN', counterText: ''),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: Text(L10n.t('common.save'))),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _configurePin() async {
-    final hasPin = await PinService.instance.hasPin();
-    if (hasPin) {
-      final current = await _askPin(L10n.t('pin.current'));
-      if (current == null || !mounted) return;
-      if (!await PinService.instance.verify(current)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(L10n.t('pin.wrong'))));
-        return;
-      }
-      await PinService.instance.clear();
-      if (!mounted) return;
-      setState(() => _pinEnabled = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.t('pin.disabled'))));
-      return;
-    }
-    final first = await _askPin(L10n.t('pin.setTitle'));
-    if (first == null || first.length < 4 || !mounted) {
-      if (mounted && first != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(L10n.t('pin.hint'))));
-      }
-      return;
-    }
-    final second = await _askPin(L10n.t('pin.confirm'));
-    if (second == null || !mounted) return;
-    if (second != first) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(L10n.t('pin.mismatch'))));
-      return;
-    }
-    await PinService.instance.setPin(first);
-    if (!mounted) return;
-    setState(() => _pinEnabled = true);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(L10n.t('pin.saved'))));
-  }
-
-  Future<void> _pickWidgetServer() async {
+  Future<void> _pickBackupTime() async {
     final state = context.read<AppState>();
-    final profiles = await state.store.loadProfiles();
-    final picked = await showDialog<String>(
+    final picked = await showTimePicker(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        backgroundColor: ctx.surface,
-        title: Text(L10n.t('settings.widgetServer')),
-        children: [
-          RadioListTile<String>(
-            value: '',
-            groupValue: state.widgetHost ?? '',
-            title: Text(L10n.t('settings.activeServer')),
-            onChanged: (v) => Navigator.pop(ctx, v),
-          ),
-          for (final profile in profiles)
-            RadioListTile<String>(
-              value: profile.host,
-              groupValue: state.widgetHost ?? '',
-              title: Text(profile.name),
-              subtitle: Text(profile.host),
-              onChanged: (v) => Navigator.pop(ctx, v),
-            ),
-        ],
+      initialTime: TimeOfDay(hour: state.backupHour, minute: state.backupMinute),
+      helpText: L10n.t('settings.backupSchedule'),
+    );
+    if (picked == null) return;
+    await state.setBackupTime(picked.hour, picked.minute);
+  }
+
+  Future<void> _checkUpdate() async {
+    final state = context.read<AppState>();
+    await state.checkUpdate();
+    if (!mounted) return;
+    final release = state.latestRelease;
+    final message = release == null
+        ? L10n.t('update.failed')
+        : (state.updateAvailable
+            ? '${L10n.t('update.title')}: ${release.tag}'
+            : L10n.t('update.none'));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: release == null || !state.updateAvailable
+            ? null
+            : SnackBarAction(
+                label: L10n.t('update.open'),
+                onPressed: () => launchUrl(
+                  Uri.parse(release.url),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
       ),
     );
-    if (picked != null) await state.setWidgetHost(picked.isEmpty ? null : picked);
   }
 
   Future<void> _addService() async {
@@ -613,328 +559,579 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-    return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
-        children: [
-          Text(L10n.t('settings.title'),
-              style: context.theme.textTheme.displaySmall),
-          const SizedBox(height: 20),
-          SoftCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: Palette.pine.withValues(alpha: 0.16),
-                      child: const Icon(Icons.dns_rounded, color: Palette.pine),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(state.profile?.name ?? 'VPS',
-                              style: context.theme.textTheme.titleMedium),
-                          Text(
-                            '${state.profile?.username ?? '-'}@${state.profile?.address ?? '-'}'
-                            '  •  ${state.profile?.group ?? 'Umum'}',
-                            style: context.theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(L10n.t('settings.dark')),
-                  secondary: Icon(state.dark
-                      ? Icons.dark_mode_rounded
-                      : Icons.light_mode_rounded),
-                  value: state.dark,
-                  onChanged: (v) => state.setDark(v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(L10n.t('settings.dynamicColor')),
-                  subtitle: Text(L10n.t('settings.dynamicColorSub')),
-                  secondary: const Icon(Icons.palette_rounded,
-                      color: Palette.tangerineDeep),
-                  value: state.dynamicColor,
-                  onChanged: (v) => state.setDynamicColor(v),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.translate_rounded,
-                      color: Palette.tangerineDeep),
-                  title: Text(L10n.t('settings.language')),
-                  subtitle: Text(L10n.languageName),
-                  onTap: _pickLanguage,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.widgets_rounded,
-                      color: Palette.pine),
-                  title: Text(L10n.t('settings.widgetServer')),
-                  subtitle: Text(
-                    state.widgetHost ?? L10n.t('settings.activeServer'),
-                  ),
-                  onTap: _pickWidgetServer,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.pin_rounded,
-                      color: _pinEnabled ? Palette.rose : Palette.inkSoft),
-                  title: Text(L10n.t('settings.pinLock')),
-                  subtitle: Text(_pinEnabled
-                      ? L10n.t('common.active')
-                      : L10n.t('settings.pinLockSub')),
-                  onTap: _configurePin,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.notifications_active_rounded,
-                      color: Palette.pine),
-                  title: Text(L10n.t('settings.notifications')),
-                  subtitle: Text(
-                    L10n.current == AppLanguage.id
-                        ? 'Alert layanan, CPU, memori, dan disk'
-                        : 'Service, CPU, memory and disk alerts',
-                  ),
-                  onTap: () =>
-                      Navigator.of(context).pushNamed('/notifications'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.favorite_rounded, color: Palette.rose),
-                  title: Text(L10n.t('settings.about')),
-                  subtitle: const Text('ServerSaku by Sahrul Adami'),
-                  onTap: () => Navigator.of(context).pushNamed('/about'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.system_update_rounded,
-                      color: Palette.tangerineDeep),
-                  title: Text(L10n.t('update.check')),
-                  subtitle: Text(L10n.t('update.checkSub')),
-                  onTap: () async {
-                    final before = state.latestRelease?.tag;
-                    await state.checkUpdate();
-                    if (!mounted) return;
-                    final release = state.latestRelease;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          release == null
-                              ? L10n.t('update.failed')
-                              : (release.tag == before
-                                  ? L10n.t('update.none')
-                                  : '${L10n.t('update.title')}: ${release.tag}'),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.logout_rounded, color: Palette.rose),
-                  title: Text(L10n.t('settings.disconnect')),
-                  onTap: () {
-                    state.disconnect();
-                    Navigator.of(context).pushReplacementNamed('/connect');
-                  },
-                ),
-              ],
+  List<_SettingsGroup> _groups(AppState state) {
+    final id = L10n.current == AppLanguage.id;
+    return [
+      _SettingsGroup(
+        title: L10n.t('settings.group.server'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.serverSettings'),
+            subtitle: L10n.t('settings.serverSettingsSub'),
+            icon: Icons.tune_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'server profile nama grup warna model',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => const ServerSettingsScreen()),
             ),
           ),
-          const SizedBox(height: 14),
-          SoftCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.system_update_rounded,
-                      color: Palette.tangerineDeep),
-                  title: Text(L10n.t('settings.update')),
-                  subtitle: Text(L10n.t('settings.updateSub')),
-                  onTap: _systemUpdate,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.password_rounded, color: Palette.pine),
-                  title: Text(L10n.t('settings.password')),
-                  subtitle: Text(L10n.t('settings.passwordSub')),
-                  onTap: _changePassword,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.radar_rounded, color: Palette.tangerineDeep),
-                  title: Text(L10n.t('settings.rediscover')),
-                  subtitle: Text(L10n.t('settings.rediscoverSub')),
-                  onTap: () async {
-                    await state.rediscover();
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Deteksi ulang selesai.')),
-                    );
-                  },
-                ),
-              ],
-            ),
+          _SettingsEntry(
+            title: L10n.t('settings.rediscover'),
+            subtitle: L10n.t('settings.rediscoverSub'),
+            icon: Icons.radar_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'scan discovery layanan web',
+            onTap: () async {
+              await state.rediscover();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Deteksi ulang selesai.')),
+              );
+            },
           ),
-          const SizedBox(height: 14),
-          SoftCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.vpn_key_rounded,
-                      color: Palette.tangerineDeep),
-                  title: Text(L10n.t('settings.sshKey')),
-                  subtitle: Text(_hasKey
-                      ? L10n.t('settings.sshKeyOn')
-                      : L10n.t('settings.sshKeyOff')),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.upload_rounded, color: Palette.pine),
-                  title: Text(L10n.t('settings.installKey')),
-                  subtitle: Text(L10n.t('settings.installKeySub')),
-                  onTap: _hasKey ? _installKey : null,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.copy_rounded, color: Palette.pine),
-                  title: Text(L10n.t('settings.copyKey')),
-                  onTap: _hasKey ? _copyPublicKey : null,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          SoftCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.ios_share_rounded,
-                      color: Palette.pine),
-                  title: Text(L10n.t('settings.export')),
-                  subtitle: Text(L10n.t('settings.exportSub')),
-                  onTap: _exportConfig,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.file_download_rounded,
-                      color: Palette.tangerineDeep),
-                  title: Text(L10n.t('settings.import')),
-                  subtitle: Text(L10n.t('settings.importSub')),
-                  onTap: _importConfig,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          SectionHeader(
-            title: L10n.t('nav.services'),
-            subtitle: L10n.current == AppLanguage.id
-                ? '${state.services.length} layanan terdaftar'
-                : '${state.services.length} registered services',
-            action: IconButton(
-              tooltip: 'Tambah layanan',
-              onPressed: _addService,
-              icon: const Icon(Icons.add_circle_rounded),
-            ),
-          ),
-          const SizedBox(height: 10),
-          SoftCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Column(
-              children: [
-                for (var i = 0; i < state.services.length; i++)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(iconFor(state.services[i].iconKey),
-                        color: colorFor(state.services[i].iconKey)),
-                    title: Text(state.services[i].name),
-                    subtitle: Text(state.services[i].unit),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded,
-                          color: Palette.rose),
-                      onPressed: () => state.removeService(i),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          SectionHeader(
-            title: 'Web app',
-            subtitle: L10n.current == AppLanguage.id
-                ? '${state.webApps.length} aplikasi terdaftar'
-                : '${state.webApps.length} registered apps',
-            action: IconButton(
-              tooltip: 'Tambah web app',
-              onPressed: _addWebApp,
-              icon: const Icon(Icons.add_circle_rounded),
-            ),
-          ),
-          const SizedBox(height: 10),
-          SoftCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Column(
-              children: [
-                for (var i = 0; i < state.webApps.length; i++)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(iconFor(state.webApps[i].iconKey),
-                        color: colorFor(state.webApps[i].iconKey)),
-                    title: Text(state.webApps[i].name),
-                    subtitle: Text(
-                      state.webApps[i].isTunneled
-                          ? 'Tunnel :${state.webApps[i].remotePort}'
-                          : state.webApps[i].url,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded,
-                          color: Palette.rose),
-                      onPressed: () => state.removeWebApp(i),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            L10n.t('settings.footer', {'version': '1.2.0'}),
-            textAlign: TextAlign.center,
-            style: context.theme.textTheme.bodySmall,
+          _SettingsEntry(
+            title: L10n.t('settings.disconnect'),
+            subtitle: '${state.profile?.username ?? '-'}@${state.profile?.address ?? '-'}',
+            icon: Icons.logout_rounded,
+            color: Palette.rose,
+            keywords: 'putus ganti server logout',
+            onTap: () {
+              state.disconnect();
+              Navigator.of(context).pushReplacementNamed('/connect');
+            },
           ),
         ],
       ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.appearance'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.dark'),
+            icon: state.dark
+                ? Icons.dark_mode_rounded
+                : Icons.light_mode_rounded,
+            color: Palette.pine,
+            keywords: 'gelap terang tema dark light',
+            switchValue: state.dark,
+            onSwitch: state.setDark,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.dynamicColor'),
+            subtitle: L10n.t('settings.dynamicColorSub'),
+            icon: Icons.palette_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'warna dinamis material you wallpaper',
+            switchValue: state.dynamicColor,
+            onSwitch: state.setDynamicColor,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.language'),
+            subtitle: L10n.languageName,
+            icon: Icons.translate_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'bahasa language indonesia english',
+            onTap: _pickLanguage,
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.security'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.pinLock'),
+            subtitle: L10n.t('settings.pinSub'),
+            icon: Icons.pin_rounded,
+            color: Palette.rose,
+            keywords: 'pin kunci lock keamanan',
+            onTap: () => Navigator.of(context).pushNamed('/settings/pin'),
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.sshKey'),
+            subtitle: _hasKey
+                ? L10n.t('settings.sshKeyOn')
+                : L10n.t('settings.sshKeyOff'),
+            icon: Icons.vpn_key_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'ssh key ed25519',
+            trailing: _StatusDot(active: _hasKey),
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.installKey'),
+            subtitle: L10n.t('settings.installKeySub'),
+            icon: Icons.upload_rounded,
+            color: Palette.pine,
+            keywords: 'pasang install key authorized_keys',
+            onTap: _hasKey ? _installKey : null,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.copyKey'),
+            icon: Icons.copy_rounded,
+            color: Palette.pine,
+            keywords: 'salin copy public key',
+            onTap: _hasKey ? _copyPublicKey : null,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.password'),
+            subtitle: L10n.t('settings.passwordSub'),
+            icon: Icons.password_rounded,
+            color: Palette.pine,
+            keywords: 'ganti password ssh',
+            onTap: _changePassword,
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.data'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.widget'),
+            subtitle: L10n.t('settings.widgetSub'),
+            icon: Icons.widgets_rounded,
+            color: Palette.pine,
+            keywords: 'widget layar utama server interval',
+            onTap: () => Navigator.of(context).pushNamed('/settings/widget'),
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.notifications'),
+            subtitle: L10n.t('settings.notificationsSub'),
+            icon: Icons.notifications_active_rounded,
+            color: Palette.pine,
+            keywords: 'notifikasi alert cpu disk memori jam tenang',
+            onTap: () =>
+                Navigator.of(context).pushNamed('/settings/notifications'),
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.backupSchedule'),
+            subtitle:
+                '${state.backupHour.toString().padLeft(2, '0')}:${state.backupMinute.toString().padLeft(2, '0')}',
+            icon: Icons.schedule_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'backup jadwal waktu',
+            onTap: _pickBackupTime,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.export'),
+            subtitle: L10n.t('settings.exportSub'),
+            icon: Icons.ios_share_rounded,
+            color: Palette.pine,
+            keywords: 'ekspor export konfigurasi backup',
+            onTap: _exportConfig,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.import'),
+            subtitle: L10n.t('settings.importSub'),
+            icon: Icons.file_download_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'impor import konfigurasi restore',
+            onTap: _importConfig,
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.content'),
+        action: IconButton(
+          tooltip: id ? 'Tambah layanan' : 'Add service',
+          onPressed: _addService,
+          icon: const Icon(Icons.add_circle_rounded),
+        ),
+        entries: [
+          for (var i = 0; i < state.services.length; i++)
+            _SettingsEntry(
+              title: state.services[i].name,
+              subtitle: state.services[i].unit,
+              icon: iconFor(state.services[i].iconKey),
+              color: colorFor(state.services[i].iconKey),
+              keywords: 'layanan service ${state.services[i].name}',
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline_rounded,
+                    color: Palette.rose),
+                onPressed: () => state.removeService(i),
+              ),
+            ),
+        ],
+      ),
+      _SettingsGroup(
+        title: 'Web app',
+        action: IconButton(
+          tooltip: id ? 'Tambah web app' : 'Add web app',
+          onPressed: _addWebApp,
+          icon: const Icon(Icons.add_circle_rounded),
+        ),
+        entries: [
+          for (var i = 0; i < state.webApps.length; i++)
+            _SettingsEntry(
+              title: state.webApps[i].name,
+              subtitle: state.webApps[i].isTunneled
+                  ? 'Tunnel :${state.webApps[i].remotePort}'
+                  : state.webApps[i].url,
+              icon: iconFor(state.webApps[i].iconKey),
+              color: colorFor(state.webApps[i].iconKey),
+              keywords: 'web app ${state.webApps[i].name}',
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline_rounded,
+                    color: Palette.rose),
+                onPressed: () => state.removeWebApp(i),
+              ),
+            ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.maintenance'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.update'),
+            subtitle: L10n.t('settings.updateSub'),
+            icon: Icons.system_update_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'update sistem apt upgrade',
+            onTap: _systemUpdate,
+          ),
+          _SettingsEntry(
+            title: L10n.t('update.check'),
+            subtitle: L10n.t('update.checkSub'),
+            icon: Icons.system_update_alt_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'cek update github rilis versi',
+            onTap: _checkUpdate,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.diagnostics'),
+            subtitle: L10n.t('settings.diagnosticsSub'),
+            icon: Icons.monitor_heart_rounded,
+            color: Palette.pine,
+            keywords: 'diagnostik log latensi opencode storage',
+            onTap: () => Navigator.of(context).pushNamed('/settings/diagnostics'),
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.about'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.about'),
+            subtitle: 'ServerSaku by Sahrul Adami',
+            icon: Icons.favorite_rounded,
+            color: Palette.rose,
+            keywords: 'tentang about donasi qris',
+            onTap: () => Navigator.of(context).pushNamed('/about'),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final query = _query.trim().toLowerCase();
+    final groups = _groups(state)
+        .map((group) => group.filter(query))
+        .where((group) => group.entries.isNotEmpty)
+        .toList();
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            backgroundColor: context.background,
+            surfaceTintColor: Colors.transparent,
+            title: Text(L10n.t('settings.title')),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(58),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: TextField(
+                  controller: _search,
+                  onChanged: (value) => setState(() => _query = value),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: L10n.t('settings.searchHint'),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: L10n.t('common.close'),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                    isDense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (query.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
+                child: _ServerHero(state: state),
+              ),
+            ),
+          if (groups.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(30),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.search_off_rounded,
+                          size: 48, color: Palette.inkSoft),
+                      const SizedBox(height: 10),
+                      Text(L10n.t('settings.noResults')),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            for (final group in groups) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                  child: SectionHeader(
+                    title: group.title,
+                    action: group.action,
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: SoftCard(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < group.entries.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          group.entries[i].build(context),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 26, 20, 40),
+              child: Text(
+                L10n.t('settings.footer', {'version': '1.4.0'}),
+                textAlign: TextAlign.center,
+                style: context.theme.textTheme.bodySmall,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServerHero extends StatelessWidget {
+  const _ServerHero({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = state.profile;
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: colorForProfile(profile?.colorKey ?? 'tangerine'),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Palette.neoBorder, width: 2.5),
+                ),
+                child: const Icon(Icons.dns_rounded, color: Palette.ink),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(profile?.name ?? 'VPS',
+                        style: context.theme.textTheme.titleMedium),
+                    Text(
+                      '${profile?.username ?? '-'}@${profile?.address ?? '-'}'
+                      '  •  ${profile?.group ?? 'Umum'}',
+                      style: context.theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: L10n.t('settings.serverSettings'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => const ServerSettingsScreen()),
+                ),
+                icon: const Icon(Icons.edit_rounded, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _HeroPill(
+                icon: Icons.smart_toy_rounded,
+                label: profile?.defaultModel.isEmpty ?? true
+                    ? L10n.t('ai.noModel')
+                    : profile!.defaultModel,
+              ),
+              const SizedBox(width: 8),
+              _HeroPill(
+                icon: Icons.schedule_rounded,
+                label:
+                    '${state.backupHour.toString().padLeft(2, '0')}:${state.backupMinute.toString().padLeft(2, '0')}',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroPill extends StatelessWidget {
+  const _HeroPill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: context.isDark ? Palette.surfaceDarkAlt : Palette.cream,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Palette.neoBorder, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 10.5, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusDot extends StatelessWidget {
+  const _StatusDot({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 12,
+      height: 12,
+      decoration: BoxDecoration(
+        color: active ? Palette.neoGreen : Palette.creamDeep,
+        shape: BoxShape.circle,
+        border: Border.all(color: Palette.neoBorder, width: 1.5),
+      ),
+    );
+  }
+}
+
+class _SettingsGroup {
+  _SettingsGroup({
+    required this.title,
+    required this.entries,
+    this.action,
+  });
+
+  final String title;
+  final List<_SettingsEntry> entries;
+  final Widget? action;
+
+  _SettingsGroup filter(String query) {
+    if (query.isEmpty) return this;
+    final matched = entries
+        .where((entry) =>
+            entry.title.toLowerCase().contains(query) ||
+            (entry.subtitle ?? '').toLowerCase().contains(query) ||
+            entry.keywords.toLowerCase().contains(query))
+        .toList();
+    return _SettingsGroup(title: title, entries: matched, action: action);
+  }
+}
+
+class _SettingsEntry {
+  _SettingsEntry({
+    required this.title,
+    this.subtitle,
+    required this.icon,
+    required this.color,
+    this.keywords = '',
+    this.onTap,
+    this.trailing,
+    this.switchValue,
+    this.onSwitch,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final Color color;
+  final String keywords;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+  final bool? switchValue;
+  final ValueChanged<bool>? onSwitch;
+
+  Widget build(BuildContext context) {
+    if (onSwitch != null && switchValue != null) {
+      return SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        secondary: Icon(icon, color: color),
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        value: switchValue!,
+        onChanged: onSwitch,
+      );
+    }
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, color: color),
+      title: Text(title),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: trailing ?? const Icon(Icons.chevron_right_rounded, size: 20),
+      onTap: onTap,
+      enabled: onTap != null || trailing != null,
     );
   }
 }

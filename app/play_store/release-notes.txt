@@ -1,3 +1,14 @@
+1.4.0 (5)
+- AI: model health banner with Retry / Restart OpenCode.
+- AI: per-message copy, read aloud, regenerate, edit & resend, delete.
+- AI: export chat to Markdown, search history, token estimate bar.
+- AI: Markdown tables, labelled code blocks with copy, reply timing, image previews.
+- AI: reply presets (Default, Sysadmin, Short, Step-by-step).
+- Settings: grouped searchable screen plus Notifications, Widget, PIN, Server and Diagnostics pages.
+- Configurable daily backup time (default 02:30) shown in the widget.
+- Splash mascot no longer clipped; clearer progress bar.
+- Update checker now reports up-to-date correctly and opens GitHub Releases.
+
 1.3.0 (4)
 - New splash artwork with bottom progress bar and a running cat.
 - PIN app lock, GitHub Releases update checker.

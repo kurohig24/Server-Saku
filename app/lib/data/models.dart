@@ -11,6 +11,12 @@ class ServerProfile {
   /// Grup bebas untuk mengelompokkan VPS (mis. Produksi, Klien, Staging).
   final String group;
 
+  /// Warna label profil (tangerine, pine, blue, pink, yellow).
+  final String colorKey;
+
+  /// Model AI default untuk server ini (`provider/model`), kosong = otomatis.
+  final String defaultModel;
+
   const ServerProfile({
     required this.name,
     required this.host,
@@ -19,6 +25,8 @@ class ServerProfile {
     required this.password,
     this.useKey = false,
     this.group = 'Umum',
+    this.colorKey = 'tangerine',
+    this.defaultModel = '',
   });
 
   ServerProfile copyWith({
@@ -29,6 +37,8 @@ class ServerProfile {
     String? password,
     bool? useKey,
     String? group,
+    String? colorKey,
+    String? defaultModel,
   }) {
     return ServerProfile(
       name: name ?? this.name,
@@ -38,6 +48,8 @@ class ServerProfile {
       password: password ?? this.password,
       useKey: useKey ?? this.useKey,
       group: group ?? this.group,
+      colorKey: colorKey ?? this.colorKey,
+      defaultModel: defaultModel ?? this.defaultModel,
     );
   }
 
@@ -51,6 +63,8 @@ class ServerProfile {
         'password': password,
         'useKey': useKey,
         'group': group,
+        'colorKey': colorKey,
+        'defaultModel': defaultModel,
       };
 
   factory ServerProfile.fromJson(Map<String, dynamic> json) => ServerProfile(
@@ -61,7 +75,25 @@ class ServerProfile {
         password: json['password'] as String? ?? '',
         useKey: json['useKey'] as bool? ?? false,
         group: json['group'] as String? ?? 'Umum',
+        colorKey: json['colorKey'] as String? ?? 'tangerine',
+        defaultModel: json['defaultModel'] as String? ?? '',
       );
+}
+
+/// Warna label untuk kartu profil server.
+Color colorForProfile(String key) {
+  switch (key) {
+    case 'pine':
+      return const Color(0xFF2F6153);
+    case 'blue':
+      return const Color(0xFF55C7F4);
+    case 'pink':
+      return const Color(0xFFFF97B8);
+    case 'yellow':
+      return const Color(0xFFFFD84D);
+    default:
+      return const Color(0xFFF08A3C);
+  }
 }
 
 class ServiceDef {
@@ -322,6 +354,9 @@ class ChatSession {
   final DateTime updated;
   final List<ChatMessage> messages;
 
+  /// Preset system prompt: default, sysadmin, short, steps.
+  final String preset;
+
   const ChatSession({
     required this.id,
     required this.title,
@@ -329,6 +364,7 @@ class ChatSession {
     required this.updated,
     this.remoteId,
     this.messages = const [],
+    this.preset = 'default',
   });
 
   ChatSession copyWith({
@@ -337,6 +373,7 @@ class ChatSession {
     String? remoteId,
     DateTime? updated,
     List<ChatMessage>? messages,
+    String? preset,
   }) =>
       ChatSession(
         id: id,
@@ -345,6 +382,7 @@ class ChatSession {
         remoteId: remoteId ?? this.remoteId,
         updated: updated ?? this.updated,
         messages: messages ?? this.messages,
+        preset: preset ?? this.preset,
       );
 
   Map<String, dynamic> toJson() => {
@@ -354,6 +392,7 @@ class ChatSession {
         'remoteId': remoteId,
         'updated': updated.toIso8601String(),
         'messages': messages.map((m) => m.toJson()).toList(),
+        'preset': preset,
       };
 
   factory ChatSession.fromJson(Map<String, dynamic> json) => ChatSession(
@@ -366,6 +405,7 @@ class ChatSession {
         messages: (json['messages'] as List<dynamic>? ?? [])
             .map((e) => ChatMessage.fromJson(e as Map<String, dynamic>))
             .toList(),
+        preset: json['preset'] as String? ?? 'default',
       );
 }
 

@@ -15,6 +15,15 @@ class AppStore {
   static const _dynamicColorKey = 'dynamic_color';
   static const _languageKey = 'app_language';
   static const _widgetHostKey = 'widget_host';
+  static const _widgetIntervalKey = 'widget_interval';
+  static const _alertServiceKey = 'alert_service';
+  static const _alertCpuKey = 'alert_cpu';
+  static const _alertDiskKey = 'alert_disk';
+  static const _alertMemKey = 'alert_mem';
+  static const _quietStartKey = 'quiet_start';
+  static const _quietEndKey = 'quiet_end';
+  static const _backupHourKey = 'backup_hour';
+  static const _backupMinuteKey = 'backup_minute';
   static const _alertsKey = 'alert_history';
   static const _healthPrefix = 'health_';
   static const _chatPrefix = 'chat_sessions_';
@@ -157,6 +166,59 @@ class AppStore {
   Future<void> saveLanguage(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_languageKey, value);
+  }
+
+  Future<int> loadWidgetInterval() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_widgetIntervalKey) ?? 2;
+  }
+
+  Future<void> saveWidgetInterval(int minutes) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_widgetIntervalKey, minutes);
+  }
+
+  Future<Map<String, dynamic>> loadAlertPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'service': prefs.getBool(_alertServiceKey) ?? true,
+      'cpu': prefs.getBool(_alertCpuKey) ?? true,
+      'disk': prefs.getBool(_alertDiskKey) ?? true,
+      'memory': prefs.getBool(_alertMemKey) ?? true,
+      'quietStart': prefs.getInt(_quietStartKey) ?? 22,
+      'quietEnd': prefs.getInt(_quietEndKey) ?? 7,
+    };
+  }
+
+  Future<void> saveAlertPrefs({
+    required bool service,
+    required bool cpu,
+    required bool disk,
+    required bool memory,
+    required int quietStart,
+    required int quietEnd,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_alertServiceKey, service);
+    await prefs.setBool(_alertCpuKey, cpu);
+    await prefs.setBool(_alertDiskKey, disk);
+    await prefs.setBool(_alertMemKey, memory);
+    await prefs.setInt(_quietStartKey, quietStart);
+    await prefs.setInt(_quietEndKey, quietEnd);
+  }
+
+  Future<({int hour, int minute})> loadBackupTime() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (
+      hour: prefs.getInt(_backupHourKey) ?? 2,
+      minute: prefs.getInt(_backupMinuteKey) ?? 30,
+    );
+  }
+
+  Future<void> saveBackupTime(int hour, int minute) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_backupHourKey, hour);
+    await prefs.setInt(_backupMinuteKey, minute);
   }
 
   Future<List<AlertItem>> loadAlerts() async {

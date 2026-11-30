@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'core/app_dock.dart';
 import 'core/l10n.dart';
@@ -18,6 +19,10 @@ import 'screens/notifications_screen.dart';
 import 'screens/pin_lock_screen.dart';
 import 'screens/servers_screen.dart';
 import 'screens/services_screen.dart';
+import 'screens/settings/diagnostics_screen.dart';
+import 'screens/settings/notifications_settings_screen.dart';
+import 'screens/settings/pin_settings_screen.dart';
+import 'screens/settings/widget_settings_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'screens/web_apps_screen.dart';
@@ -110,6 +115,11 @@ class AppView extends StatelessWidget {
             '/notifications': (_) => const NotificationsScreen(),
             '/about': (_) => const AboutScreen(),
             '/settings': (_) => const SettingsScreen(),
+            '/settings/notifications': (_) =>
+                const NotificationsSettingsScreen(),
+            '/settings/widget': (_) => const WidgetSettingsScreen(),
+            '/settings/pin': (_) => const PinSettingsScreen(),
+            '/settings/diagnostics': (_) => const DiagnosticsScreen(),
             '/pin': (_) => const PinLockScreen(),
           },
         );
@@ -203,25 +213,31 @@ class _SplashScreenState extends State<SplashScreen>
               builder: (context, _) {
                 final phase = _run.value;
                 final travel = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
-                final bounce = math.sin(phase * 4 * math.pi).abs() * 7;
+                final bounce = math.sin(phase * 4 * math.pi).abs() * 6;
+                const catSize = 78.0;
+                final width = MediaQuery.sizeOf(context).width;
+                final catLeft = 16 + travel * (width - catSize - 32);
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Tinggi kotak harus lebih besar dari ukuran kucing supaya
+                    // telinga dan badan maskot tidak terpotong.
                     SizedBox(
-                      height: 58,
+                      height: catSize + 12,
                       child: Stack(
+                        clipBehavior: Clip.none,
                         children: [
                           Positioned(
-                            left: 18 + travel * (MediaQuery.sizeOf(context).width - 110),
-                            bottom: 0,
+                            left: catLeft,
+                            bottom: 4,
                             child: Transform.translate(
                               offset: Offset(0, -bounce),
                               child: Transform.rotate(
-                                angle: (phase - 0.5) * 0.12,
+                                angle: (phase - 0.5) * 0.1,
                                 child: Image.asset(
                                   'assets/icon/cat.png',
-                                  width: 74,
-                                  height: 74,
+                                  width: catSize,
+                                  height: catSize,
                                   fit: BoxFit.contain,
                                 ),
                               ),
@@ -231,14 +247,21 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 26),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: _progress.value,
-                          minHeight: 12,
-                          backgroundColor: Palette.creamDeep,
-                          color: Palette.tangerine,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: Palette.neoBorder,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: _progress.value,
+                            minHeight: 11,
+                            backgroundColor: Palette.creamDeep,
+                            color: Palette.tangerine,
+                          ),
                         ),
                       ),
                     ),
@@ -277,7 +300,7 @@ class _MainShellState extends State<MainShell> {
     // diganti dari halaman Setelan.
     final state = context.watch<AppState>();
     final release = state.latestRelease;
-    if (release != null && !_updateShown) {
+    if (state.updateAvailable && release != null && !_updateShown) {
       _updateShown = true;
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _showUpdateDialog(context, release.url));
@@ -309,17 +332,37 @@ class _MainShellState extends State<MainShell> {
         backgroundColor: ctx.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(L10n.t('update.title')),
-        content: Text(url),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(L10n.t('update.body')),
+            const SizedBox(height: 8),
+            SelectableText(
+              url,
+              style: const TextStyle(fontSize: 11, color: Palette.inkSoft),
+            ),
+          ],
+        ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: Text(L10n.t('update.later'))),
-          FilledButton(
+          TextButton(
             onPressed: () {
               Clipboard.setData(ClipboardData(text: url));
-              Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(L10n.t('common.copied'))),
+              );
+            },
+            child: Text(L10n.t('common.copy')),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              launchUrl(
+                Uri.parse(url),
+                mode: LaunchMode.externalApplication,
               );
             },
             child: Text(L10n.t('update.open')),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/l10n.dart';
 import '../data/models.dart';
@@ -29,10 +30,23 @@ class AppState extends ChangeNotifier {
   int? accentColor;
   String language = 'id';
   String? widgetHost;
+  int widgetIntervalMinutes = 2;
+  bool alertService = true;
+  bool alertCpu = true;
+  bool alertDisk = true;
+  bool alertMemory = true;
+  int quietStart = 22;
+  int quietEnd = 7;
+  int backupHour = 2;
+  int backupMinute = 30;
+  DateTime? connectedAt;
+  Duration? lastConnectLatency;
   ReleaseInfo? latestRelease;
+  bool updateAvailable = false;
   bool ready = false;
   bool connecting = false;
   String? lastError;
+  DateTime? _lastWidgetRefresh;
   Timer? _alertTimer;
   Map<String, String> _lastStatuses = {};
 
@@ -78,6 +92,17 @@ class AppState extends ChangeNotifier {
     L10n.current = language == 'en' ? AppLanguage.en : AppLanguage.id;
     try {
       widgetHost = await store.loadWidgetHost();
+      widgetIntervalMinutes = await store.loadWidgetInterval();
+      final alertPrefs = await store.loadAlertPrefs();
+      alertService = alertPrefs['service'] as bool? ?? true;
+      alertCpu = alertPrefs['cpu'] as bool? ?? true;
+      alertDisk = alertPrefs['disk'] as bool? ?? true;
+      alertMemory = alertPrefs['memory'] as bool? ?? true;
+      quietStart = alertPrefs['quietStart'] as int? ?? 22;
+      quietEnd = alertPrefs['quietEnd'] as int? ?? 7;
+      final backup = await store.loadBackupTime();
+      backupHour = backup.hour;
+      backupMinute = backup.minute;
     } catch (_) {
       widgetHost = null;
     }
@@ -88,8 +113,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> checkUpdate() async {
     final release = await UpdateService().latest();
-    if (release == null || !UpdateService.isNewer(release.tag)) return;
+    if (release == null) return;
     latestRelease = release;
+    updateAvailable = UpdateService.isNewer(release.tag);
     notifyListeners();
   }
 
@@ -100,9 +126,13 @@ class AppState extends ChangeNotifier {
     connecting = true;
     lastError = null;
     notifyListeners();
+    final startedAt = DateTime.now();
     try {
       await ssh.connect(candidate, verifyHost: verifyHost);
+      lastConnectLatency = DateTime.now().difference(startedAt);
+      connectedAt = DateTime.now();
       await store.saveProfile(candidate);
+      await store.upsertProfile(candidate);
       profile = candidate;
       serverKey = '${candidate.host}:${candidate.port}';
 
@@ -184,6 +214,54 @@ class AppState extends ChangeNotifier {
     await refreshWidget();
   }
 
+  Future<void> setWidgetInterval(int minutes) async {
+    widgetIntervalMinutes = minutes;
+    await store.saveWidgetInterval(minutes);
+    notifyListeners();
+  }
+
+  Future<void> setAlertPrefs({
+    bool? service,
+    bool? cpu,
+    bool? disk,
+    bool? memory,
+    int? quietFrom,
+    int? quietTo,
+  }) async {
+    alertService = service ?? alertService;
+    alertCpu = cpu ?? alertCpu;
+    alertDisk = disk ?? alertDisk;
+    alertMemory = memory ?? alertMemory;
+    quietStart = quietFrom ?? quietStart;
+    quietEnd = quietTo ?? quietEnd;
+    await store.saveAlertPrefs(
+      service: alertService,
+      cpu: alertCpu,
+      disk: alertDisk,
+      memory: alertMemory,
+      quietStart: quietStart,
+      quietEnd: quietEnd,
+    );
+    notifyListeners();
+  }
+
+  Future<void> setBackupTime(int hour, int minute) async {
+    backupHour = hour;
+    backupMinute = minute;
+    await store.saveBackupTime(hour, minute);
+    await refreshWidget();
+    notifyListeners();
+  }
+
+  /// Jam tenang: notifikasi tidak dikirim pada rentang ini.
+  bool get inQuietHours {
+    if (quietStart == quietEnd) return false;
+    final hour = DateTime.now().hour;
+    return quietStart < quietEnd
+        ? hour >= quietStart && hour < quietEnd
+        : hour >= quietStart || hour < quietEnd;
+  }
+
   Future<void> refreshWidget({ServerMetrics? metrics}) async {
     ServerProfile? saved = profile;
     if (widgetHost != null && widgetHost!.isNotEmpty) {
@@ -198,6 +276,7 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     if (saved == null) return;
+    _lastWidgetRefresh = DateTime.now();
     await PlatformService.updateWidget(
       name: saved.name,
       host: saved.address,
@@ -205,6 +284,8 @@ class AppState extends ChangeNotifier {
       metrics: metrics,
       updatedAt: _clock(DateTime.now()),
       updatedAtEpoch: DateTime.now().millisecondsSinceEpoch,
+      backupHour: backupHour,
+      backupMinute: backupMinute,
     );
   }
 
@@ -224,6 +305,36 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  /// Simpan perubahan nama/grup/warna/model dari halaman Setelan server.
+  Future<void> updateProfile(ServerProfile updated) async {
+    await store.saveProfile(updated);
+    await store.upsertProfile(updated);
+    if (profile?.host == updated.host && profile?.port == updated.port) {
+      profile = updated;
+    }
+    notifyListeners();
+    await refreshWidget();
+  }
+
+  /// Hapus profil dan host key yang dipin dari perangkat.
+  Future<void> forgetServer(ServerProfile target) async {
+    await store.removeProfile(target.host, target.port);
+    final prefs = await SharedPreferences.getInstance();
+    final key = '${target.host}:${target.port}';
+    final known = prefs.getStringList('known_hosts') ?? <String>[];
+    await prefs.setStringList(
+      'known_hosts',
+      known.where((entry) => !entry.startsWith('$key ')).toList(),
+    );
+    if (profile?.host == target.host && profile?.port == target.port) {
+      await store.clearProfile();
+      disconnect();
+      profile = null;
+      serverKey = null;
+    }
+    notifyListeners();
+  }
+
   Future<void> rediscover() async {
     if (!isConnected || serverKey == null) return;
     final found = await discovery.discover();
@@ -239,24 +350,31 @@ class AppState extends ChangeNotifier {
     _alertTimer = Timer.periodic(const Duration(minutes: 2), (_) async {
       if (!isConnected) return;
       try {
+        final quiet = inQuietHours;
         final statuses = await probe.serviceStatuses(services);
         for (final entry in statuses.entries) {
           final previous = _lastStatuses[entry.key];
           if (previous == 'active' && entry.value != 'active') {
-            await NotificationService.show(
-              entry.key.hashCode,
-              'Layanan berhenti',
-              '${entry.key} sekarang ${entry.value}.',
-              server: serverKey,
-            );
+            if (alertService && !quiet) {
+              await NotificationService.show(
+                entry.key.hashCode,
+                'Layanan berhenti',
+                '${entry.key} sekarang ${entry.value}.',
+                server: serverKey,
+              );
+            }
           }
         }
         _lastStatuses = statuses;
 
         final metrics = await probe.metrics();
         await recordHealth(metrics);
-        await refreshWidget(metrics: metrics);
-        if (metrics.cpuPercent >= 85) {
+        final last = _lastWidgetRefresh;
+        if (last == null ||
+            DateTime.now().difference(last).inMinutes >= widgetIntervalMinutes) {
+          await refreshWidget(metrics: metrics);
+        }
+        if (alertCpu && !quiet && metrics.cpuPercent >= 85) {
           await NotificationService.show(
             9001,
             'CPU tinggi',
@@ -264,7 +382,7 @@ class AppState extends ChangeNotifier {
             server: serverKey,
           );
         }
-        if (metrics.diskPercent >= 85) {
+        if (alertDisk && !quiet && metrics.diskPercent >= 85) {
           await NotificationService.show(
             9002,
             'Disk hampir penuh',
@@ -272,7 +390,7 @@ class AppState extends ChangeNotifier {
             server: serverKey,
           );
         }
-        if (metrics.memPercent >= 90) {
+        if (alertMemory && !quiet && metrics.memPercent >= 90) {
           await NotificationService.show(
             9003,
             'Memori hampir penuh',

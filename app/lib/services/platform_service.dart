@@ -36,6 +36,8 @@ class PlatformService {
     ServerMetrics? metrics,
     String? updatedAt,
     int? updatedAtEpoch,
+    int backupHour = 2,
+    int backupMinute = 30,
   }) async {
     try {
       await _channel.invokeMethod<void>('updateWidget', {
@@ -48,15 +50,15 @@ class PlatformService {
         'uptime': metrics?.uptime ?? '—',
         'updatedAt': updatedAt ?? '',
         'updatedAtEpoch': updatedAtEpoch ?? DateTime.now().millisecondsSinceEpoch,
-        'nextBackup': _nextBackupMillis(),
+        'nextBackup': _nextBackupMillis(backupHour, backupMinute),
       });
     } catch (_) {}
   }
 
-  /// Backup harian diasumsikan pukul 02:30 waktu perangkat.
-  static int _nextBackupMillis() {
+  /// Backup harian memakai jam yang dipilih di Setelan (default 02:30).
+  static int _nextBackupMillis(int hour, int minute) {
     final now = DateTime.now();
-    var next = DateTime(now.year, now.month, now.day, 2, 30);
+    var next = DateTime(now.year, now.month, now.day, hour, minute);
     if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
     return next.millisecondsSinceEpoch;
   }

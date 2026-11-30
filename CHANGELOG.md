@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 (5) — 2026-11-30
+
+- AI: banner kesehatan model dengan Retry / Mulai ulang OpenCode.
+- AI: aksi per pesan — salin, bacakan (TTS), buat ulang, edit & kirim ulang, hapus.
+- AI: ekspor percakapan ke Markdown dan pencarian di riwayat chat.
+- AI: estimasi token + bilah konteks, tabel Markdown, blok kode berlabel bahasa dengan highlight ringan dan tombol salin.
+- AI: preset gaya jawaban (Default, Sysadmin, Jawab singkat, Step-by-step) yang tersimpan per percakapan.
+- AI: waktu respons per jawaban dan pratinjau gambar hasil di dalam chat.
+- Setelan: bagian berkelompok dengan pencarian sticky.
+- Setelan: halaman Notifikasi (kanal alert + jam tenang), Widget (pratinjau + interval + pilih server), PIN, Server (nama/grup/warna/model/host key/lupakan), dan Diagnostik (latensi, OpenCode, storage, log terredaksi).
+- Setelan: jadwal backup harian dapat diubah (default 02:30) dan tampil di widget.
+- Splash: maskot kucing tidak lagi terpotong; progress bar lebih tegas.
+- Cek update kini membedakan "sudah versi terbaru" dan "ada versi baru", serta membuka halaman rilis di browser.
+- TTS memakai mesin TextToSpeech Android bawaan tanpa plugin tambahan.
+
 ## 1.3.0 (4) — 2026-11-30
 
 - Splash screen baru dengan progress bar bawah dan animasi kucing berlari.
