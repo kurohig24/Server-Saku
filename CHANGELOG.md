@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.5 (10) — 2026-11-30
+
+- File manager: menghapus file dari dalam folder sampah sekarang **benar-benar menghapus permanen**, bukan memindahkannya kembali ke sampah dengan nama baru.
+- Tombol **Kosongkan sampah** tersedia saat membuka folder sampah, dan ada pengingat bahwa Hapus di folder tersebut bersifat permanen.
+- File manager: menu **Rincian file / Properties** menampilkan jenis, path, ukuran, izin (oktal + rwx), UID/GID, waktu diubah, dan waktu diakses langsung dari metadata SFTP.
+- Teks konfirmasi hapus kini membedakan "pindah ke sampah" dan "hapus permanen".
+
 ## 1.4.4 (9) — 2026-11-30
 
 - **AI Command Copilot** — mode baru yang mengusulkan perintah SSH dalam kartu aksi dengan label risiko. Perintah dijalankan hanya setelah konfirmasi; perintah destruktif katastropik diblokir.

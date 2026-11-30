@@ -1,3 +1,9 @@
+1.4.5 (10)
+- Deleting a file inside the trash folder now permanently removes it instead of moving it back into the trash with a new name.
+- Added an Empty trash button and a clear warning when browsing the trash folder.
+- Added File properties: type, path, size, permissions, UID/GID, modified and accessed times from SFTP metadata.
+- Delete confirmation now clearly distinguishes "move to trash" from "delete permanently".
+
 1.4.4 (9)
 - AI Command Copilot proposes SSH commands with risk labels. Commands run only after confirmation, and catastrophic commands are blocked.
 - Selectable AI effort: Low, Medium, or High, saved per conversation.

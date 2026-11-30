@@ -20,6 +20,29 @@ class RemoteEntry {
   });
 }
 
+/// Rincian file dari metadata SFTP, dipakai menu Properties.
+class RemoteFileInfo {
+  final int? size;
+  final int? uid;
+  final int? gid;
+  final String mode;
+  final String permissions;
+  final String kind;
+  final DateTime? modified;
+  final DateTime? accessed;
+
+  const RemoteFileInfo({
+    this.size,
+    this.uid,
+    this.gid,
+    this.mode = '',
+    this.permissions = '',
+    this.kind = 'unknown',
+    this.modified,
+    this.accessed,
+  });
+}
+
 class RemoteFileService {
   static const uploadDir = '/root/serversaku_uploads';
   static const outputDir = '/root/serversaku_outputs';
@@ -139,6 +162,27 @@ class RemoteFileService {
   }
 
   static const trashDir = '/root/.serversaku_trash';
+  static const legacyTrashDir = '/root/serversaku_trash';
+  static const trashDirs = [trashDir, legacyTrashDir];
+
+  static String _normal(String path) =>
+      path.trim().replaceAll(RegExp(r'/+$'), '');
+
+  static bool isTrashRoot(String path) => trashDirs.contains(_normal(path));
+
+  /// File/folder yang berada langsung di dalam trash atau di subfolder trash.
+  static bool isInsideTrash(String path) {
+    final value = _normal(path);
+    if (value.isEmpty) return false;
+    for (final dir in trashDirs) {
+      if (value == dir) return true;
+      if (value.startsWith('$dir/')) return true;
+    }
+    return false;
+  }
+
+  static bool isTrashPath(String path) =>
+      isTrashRoot(path) || isInsideTrash(path);
 
   /// Pindahkan ke folder sampah supaya bisa dibatalkan.
   /// Mengembalikan path baru di dalam trash.
@@ -150,6 +194,48 @@ class RemoteFileService {
           'mv ${SshService.quote(remotePath)} ${SshService.quote("$trashDir/$unique")}',
         );
         return '$trashDir/$unique';
+      });
+
+  /// Hapus semua isi trash tetapi pertahankan folder trashnya.
+  Future<void> emptyTrash() => _retry(() async {
+        for (final dir in trashDirs) {
+          await ssh.run(
+            'if [ -d ${SshService.quote(dir)} ]; then '
+            'find ${SshService.quote(dir)} -mindepth 1 -delete; fi',
+          );
+        }
+      });
+
+  /// Metadata ringan lewat SFTP tanpa menjalankan perintah shell.
+  Future<RemoteFileInfo> stat(String path) => _retry(() async {
+        final attrs = await (await _sftpClient()).stat(path);
+        final mode = attrs.mode;
+        final raw = mode?.value.toRadixString(8) ?? '';
+        final octal = raw.isEmpty
+            ? ''
+            : (raw.length >= 4
+                ? raw.substring(raw.length - 4)
+                : raw.padLeft(4, '0'));
+        String flag(bool? enabled, String letter) =>
+            enabled == true ? letter : '-';
+        final permissions = mode == null
+            ? ''
+            : '${flag(mode.userRead, 'r')}${flag(mode.userWrite, 'w')}${flag(mode.userExecute, 'x')}'
+                '${flag(mode.groupRead, 'r')}${flag(mode.groupWrite, 'w')}${flag(mode.groupExecute, 'x')}'
+                '${flag(mode.otherRead, 'r')}${flag(mode.otherWrite, 'w')}${flag(mode.otherExecute, 'x')}';
+        DateTime? date(int? seconds) => seconds == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+        return RemoteFileInfo(
+          size: attrs.size,
+          uid: attrs.userID,
+          gid: attrs.groupID,
+          mode: octal,
+          permissions: permissions,
+          kind: attrs.type?.name ?? 'unknown',
+          modified: date(attrs.modifyTime),
+          accessed: date(attrs.accessTime),
+        );
       });
 
   /// Kembalikan file dari trash ke lokasi semula.

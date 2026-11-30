@@ -25,7 +25,8 @@ membulat, grid halus, dan mode gelap.
 - **AI Assistant (OpenCode)** — chat memanggil `opencode run` di VPS, bisa
   lampirkan file dari HP (di-upload via SFTP) dan mengunduh file hasil ke HP.
   Sejak 1.4.4: AI Command Copilot, effort model (Low/Medium/High), dan catatan
-  konteks per server.
+  konteks per server. Sejak 1.4.5: Rincian file dan hapus permanen dari folder
+  sampah.
 - **Update sistem & ganti password SSH** — dari menu Setelan.
 - **Notifikasi alert** — layanan mati / CPU & disk tinggi (saat aplikasi
   terbuka; notifikasi background penuh butuh foreground service).

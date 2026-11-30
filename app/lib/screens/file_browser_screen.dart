@@ -53,6 +53,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       ? '/'
       : _pathController.text.trim();
 
+  bool get _inTrash => RemoteFileService.isTrashPath(_path);
+
   List<RemoteEntry> get _visibleEntries {
     final query = _searchController.text.trim().toLowerCase();
     if (_remoteSearch) return _searchResults;
@@ -155,17 +157,21 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   }
 
   Future<void> _delete(RemoteEntry entry) async {
+    final permanent = RemoteFileService.isTrashPath(entry.path);
+    final type = entry.isDir
+        ? (L10n.current == AppLanguage.id ? 'folder' : 'folder')
+        : (L10n.current == AppLanguage.id ? 'file' : 'file');
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: ctx.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(L10n.t('file.deleteTitle', {
-          'type': entry.isDir
-              ? (L10n.current == AppLanguage.id ? 'folder' : 'folder')
-              : (L10n.current == AppLanguage.id ? 'file' : 'file'),
-        })),
-        content: Text(L10n.t('file.deleteBody', {'path': entry.path})),
+        title: Text(permanent
+            ? L10n.t('file.deletePermanentTitle')
+            : L10n.t('file.deleteTitle', {'type': type})),
+        content: Text(permanent
+            ? L10n.t('file.deletePermanentBody', {'path': entry.path})
+            : L10n.t('file.deleteBody', {'path': entry.path})),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -173,34 +179,47 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Palette.rose),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L10n.t('common.delete')),
+            child: Text(permanent
+                ? L10n.t('file.deletePermanent')
+                : L10n.t('common.delete')),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      final trashPath = await _files.trash(entry.path);
+      String? trashPath;
+      if (permanent) {
+        await _files.delete(entry.path);
+      } else {
+        trashPath = await _files.trash(entry.path);
+      }
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
-          content: Text('${entry.name} — ${L10n.t('file.trashed')}'),
-          action: SnackBarAction(
-            label: L10n.t('file.undo'),
-            onPressed: () async {
-              try {
-                await _files.restore(trashPath, entry.path);
-                await _load();
-              } catch (_) {}
-            },
-          ),
+          content: Text(permanent
+              ? '${entry.name} — ${L10n.t('file.deletedPermanent')}'
+              : '${entry.name} — ${L10n.t('file.trashed')}'),
+          action: trashPath == null
+              ? null
+              : SnackBarAction(
+                  label: L10n.t('file.undo'),
+                  onPressed: () async {
+                    try {
+                      await _files.restore(trashPath!, entry.path);
+                      await _load();
+                    } catch (_) {}
+                  },
+                ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
+      );
     }
   }
 
@@ -220,13 +239,21 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
 
   Future<void> _deleteSelected() async {
     if (_selected.isEmpty) return;
+    final permanentPaths = _selected
+        .where(RemoteFileService.isTrashPath)
+        .toList();
+    final trashedPaths = _selected
+        .where((path) => !RemoteFileService.isTrashPath(path))
+        .toList();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: ctx.surface,
         title: Text(L10n.t('file.deleteSelected')),
-        content:
-            Text('${_selected.length} ${L10n.t('file.selected')}'),
+        content: Text(L10n.t('file.deleteSelectedBody', {
+          'permanent': '${permanentPaths.length}',
+          'trashed': '${trashedPaths.length}',
+        })),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -240,9 +267,20 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final total = permanentPaths.length + trashedPaths.length;
     final moved = <MapEntry<String, String>>[];
+    var deleted = 0;
     final failed = <String>[];
-    for (final path in _selected) {
+    for (final path in permanentPaths) {
+      try {
+        await _files.delete(path);
+        deleted++;
+      } catch (_) {
+        failed.add(path);
+      }
+    }
+    for (final path in trashedPaths) {
       try {
         moved.add(MapEntry(await _files.trash(path), path));
       } catch (_) {
@@ -256,10 +294,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     });
     await _load();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
         content: Text(
-          '${moved.length} ${L10n.t('file.trashed')}'
+          '${deleted + moved.length}/$total berhasil'
+          '${deleted > 0 ? ' • $deleted permanen' : ''}'
+          '${moved.isNotEmpty ? ' • ${moved.length} ${L10n.t('file.trashed')}' : ''}'
           '${failed.isEmpty ? '' : ' • ${failed.length} gagal'}',
         ),
         action: moved.isEmpty
@@ -277,6 +317,172 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
               ),
       ),
     );
+  }
+
+  Future<void> _emptyTrash() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(L10n.t('file.emptyTrashTitle')),
+        content: Text(L10n.t('file.emptyTrashBody')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(L10n.t('common.cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(L10n.t('file.emptyTrash')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _files.emptyTrash();
+      await _load();
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(L10n.t('file.emptyTrashDone'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
+      );
+    }
+  }
+
+  Future<void> _showProperties(RemoteEntry entry) async {
+    try {
+      final info = await _files.stat(entry.path);
+      if (!mounted) return;
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: context.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (ctx) {
+          String formatDate(DateTime? value) {
+            if (value == null) return '—';
+            final local = value.toLocal();
+            final two = (int n) => n.toString().padLeft(2, '0');
+            return '${two(local.day)}/${two(local.month)}/${local.year} '
+                '${two(local.hour)}:${two(local.minute)}:${two(local.second)}';
+          }
+
+          Widget row(String label, String value) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 104,
+                      child: Text(
+                        label,
+                        style: ctx.theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: ctx.theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: SelectableText(
+                        value,
+                        style: ctx.theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+
+          final perm = info.mode.isEmpty
+              ? '—'
+              : '${info.mode}  ${info.permissions}';
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      entry.isDir
+                          ? Icons.folder_rounded
+                          : Icons.insert_drive_file_rounded,
+                      color: Palette.tangerineDeep,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        entry.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: ctx.theme.textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: L10n.t('file.copyPath'),
+                      icon: const Icon(Icons.copy_rounded),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: entry.path));
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          SnackBar(content: Text(L10n.t('common.copied'))),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                row(L10n.t('file.type'),
+                    L10n.t('file.kind.${info.kind}')),
+                row(L10n.t('file.path'), entry.path),
+                row(
+                  L10n.t('file.size'),
+                  entry.isDir
+                      ? '—'
+                      : _size(info.size ?? entry.size ?? 0),
+                ),
+                row(
+                    L10n.t('file.permissions'),
+                    perm),
+                row(L10n.t('file.owner'), '${info.uid ?? '—'}'),
+                row(L10n.t('file.group'), '${info.gid ?? '—'}'),
+                row(L10n.t('file.modified'), formatDate(info.modified)),
+                row(L10n.t('file.accessed'), formatDate(info.accessed)),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (!entry.isDir)
+                      TextButton.icon(
+                        onPressed: () => _download(entry),
+                        icon: const Icon(Icons.download_rounded),
+                        label: Text(L10n.t('common.download')),
+                      ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(L10n.t('common.close')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
+      );
+    }
   }
 
   Future<void> _download(RemoteEntry entry) async {
@@ -531,6 +737,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             _rename(entry);
           case 'chmod':
             _chmod(entry);
+          case 'properties':
+            _showProperties(entry);
           case 'delete':
             _delete(entry);
         }
@@ -549,8 +757,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         PopupMenuItem(
             value: 'chmod', child: Text(L10n.t('common.chmod'))),
         PopupMenuItem(
+            value: 'properties', child: Text(L10n.t('file.properties'))),
+        PopupMenuItem(
             value: 'delete',
-            child: Text(L10n.t('common.delete'),
+            child: Text(RemoteFileService.isTrashPath(entry.path)
+                ? L10n.t('file.deletePermanent')
+                : L10n.t('common.delete'),
                 style: const TextStyle(color: Palette.rose))),
       ],
     );
@@ -669,6 +881,13 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                 ? Icons.checklist_rounded
                 : Icons.check_box_outlined),
           ),
+          if (_inTrash)
+            IconButton(
+              tooltip: L10n.t('file.emptyTrash'),
+              onPressed: _emptyTrash,
+              icon: const Icon(Icons.delete_forever_rounded,
+                  color: Palette.rose),
+            ),
           IconButton(
             tooltip: L10n.t('common.refresh'),
             onPressed: _load,
@@ -700,6 +919,29 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
               ],
             ),
           ),
+          if (_inTrash)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: SoftCard(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                radius: 14,
+                color: Palette.rose.withValues(alpha: 0.10),
+                child: Row(
+                  children: [
+                    const Icon(Icons.delete_forever_rounded,
+                        size: 17, color: Palette.rose),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        L10n.t('file.trashHint'),
+                        style: context.theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (_searching)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

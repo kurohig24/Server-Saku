@@ -42,7 +42,8 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Widget home screen** — status server terakhir dan hitung mundur backup berikutnya (02:30).
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
-- **Baru di 1.4.4** — AI Command Copilot dengan usulan perintah SSH, pilihan effort model (Low/Medium/High), catatan konteks per server, perbaikan warna AI Chat mode gelap, serta ikon dan label launcher baru **Server Saku**.
+- **Baru di 1.4.5** — Hapus dari folder sampah kini benar-benar permanen, tombol **Kosongkan sampah**, dan menu **Rincian file** (jenis, path, ukuran, izin, UID/GID, waktu akses/ubah).
+- **1.4.4** — AI Command Copilot dengan usulan perintah SSH, pilihan effort model (Low/Medium/High), catatan konteks per server, perbaikan warna AI Chat mode gelap, serta ikon dan label launcher baru **Server Saku**.
 - **1.4.3** — Analisis dokumen AI lebih cepat (file diekstrak ke teks di VPS, tunggu hingga 15 menit) dan widget neobrutalis berwarna dengan 3 gambar kucing statis: widget Status, Aksi Cepat, dan Teman Kucing.
 - **1.4.1** — Preview output AI langsung di bubble chat (gambar, video, PDF, teks/kode, dokumen Office) dan file hasil tersimpan otomatis di folder `Download/Server Saku` di file manager perangkat.
 - **1.4.0** — AI dengan banner kesehatan model, aksi per pesan (salin/bacakan/buat ulang/edit/hapus), ekspor Markdown, pencarian riwayat, estimasi token, tabel & blok kode, serta preset gaya jawaban. Setelan kini berkelompok dan bisa dicari, dengan halaman Notifikasi, Widget, PIN, Server, dan Diagnostik.

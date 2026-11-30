@@ -33,7 +33,9 @@ Dock otomatis tersembunyi saat keyboard muncul.
 
 - Ketuk search untuk mencari di folder aktif; tombol globe mencari di seluruh VPS.
 - Ketuk file teks untuk pratinjau; tombol unduh menyimpan ke perangkat.
-- Menu `Aksi`: Lihat, Unduh, Ganti nama, Ubah izin (chmod), Hapus.
+- Menu `Aksi`: Lihat, Unduh, Ganti nama, Ubah izin (chmod), **Rincian file**, Hapus.
+- **Rincian file** menampilkan jenis, path lengkap, ukuran, mode izin (oktal + `rwx`), UID/GID, serta waktu diubah dan diakses dari metadata SFTP. Path bisa disalin langsung.
+- Hapus di luar folder sampah memindahkan file ke sampah dan bisa diurungkan. Jika kamu membuka `/root/.serversaku_trash`, tombol Hapus menjadi **Hapus permanen**; tersedia juga **Kosongkan sampah** di header.
 - Tombol unggah mendukung beberapa file sekaligus.
 
 ## 5. Asisten AI
