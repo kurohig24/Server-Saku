@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1 (6) — 2026-11-30
+
+- Output AI (gambar, video, PDF, teks/kode, dan dokumen Office) kini punya kartu pratinjau langsung di bubble chat.
+- File hasil otomatis disalin ke folder **Download/Server Saku** sehingga terlihat di file manager perangkat.
+- Pratinjau video memakai thumbnail frame pertama; PDF memakai thumbnail halaman pertama; dokumen lain menampilkan kartu info.
+- Tombol Buka meluncurkan file ke aplikasi lain lewat FileProvider, tombol Unduh/Simpan menyalin ulang ke folder output.
+
 ## 1.4.0 (5) — 2026-11-30
 
 - AI: banner kesehatan model dengan Retry / Mulai ulang OpenCode.

@@ -1,3 +1,9 @@
+1.4.1 (6)
+- AI output files (images, video, PDF, text/code, Office docs) now preview inline in the chat bubble.
+- Outputs are saved automatically to the Download/Server Saku folder, visible in the device file manager.
+- Video and PDF previews use first-frame/first-page thumbnails.
+- Open files with other apps via FileProvider; re-save with the download button.
+
 1.4.0 (5)
 - AI: model health banner with Retry / Restart OpenCode.
 - AI: per-message copy, read aloud, regenerate, edit & resend, delete.
