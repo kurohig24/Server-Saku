@@ -150,7 +150,28 @@ class RemoteFileService {
         );
       });
 
-  Future<List<RemoteEntry>> list(String path) => _retry(() async {
+  String? _homeDir;
+
+  /// Dipanggil saat pindah server agar home directory dihitung ulang.
+  void resetHome() => _homeDir = null;
+
+  /// Direktori awal yang aman untuk file browser. `/root` tidak ada atau tidak
+  /// bisa diakses saat login sebagai user biasa, jadi tanyakan `$HOME` ke server.
+  Future<String> homeDir() async {
+    final cached = _homeDir;
+    if (cached != null) return cached;
+    String home = '';
+    try {
+      home = (await ssh.run(r'printf "%s" "$HOME"')).trim();
+    } catch (_) {}
+    if (!home.startsWith('/')) home = '/';
+    _homeDir = home;
+    return home;
+  }
+
+  Future<List<RemoteEntry>> list(String rawPath) => _retry(() async {
+        final normalized = _normal(rawPath);
+        final path = normalized.isEmpty ? '/' : normalized;
         final sftp = await _sftpClient();
         final items = await sftp.listdir(path);
         final entries = items

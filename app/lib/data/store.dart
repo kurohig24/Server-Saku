@@ -13,6 +13,7 @@ class AppStore {
   static const _servicesKey = 'service_defs';
   static const _webAppsKey = 'webapp_defs';
   static const _themeKey = 'dark_mode';
+  static const _themePresetKey = 'theme_preset';
   static const _dynamicColorKey = 'dynamic_color';
   static const _languageKey = 'app_language';
   static const _widgetHostKey = 'widget_host';
@@ -142,6 +143,16 @@ class AppStore {
   Future<void> saveDarkMode(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_themeKey, value);
+  }
+
+  Future<String> loadThemePreset() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_themePresetKey) ?? 'saku';
+  }
+
+  Future<void> saveThemePreset(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_themePresetKey, value);
   }
 
   Future<bool> loadDynamicColor() async {
@@ -351,6 +362,7 @@ class AppStore {
       'webApps': (await loadWebApps()).map((e) => e.toJson()).toList(),
       'settings': {
         'dark': await loadDarkMode(),
+        'themePreset': await loadThemePreset(),
         'dynamicColor': await loadDynamicColor(),
         'language': await loadLanguage(),
       },
@@ -401,6 +413,9 @@ class AppStore {
     final settings = data['settings'];
     if (settings is Map<String, dynamic>) {
       if (settings['dark'] is bool) await saveDarkMode(settings['dark'] as bool);
+      if (settings['themePreset'] is String) {
+        await saveThemePreset(settings['themePreset'] as String);
+      }
       if (settings['dynamicColor'] is bool) {
         await saveDynamicColor(settings['dynamicColor'] as bool);
       }

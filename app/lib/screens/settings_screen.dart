@@ -203,8 +203,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _pickLanguage() async {
+  Future<void> _pickTheme() async {
     final state = context.read<AppState>();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) {
+        final current = state.themeId;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.t('theme.pickTitle'),
+                  style: ctx.theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  L10n.t('theme.pickHint'),
+                  style: ctx.theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 14),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 2.35,
+                  children: [
+                    for (final preset in AppThemes.all)
+                      _ThemeTile(
+                        preset: preset,
+                        selected: preset.id == current,
+                        onTap: () async {
+                          await state.setTheme(preset.id);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _pickLanguage() async {    final state = context.read<AppState>();
     final picked = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -685,6 +736,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _SettingsGroup(
         title: L10n.t('settings.group.appearance'),
         entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.theme'),
+            subtitle: L10n.t('theme.${state.themeId}'),
+            icon: Icons.auto_awesome_rounded,
+            color: Palette.lavender,
+            keywords: 'tema theme warna palet palette warna latar',
+            onTap: _pickTheme,
+          ),
           _SettingsEntry(
             title: L10n.t('settings.dark'),
             icon: state.dark
@@ -1239,6 +1298,71 @@ class _SettingsEntry {
       trailing: trailing ?? const Icon(Icons.chevron_right_rounded, size: 20),
       onTap: onTap,
       enabled: onTap != null || trailing != null,
+    );
+  }
+}
+
+/// Kartu pilihan tema dengan pratinjau gradasi dan ceklis.
+class _ThemeTile extends StatelessWidget {
+  const _ThemeTile({
+    required this.preset,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppThemePreset preset;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.surfaceAlt,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? preset.seed : context.border,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  gradient: preset.brandGradient,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: selected
+                    ? const Icon(Icons.check_rounded,
+                        size: 18, color: Colors.white)
+                    : null,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  L10n.t('theme.${preset.id}'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    color: context.text,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -189,6 +189,18 @@ abstract final class L10n {
         'Choose which profile the widget shows'),
     'settings.activeServer': ('Server aktif', 'Active server'),
     'settings.dark': ('Mode gelap', 'Dark mode'),
+    'settings.theme': ('Tema warna', 'Color theme'),
+    'settings.themeSub': ('Pilih palet warna aplikasi', 'Choose the app color palette'),
+    'theme.pickTitle': ('Pilih tema', 'Choose a theme'),
+    'theme.pickHint': (
+      'Tema berlaku untuk mode terang dan gelap. Warna dinamis Material You tetap dipakai jika aktif.',
+      'Theme applies to light and dark mode. Material You dynamic color still applies when enabled.'),
+    'theme.saku': ('Saku · oranye hangat', 'Saku · warm orange'),
+    'theme.ocean': ('Samudra · biru', 'Ocean · blue'),
+    'theme.forest': ('Hutan · hijau', 'Forest · green'),
+    'theme.sunset': ('Senja · koral', 'Sunset · coral'),
+    'theme.lavender': ('Lavender · ungu', 'Lavender · purple'),
+    'theme.midnight': ('Tengah malam · biru gelap', 'Midnight · deep blue'),
     'settings.dynamicColor': ('Warna dinamis (Material You)',
         'Dynamic color (Material You)'),
     'settings.dynamicColorSub': ('Ikuti warna wallpaper Android 12+',
@@ -408,6 +420,15 @@ abstract final class L10n {
     'file.trashHint': (
       'File di folder ini dihapus permanen saat kamu menekan Hapus.',
       'Files in this folder are deleted permanently when you tap Delete.'),
+    'file.errNoSuch': (
+      'Folder tidak ditemukan: {path}. Coba buka folder lain atau tekan panah atas.',
+      'Folder not found: {path}. Try another folder or tap the up arrow.'),
+    'file.errPermission': (
+      'Tidak punya izin membuka {path}. Coba folder home atau /tmp.',
+      'No permission to open {path}. Try your home folder or /tmp.'),
+    'file.errChannel': (
+      'Server menolak sesi SSH baru. Tutup terminal atau log live lain lalu coba lagi.',
+      'The server refused a new SSH session. Close other terminal or live-log screens and try again.'),
 
     // AI
     'ai.title': ('AI Assistant', 'AI Assistant'),

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/l10n.dart';
+import '../core/theme.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../services/audit_service.dart';
@@ -33,6 +34,7 @@ class AppState extends ChangeNotifier {
   List<ServiceDef> services = List.unmodifiable(defaultServices);
   List<WebAppDef> webApps = List.unmodifiable(defaultWebApps);
   bool dark = false;
+  String themeId = 'saku';
   bool dynamicColor = true;
   int? accentColor;
   String language = 'id';
@@ -95,6 +97,12 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       dark = false;
     }
+    try {
+      themeId = AppThemes.normalize(await store.loadThemePreset());
+    } catch (_) {
+      themeId = 'saku';
+    }
+    Palette.themePreset = AppThemes.byId(themeId);
     try {
       dynamicColor = await store.loadDynamicColor();
     } catch (_) {
@@ -171,6 +179,7 @@ class AppState extends ChangeNotifier {
     final startedAt = DateTime.now();
     try {
       await ssh.connect(candidate, verifyHost: verifyHost);
+      files.resetHome();
       lastConnectLatency = DateTime.now().difference(startedAt);
       connectedAt = DateTime.now();
       await store.saveProfile(candidate);
@@ -533,6 +542,7 @@ class AppState extends ChangeNotifier {
     _alertTimer = null;
     markWidgetOffline();
     PlatformService.stopBackground();
+    files.resetHome();
     ssh.disconnect();
     notifyListeners();
   }
@@ -546,6 +556,13 @@ class AppState extends ChangeNotifier {
   Future<void> setDynamicColor(bool value) async {
     dynamicColor = value;
     await store.saveDynamicColor(value);
+    notifyListeners();
+  }
+
+  Future<void> setTheme(String id) async {
+    themeId = AppThemes.normalize(id);
+    Palette.themePreset = AppThemes.byId(themeId);
+    await store.saveThemePreset(themeId);
     notifyListeners();
   }
 

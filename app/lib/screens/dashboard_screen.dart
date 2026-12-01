@@ -453,7 +453,7 @@ class _HeroCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Palette.tangerineDeep.withValues(alpha: 0.30),
+                color: Palette.themePreset.accentDeep.withValues(alpha: 0.30),
                 blurRadius: 28,
                 offset: const Offset(0, 14),
               ),

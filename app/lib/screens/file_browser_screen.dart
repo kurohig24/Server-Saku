@@ -26,7 +26,7 @@ class FileBrowserScreen extends StatefulWidget {
 
 class _FileBrowserScreenState extends State<FileBrowserScreen> {
   late final RemoteFileService _files;
-  final _pathController = TextEditingController(text: '/root');
+  final _pathController = TextEditingController();
   final _searchController = TextEditingController();
   List<RemoteEntry> _entries = [];
   List<RemoteEntry> _searchResults = [];
@@ -46,7 +46,21 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     _files = state.files;
     _wasActive = TransferQueue.instance.activeCount;
     TransferQueue.instance.addListener(_onTransfers);
-    _load();
+    _openHome();
+  }
+
+  /// Mulai dari home directory user SSH, bukan hardcoded `/root`, supaya
+  /// login non-root tidak langsung gagal dengan `No such file`.
+  Future<void> _openHome() async {
+    final home = await _files.homeDir();
+    if (!mounted) return;
+    _pathController.text = home;
+    await _load();
+    if (!mounted) return;
+    if (_error != null && _error!.isNotEmpty && home != '/') {
+      _pathController.text = '/';
+      await _load();
+    }
   }
 
   void _onTransfers() {
@@ -99,10 +113,24 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = _describeError(e);
         _loading = false;
       });
     }
+  }
+
+  String _describeError(Object error) {
+    final text = '$error'.toLowerCase();
+    if (text.contains('no such file')) {
+      return L10n.t('file.errNoSuch', {'path': _path});
+    }
+    if (text.contains('permission denied')) {
+      return L10n.t('file.errPermission', {'path': _path});
+    }
+    if (text.contains('open failed') || text.contains('channelopen')) {
+      return L10n.t('file.errChannel');
+    }
+    return '$error';
   }
 
   void _go(String path) {
@@ -139,7 +167,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = _describeError(e);
         _loading = false;
       });
     }

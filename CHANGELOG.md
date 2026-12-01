@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.4 (17) — 2026-12-01
+
+- **File manager** — folder awal kini mengikuti home directory user SSH, bukan hardcoded `/root`. Login sebagai user biasa tidak lagi menampilkan `SftpStatusError: No such file (code 2)`.
+- **File manager** — pesan error lebih jelas saat folder tidak ditemukan, izin ditolak, atau server menolak sesi SSH baru.
+- **Tema warna** — pilih palet dari Pengaturan: Saku, Samudra, Hutan, Senja, Lavender, dan Tengah malam. Tema berlaku di mode terang dan gelap, termasuk latar, kartu, input, dialog, dan gradasi hero.
+
 ## 1.6.3 (16) — 2026-12-01
 
 - **AI Assistant** — bubble jawaban kini menampilkan tahap kerja langsung seperti ChatGPT/Claude: Berpikir, Mengunggah, Membaca, Menulis, Membangun, atau Menjalankan, lengkap dengan durasi berjalan dalam detik.

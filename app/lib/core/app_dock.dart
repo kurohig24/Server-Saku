@@ -203,7 +203,7 @@ class _DockTab extends StatelessWidget {
             boxShadow: active
                 ? [
                     BoxShadow(
-                      color: Palette.tangerineDeep.withValues(alpha: 0.28),
+                      color: Palette.themePreset.accentDeep.withValues(alpha: 0.28),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),

@@ -1,6 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Satu preset tema: warna aksen, latar terang/gelap, dan gradasi brand.
+class AppThemePreset {
+  final String id;
+  final Color seed;
+  final Color accentDeep;
+  final Color lightBackground;
+  final Color lightSurface;
+  final Color lightSurfaceAlt;
+  final Color darkBackground;
+  final Color darkSurface;
+  final Color darkSurfaceAlt;
+  final Color lightLine;
+  final Color darkLine;
+  final List<Color> gradient;
+
+  const AppThemePreset({
+    required this.id,
+    required this.seed,
+    required this.accentDeep,
+    required this.lightBackground,
+    required this.lightSurface,
+    required this.lightSurfaceAlt,
+    required this.darkBackground,
+    required this.darkSurface,
+    required this.darkSurfaceAlt,
+    required this.lightLine,
+    required this.darkLine,
+    required this.gradient,
+  });
+
+  LinearGradient get brandGradient => LinearGradient(
+        colors: gradient,
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+}
+
 /// Palet hangat khas ServerSaku: cream, tangerine, pine, ink.
 /// Warna tambahan dipakai untuk status dan aksen yang lebih modern.
 abstract final class Palette {
@@ -28,6 +65,11 @@ abstract final class Palette {
   static const lineLight = Color(0xFFE4D7C2);
   static const lineDark = Color(0xFF3D3732);
 
+  /// Preset yang sedang aktif. Diubah dari pengaturan lalu dibaca oleh ThemeData.
+  static AppThemePreset themePreset = AppThemes.saku;
+
+  static LinearGradient get brandGradient => themePreset.brandGradient;
+
   static LinearGradient warmGradient(Brightness brightness) => LinearGradient(
         colors: brightness == Brightness.dark
             ? const [Color(0xFF3B2D24), Color(0xFF241F1B)]
@@ -36,12 +78,6 @@ abstract final class Palette {
         end: Alignment.bottomRight,
       );
 
-  static const LinearGradient brandGradient = LinearGradient(
-    colors: [Color(0xFFF7A34C), Palette.tangerineDeep, Color(0xFF9E4A13)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
   static const LinearGradient pineGradient = LinearGradient(
     colors: [Color(0xFF3E7C6C), Color(0xFF214A40)],
     begin: Alignment.topLeft,
@@ -49,22 +85,125 @@ abstract final class Palette {
   );
 }
 
+/// Daftar tema bawaan. Semua bisa dipakai di mode terang maupun gelap.
+abstract final class AppThemes {
+  static const saku = AppThemePreset(
+    id: 'saku',
+    seed: Palette.tangerine,
+    accentDeep: Palette.tangerineDeep,
+    lightBackground: Palette.cream,
+    lightSurface: Palette.creamSoft,
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Palette.inkDeep,
+    darkSurface: Palette.surfaceDark,
+    darkSurfaceAlt: Palette.surfaceDarkAlt,
+    lightLine: Palette.lineLight,
+    darkLine: Palette.lineDark,
+    gradient: [Color(0xFFF7A34C), Palette.tangerineDeep, Color(0xFF9E4A13)],
+  );
+
+  static const ocean = AppThemePreset(
+    id: 'ocean',
+    seed: Color(0xFF2C7DA0),
+    accentDeep: Color(0xFF1B5A78),
+    lightBackground: Color(0xFFEAF4F9),
+    lightSurface: Color(0xFFF5FBFE),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF0D1B22),
+    darkSurface: Color(0xFF12252F),
+    darkSurfaceAlt: Color(0xFF1A3240),
+    lightLine: Color(0xFFCFE3EC),
+    darkLine: Color(0xFF2A4A5A),
+    gradient: [Color(0xFF54B8D8), Color(0xFF2C7DA0), Color(0xFF1B5A78)],
+  );
+
+  static const forest = AppThemePreset(
+    id: 'forest',
+    seed: Color(0xFF3E7C59),
+    accentDeep: Color(0xFF245239),
+    lightBackground: Color(0xFFEDF5EE),
+    lightSurface: Color(0xFFF6FBF6),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF0E1A13),
+    darkSurface: Color(0xFF14251B),
+    darkSurfaceAlt: Color(0xFF1D3327),
+    lightLine: Color(0xFFD2E4D6),
+    darkLine: Color(0xFF2C4636),
+    gradient: [Color(0xFF6FBF8B), Color(0xFF3E7C59), Color(0xFF245239)],
+  );
+
+  static const sunset = AppThemePreset(
+    id: 'sunset',
+    seed: Color(0xFFD95F59),
+    accentDeep: Color(0xFFA63A44),
+    lightBackground: Color(0xFFFFF0E9),
+    lightSurface: Color(0xFFFFF8F4),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF1E1210),
+    darkSurface: Color(0xFF2A1A17),
+    darkSurfaceAlt: Color(0xFF3A2420),
+    lightLine: Color(0xFFF1D3C6),
+    darkLine: Color(0xFF4A302A),
+    gradient: [Color(0xFFF59E7C), Color(0xFFD95F59), Color(0xFFA63A44)],
+  );
+
+  static const lavender = AppThemePreset(
+    id: 'lavender',
+    seed: Color(0xFF7B61C9),
+    accentDeep: Color(0xFF5B45A0),
+    lightBackground: Color(0xFFF2EFFB),
+    lightSurface: Color(0xFFFAF8FF),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF14111F),
+    darkSurface: Color(0xFF1E1A2D),
+    darkSurfaceAlt: Color(0xFF2A2440),
+    lightLine: Color(0xFFDDD6F2),
+    darkLine: Color(0xFF3A3358),
+    gradient: [Color(0xFFA78BFA), Color(0xFF7B61C9), Color(0xFF5B45A0)],
+  );
+
+  static const midnight = AppThemePreset(
+    id: 'midnight',
+    seed: Color(0xFF4C6FBF),
+    accentDeep: Color(0xFF2D4A8A),
+    lightBackground: Color(0xFFEEF2FA),
+    lightSurface: Color(0xFFF7F9FE),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF0B0F18),
+    darkSurface: Color(0xFF121826),
+    darkSurfaceAlt: Color(0xFF1B2436),
+    lightLine: Color(0xFFD3DBEC),
+    darkLine: Color(0xFF2C3850),
+    gradient: [Color(0xFF6C8FE0), Color(0xFF4C6FBF), Color(0xFF2D4A8A)],
+  );
+
+  static const all = [saku, ocean, forest, sunset, lavender, midnight];
+
+  static AppThemePreset byId(String? id) => all.firstWhere(
+        (theme) => theme.id == id,
+        orElse: () => saku,
+      );
+
+  static String normalize(String? id) => byId(id).id;
+}
+
 extension AppThemeX on BuildContext {
   ThemeData get theme => Theme.of(this);
 
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
 
-  Color get background => isDark ? Palette.inkDeep : Palette.cream;
-  Color get surface => isDark ? Palette.surfaceDark : Palette.creamSoft;
-  Color get surfaceAlt => isDark ? Palette.surfaceDarkAlt : Colors.white;
-  Color get border => isDark ? Palette.lineDark : Palette.lineLight;
-  Color get text => isDark ? Palette.cream : Palette.ink;
+  Color get background => theme.scaffoldBackgroundColor;
+  Color get surface => theme.colorScheme.surface;
+  Color get surfaceAlt => theme.colorScheme.surfaceContainerHighest;
+  Color get border => theme.dividerTheme.color ??
+      (isDark ? Palette.lineDark : Palette.lineLight);
+  Color get text => theme.colorScheme.onSurface;
   Color get textSoft => isDark ? const Color(0xFFB8ADA0) : Palette.inkSoft;
-  Color get accent => Palette.tangerine;
+  Color get accent => theme.colorScheme.primary;
   Color get accentSoft =>
       isDark ? const Color(0xFF4A3324) : const Color(0xFFFFE9D5);
   Color get elevated =>
-      isDark ? const Color(0xFF302B27) : const Color(0xFFFFFBF4);
+      isDark ? (theme.cardTheme.color ?? Palette.surfaceDarkAlt) : (theme.cardTheme.color ?? const Color(0xFFFFFBF4));
   List<BoxShadow> get softShadow => [
         BoxShadow(
           color: isDark
@@ -76,30 +215,38 @@ extension AppThemeX on BuildContext {
       ];
 }
 
-ThemeData buildTheme(Brightness brightness, {Color? seedColor}) {
+ThemeData buildTheme(
+  Brightness brightness, {
+  Color? seedColor,
+  AppThemePreset? preset,
+}) {
   final dark = brightness == Brightness.dark;
+  final design = preset ?? Palette.themePreset;
   final display = GoogleFonts.baloo2();
   final body = GoogleFonts.plusJakartaSans();
+  final seed = seedColor ?? design.seed;
   final baseScheme = ColorScheme.fromSeed(
-    seedColor: seedColor ?? Palette.tangerine,
+    seedColor: seed,
     brightness: brightness,
   );
-  final primary = seedColor ?? Palette.tangerine;
+  final primary = seed;
   final scheme = baseScheme.copyWith(
     primary: primary,
-    onPrimary: seedColor == null ? Colors.white : baseScheme.onPrimary,
-    secondary: seedColor == null ? Palette.pine : baseScheme.secondary,
-    surface: dark ? Palette.surfaceDark : Palette.creamSoft,
-    surfaceContainerHighest: dark ? Palette.surfaceDarkAlt : Colors.white,
+    onPrimary: baseScheme.onPrimary,
+    secondary: baseScheme.secondary,
+    surface: dark ? design.darkSurface : design.lightSurface,
+    surfaceContainerHighest:
+        dark ? design.darkSurfaceAlt : design.lightSurfaceAlt,
     onSurface: dark ? Palette.cream : Palette.ink,
     error: Palette.rose,
   );
-  final line = dark ? Palette.lineDark : Palette.lineLight;
+  final line = dark ? design.darkLine : design.lightLine;
+  final background = dark ? design.darkBackground : design.lightBackground;
 
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
-    scaffoldBackgroundColor: dark ? Palette.inkDeep : Palette.cream,
+    scaffoldBackgroundColor: background,
     colorScheme: scheme,
     splashFactory: InkSparkle.splashFactory,
     visualDensity: VisualDensity.standard,
@@ -125,7 +272,7 @@ ThemeData buildTheme(Brightness brightness, {Color? seedColor}) {
       labelLarge: body.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? Palette.inkDeep : Palette.cream,
+      backgroundColor: background,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       centerTitle: false,
@@ -142,7 +289,7 @@ ThemeData buildTheme(Brightness brightness, {Color? seedColor}) {
     ),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: dark ? Palette.surfaceDark : Colors.white,
+      color: dark ? design.darkSurfaceAlt : design.lightSurfaceAlt,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: line, width: 1),
@@ -186,7 +333,7 @@ ThemeData buildTheme(Brightness brightness, {Color? seedColor}) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? Palette.surfaceDarkAlt : Colors.white,
+      fillColor: dark ? design.darkSurfaceAlt : design.lightSurfaceAlt,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -207,7 +354,7 @@ ThemeData buildTheme(Brightness brightness, {Color? seedColor}) {
       labelStyle: TextStyle(color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft),
     ),
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
-      backgroundColor: dark ? Palette.inkDeep : Palette.creamSoft,
+      backgroundColor: dark ? design.darkBackground : design.lightSurface,
       selectedItemColor: Palette.ink,
       unselectedItemColor: dark ? const Color(0xFF8E8378) : Palette.inkSoft,
       type: BottomNavigationBarType.fixed,
@@ -224,7 +371,7 @@ ThemeData buildTheme(Brightness brightness, {Color? seedColor}) {
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: dark ? Palette.surfaceDark : Palette.creamSoft,
+      backgroundColor: dark ? design.darkSurface : design.lightSurface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       titleTextStyle: display.copyWith(
@@ -239,16 +386,16 @@ ThemeData buildTheme(Brightness brightness, {Color? seedColor}) {
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: dark ? Palette.surfaceDark : Palette.creamSoft,
+      backgroundColor: dark ? design.darkSurface : design.lightSurface,
       surfaceTintColor: Colors.transparent,
-      modalBackgroundColor: dark ? Palette.surfaceDark : Palette.creamSoft,
+      modalBackgroundColor: dark ? design.darkSurface : design.lightSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       showDragHandle: true,
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: dark ? Palette.surfaceDarkAlt : Colors.white,
+      backgroundColor: dark ? design.darkSurfaceAlt : design.lightSurfaceAlt,
       side: BorderSide(color: line),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       labelStyle: body.copyWith(fontSize: 12, fontWeight: FontWeight.w600),

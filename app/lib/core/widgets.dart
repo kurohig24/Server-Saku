@@ -36,7 +36,7 @@ class SoftCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: gradient == null
-            ? (color ?? (context.isDark ? Palette.surfaceDark : Colors.white))
+            ? (color ?? context.surfaceAlt)
             : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
@@ -67,7 +67,7 @@ class SoftCard extends StatelessWidget {
 class GradientCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Gradient gradient;
+  final Gradient? gradient;
   final double radius;
   final VoidCallback? onTap;
 
@@ -75,7 +75,7 @@ class GradientCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
-    this.gradient = Palette.brandGradient,
+    this.gradient,
     this.radius = 24,
     this.onTap,
   });
@@ -85,7 +85,7 @@ class GradientCard extends StatelessWidget {
     final content = Container(
       padding: padding,
       decoration: BoxDecoration(
-        gradient: gradient,
+        gradient: gradient ?? Palette.brandGradient,
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(

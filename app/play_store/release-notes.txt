@@ -1,3 +1,8 @@
+1.6.4 (17)
+- File manager: folder awal kini mengikuti home directory user SSH, bukan /root. Login sebagai user biasa tidak lagi menampilkan "SftpStatusError: No such file (code 2)".
+- File manager: pesan error lebih jelas saat folder tidak ditemukan, izin ditolak, atau server menolak sesi SSH baru.
+- Tema baru: pilih palet warna dari pengaturan (Saku, Samudra, Hutan, Senja, Lavender, Tengah malam). Tema berlaku untuk mode terang dan gelap, termasuk latar, kartu, input, dialog, dan gradasi hero.
+
 1.6.3 (16)
 - Bubble AI Assistant kini menampilkan tahap kerja secara langsung seperti ChatGPT/Claude: Berpikir, Mengunggah, Membaca, Menulis, Membangun, atau Menjalankan, lengkap dengan durasi berjalan dalam detik.
 - Tahap berubah otomatis mengikuti aktivitas OpenCode (membaca file, menjalankan tool, menulis jawaban), jadi proses yang sedang dikerjakan selalu terlihat.
