@@ -2612,23 +2612,59 @@ class _AiChatScreenState extends State<AiChatScreen> {
             height: 38,
             child: ListView(
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0),
               children: [
                 for (final (key, icon) in items)
                   Padding(
                     padding: const EdgeInsets.only(right: 7),
-                    child: ActionChip(
-                      avatar:
-                          Icon(icon, size: 15, color: Palette.tangerineDeep),
-                      label: Text(
-                        L10n.t('ai.quick.$key'),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                    child: Material(
+                      color: context.isDark
+                          ? Palette.surfaceDarkAlt
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(11),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(11),
+                        onTap: _busy
+                            ? null
+                            : () => _sendPrompt(L10n.t('ai.quickPrompt.$key')),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 11, vertical: 6),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: context.isDark
+                                  ? const Color(0xFF5B5149)
+                                  : const Color(0xFFD8C8B0),
+                            ),
+                          ),
+                          child: Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(icon,
+                                    size: 14, color: Palette.tangerineDeep),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    L10n.t('ai.quick.$key'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w700,
+                                      color: _busy
+                                          ? context.textSoft
+                                          : context.text,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                      onPressed: _busy
-                          ? null
-                          : () => _sendPrompt(L10n.t('ai.quickPrompt.$key')),
                     ),
                   ),
               ],
