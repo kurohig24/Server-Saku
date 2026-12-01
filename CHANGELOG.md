@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 (12) — 2026-12-01
+
+- **Terminal** — tombol extra-key kini punya kontras lebih kuat, area sentuh lebih besar, dan label yang jelas di tema terang maupun gelap.
+- **Terminal** — tombol yang nonaktif tetap terlihat saat shell sedang menyambung, tidak lagi memudar hampir hilang.
+
 ## 1.5.0 (11) — 2026-12-01
 
 - **Server Tools** — hub operasional baru di dashboard dan Setelan:

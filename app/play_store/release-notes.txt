@@ -1,3 +1,7 @@
+1.5.1 (12)
+- Terminal: extra-key buttons now have stronger contrast, larger hit areas, and readable labels in both light and dark mode.
+- Terminal: disabled keys stay visible while the shell is connecting instead of fading out.
+
 1.5.0 (11)
 - Server Tools hub: log viewer (systemd/custom file, level filter, search, live tail, export), Docker panel (containers, images, compose, stats, shell), and process manager (sort, search, safe kill).
 - SFTP upgrades: remote text editor with conflict detection, chown, create folder/file, and batch copy/move/download.

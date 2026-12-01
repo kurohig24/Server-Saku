@@ -574,7 +574,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
           ),
           if (_showKeys)
             SizedBox(
-              height: 40,
+              height: 46,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -709,32 +709,40 @@ class _KeyButton extends StatelessWidget {
       child: Material(
         color: active
             ? Palette.tangerine
-            : (context.isDark ? Palette.surfaceDarkAlt : Colors.white),
-        borderRadius: BorderRadius.circular(9),
+            : (context.isDark
+                ? const Color(0xFF3A332E)
+                : const Color(0xFFFFFBF4)),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
-            constraints: const BoxConstraints(minWidth: 38),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: active ? Palette.tangerine : context.border,
+                color: active
+                    ? Palette.tangerine
+                    : (context.isDark
+                        ? const Color(0xFF5B5149)
+                        : const Color(0xFFD8C8B0)),
               ),
             ),
             child: Center(
               child: Text(
                 label,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'monospace',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 11.5,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
                   color: !enabled
-                      ? context.textSoft.withValues(alpha: 0.5)
+                      ? context.textSoft.withValues(alpha: 0.8)
                       : active
                           ? Colors.white
-                          : context.text,
+                          : (context.isDark ? Palette.cream : Palette.ink),
                 ),
               ),
             ),

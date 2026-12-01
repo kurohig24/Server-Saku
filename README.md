@@ -43,7 +43,8 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Widget & Quick Settings tile** — status server terakhir di home screen, tile status di panel Quick Settings, dan tombol pasang tile otomatis di Android 13+.
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
-- **Baru di 1.5.0** — **Server Tools** (log viewer, panel Docker, process manager), SFTP dengan editor teks remote + batch action, terminal dengan extra keys/tmux/font, **Quick Settings tile**, AI Copilot dengan approval perintah, dan UI yang lebih modern (kartu lembut, gradien, tipografi baru).
+- **Baru di 1.5.1** — Perbaikan kontras dan ukuran tombol extra-key terminal di tema terang/gelap.
+- **1.5.0** — **Server Tools** (log viewer, panel Docker, process manager), SFTP dengan editor teks remote + batch action, terminal dengan extra keys/tmux/font, **Quick Settings tile**, AI Copilot dengan approval perintah, dan UI yang lebih modern (kartu lembut, gradien, tipografi baru).
 - **1.4.4** — AI Command Copilot dengan usulan perintah SSH, pilihan effort model (Low/Medium/High), catatan konteks per server, perbaikan warna AI Chat mode gelap, serta ikon dan label launcher baru **Server Saku**.
 - **1.4.3** — Analisis dokumen AI lebih cepat (file diekstrak ke teks di VPS, tunggu hingga 15 menit) dan widget neobrutalis berwarna dengan 3 gambar kucing statis: widget Status, Aksi Cepat, dan Teman Kucing.
 - **1.4.1** — Preview output AI langsung di bubble chat (gambar, video, PDF, teks/kode, dokumen Office) dan file hasil tersimpan otomatis di folder `Download/Server Saku` di file manager perangkat.
