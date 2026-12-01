@@ -2905,8 +2905,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             ],
                           ),
                           const SizedBox(height: 9),
-                          if (!isUser &&
-                              (message.loading || message.log.value.isNotEmpty))
+                          if (!isUser && message.loading)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: _PhaseStatus(

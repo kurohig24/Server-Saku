@@ -105,3 +105,7 @@
 
 1.6.7 (20)
 - Bubble AI Assistant kini selalu tampil (atau ikon fase-nya bisa diklik) saat ada fase proses, sehingga fase yang sedang dikerjakan bisa dibuka kembali dari proses ke proses.
+
+1.6.8 (21)
+- Bubble AI Assistant tidak lagi menampilkan indikator menulis/fase lama setelah proses selesai; fase hanya aktif saat AI benar-benar berjalan.
+- Iklik fase pada log proses tetap berfungsi untuk Berpikir, Membaca, Menulis, Membangun, dan Menjalankan.

@@ -50,6 +50,7 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Widget & Quick Settings tile** — status server terakhir di home screen, tile status di panel Quick Settings, dan tombol pasang tile otomatis di Android 13+.
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
+- **Baru di 1.6.8** — Bubble AI Assistant fase tidak lagi menampilkan indikator menulis/fase lama setelah proses selesai.
 - **Baru di 1.6.7** — Bubble AI Assistant fase selalu bisa dibuka (log proses) saat ada aktivitas; ikon fase di log proses kini bisa diklik untuk membuka detail fase.
 - **Baru di 1.6.5** — Bubble AI Assistant bisa diklik untuk membuka Log proses (fase + detail aktivitas, live).
 - **1.6.4** — Folder awal File manager mengikuti home directory user SSH (tidak lagi error `No such file` di `/root`), plus 6 tema warna: Saku, Samudra, Hutan, Senja, Lavender, dan Tengah malam.
