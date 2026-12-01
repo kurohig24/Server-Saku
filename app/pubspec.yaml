@@ -1,7 +1,7 @@
 name: serversaku
 description: "ServerSaku — kelola VPS dari saku: monitoring, layanan, web apps, dan terminal SSH."
 publish_to: "none"
-version: 1.6.0+13
+version: 1.6.1+14
 
 environment:
   sdk: ">=3.9.0 <4.0.0"

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1 (14) — 2026-12-01
+
+- **Terminal** — deretan perintah cepat di atas layar (htop, top, uptime, df -h, free -h, ss, journalctl) kini memakai latar, border, dan warna teks eksplisit sehingga labelnya terbaca di tema terang maupun gelap.
+- **Terminal** — tinggi baris perintah cepat ditambah agar label tidak terpotong dan area sentuh lebih nyaman.
+
 ## 1.6.0 (13) — 2026-12-01
 
 - **Monitoring latar belakang & alert** — interval cek 1–60 menit, ambang CPU/disk/memori yang bisa diatur, alert sertifikat SSL, jam tenang, dan tombol notifikasi uji. Memakai foreground service yang sudah ada.

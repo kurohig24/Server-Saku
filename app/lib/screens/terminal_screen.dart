@@ -493,19 +493,52 @@ class _TerminalScreenState extends State<TerminalScreen> {
       body: Column(
         children: [
           SizedBox(
-            height: 40,
+            height: 50,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
               children: [
                 for (final snippet in _snippets)
                   Padding(
                     padding: const EdgeInsets.only(right: 7),
-                    child: ActionChip(
-                      label: Text(snippet,
-                          style: const TextStyle(
-                              fontSize: 11, fontFamily: 'monospace')),
-                      onPressed: _ready ? () => _sendLine(snippet) : null,
+                    child: Material(
+                      color: context.isDark
+                          ? Palette.surfaceDarkAlt
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(11),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(11),
+                        onTap: _ready ? () => _sendLine(snippet) : null,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 11, vertical: 5),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: context.isDark
+                                  ? const Color(0xFF5B5149)
+                                  : const Color(0xFFD8C8B0),
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              snippet,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.1,
+                                fontFamily: 'monospace',
+                                fontWeight: FontWeight.w700,
+                                color: _ready
+                                    ? (context.isDark
+                                        ? Palette.cream
+                                        : Palette.ink)
+                                    : context.textSoft.withValues(alpha: 0.75),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
               ],
