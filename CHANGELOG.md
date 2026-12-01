@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.5 (18) — 2026-12-01
+
+- **AI Assistant** — bubble jawaban bisa diklik untuk membuka **Log proses**: daftar fase berturut-turut (Berpikir, Mengunggah, Membaca, Menulis, Membangun, Menjalankan) berisi detail tool/perintah/teks yang sedang diproses, live-otomatis.
+- **AI Assistant** — detail tool diambil dari input tool (perintah bash, path file, pola grep, URL) sehingga proses yang sedang berjalan jelas.
+
 ## 1.6.4 (17) — 2026-12-01
 
 - **File manager** — folder awal kini mengikuti home directory user SSH, bukan hardcoded `/root`. Login sebagai user biasa tidak lagi menampilkan `SftpStatusError: No such file (code 2)`.

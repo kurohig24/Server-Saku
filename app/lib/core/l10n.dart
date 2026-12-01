@@ -83,6 +83,8 @@ abstract final class L10n {
     'common.disabled': ('Nonaktif', 'Off'),
     'common.minutes': ('{value} menit', '{value} minutes'),
     'common.notSet': ('Belum diatur', 'Not set'),
+    'app.exitHint': ('Tekan kembali sekali lagi untuk keluar aplikasi',
+        'Press back once more to exit the app'),
 
     // Login
     'login.title': ('VPS di saku kamu.', 'Your VPS in your pocket.'),
@@ -460,6 +462,16 @@ abstract final class L10n {
     'ai.phase.writing': ('Menulis', 'Writing'),
     'ai.phase.building': ('Membangun', 'Building'),
     'ai.phase.running': ('Menjalankan', 'Running'),
+    'ai.phaseAction': ('Lihat log proses', 'View process log'),
+    'ai.phaseLog': ('Log proses', 'Process log'),
+    'ai.phaseLogHint': (
+      'Ketuk ikon fase untuk melihat detail proses yang sedang dikerjakan.',
+      'Tap a phase icon to see the details of what is running.'),
+    'ai.phaseLogEmpty': (
+      'Belum ada aktivitas yang tercatat.',
+      'No activity recorded yet.'),
+    'ai.phaseLogLive': ('berjalan • {seconds}s', 'running • {seconds}s'),
+    'ai.phaseLogDone': ('selesai', 'finished'),
     'ai.outputs': ('File hasil', 'Output files'),
     'ai.analyzingFile': ('📎 Membaca dan mengekstrak isi file…',
         '📎 Reading and extracting file contents…'),

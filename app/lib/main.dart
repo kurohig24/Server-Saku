@@ -340,23 +340,54 @@ class _MainShellState extends State<MainShell> {
     }
     // Saat keyboard muncul, dock disembunyikan supaya tidak tertutup IME.
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return Scaffold(
-      // Edge-to-edge: konten tidak boleh tertutup status bar / notch.
-      body: SafeArea(
-        top: true,
-        bottom: false,
-        child: IndexedStack(index: _index, children: _pages),
+    return PopScope(
+      // Klik back dua kali untuk keluar aplikasi, sekali lagi tampil notif.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleSystemBack();
+      },
+      child: Scaffold(
+        // Edge-to-edge: konten tidak boleh tertutup status bar / notch.
+        body: SafeArea(
+          top: true,
+          bottom: false,
+          child: IndexedStack(index: _index, children: _pages),
+        ),
+        bottomNavigationBar: keyboardVisible
+            ? null
+            : AppDock(
+                index: _index,
+                onDestination: (index) => setState(() => _index = index),
+                onAction: _handleAction,
+                onSettings: () => Navigator.of(context).pushNamed('/settings'),
+              ),
       ),
-      bottomNavigationBar: keyboardVisible
-          ? null
-          : AppDock(
-              index: _index,
-              onDestination: (index) => setState(() => _index = index),
-              onAction: _handleAction,
-              onSettings: () => Navigator.of(context).pushNamed('/settings'),
-            ),
     );
   }
+
+  DateTime? _lastBackAt;
+
+  void _handleSystemBack() {
+    final now = DateTime.now();
+    final last = _lastBackAt;
+    _lastBackAt = now;
+    if (last != null && now.difference(last) < const Duration(seconds: 2)) {
+      // Kedua kali dalam 2 detik: keluar aplikasi.
+      SystemNavigator.pop();
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(L10n.t('app.exitHint')),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
 
   void _showUpdateDialog(BuildContext context, String url) {
     showDialog<void>(

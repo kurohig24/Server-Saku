@@ -95,3 +95,7 @@
 - SFTP file manager: search, preview, rename, chmod, upload and delete.
 - Multi-server dashboard with health history and groups.
 - Indonesian/English UI and encrypted config export/import.
+
+1.6.5 (18)
+- Bubble AI Assistant kini bisa diklik untuk membuka **Log proses**: daftar fase berturut-turut (Berpikir, Mengunggah, Membaca, Menulis, Membangun, Menjalankan) berisi detail tool/perintah/teks yang sedang diproses, live-otomatis.
+- Fitur **swipe back dua kali untuk keluar aplikasi**; sekali saja lalu muncul notif "tekan kembali sekali lagi untuk keluar aplikasi".

@@ -664,7 +664,7 @@ Widget _assistantMarkdown(
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: nodes);
 }
 
-enum _MsgAction { copy, speak, regenerate, edit, delete }
+enum _MsgAction { copy, speak, regenerate, edit, delete, log }
 
 enum _OutputKind { image, video, pdf, text, doc }
 
@@ -709,13 +709,70 @@ IconData _kindIcon(_OutputKind kind) {
   }
 }
 
+/// Label, ikon, dan warna untuk setiap fase kerja AI.
+String _phaseLabel(AiPhase phase) {
+  switch (phase) {
+    case AiPhase.thinking:
+      return L10n.t('ai.phase.thinking');
+    case AiPhase.uploading:
+      return L10n.t('ai.phase.uploading');
+    case AiPhase.reading:
+      return L10n.t('ai.phase.reading');
+    case AiPhase.writing:
+      return L10n.t('ai.phase.writing');
+    case AiPhase.building:
+      return L10n.t('ai.phase.building');
+    case AiPhase.running:
+      return L10n.t('ai.phase.running');
+  }
+}
+
+IconData _phaseIcon(AiPhase phase) {
+  switch (phase) {
+    case AiPhase.thinking:
+      return Icons.psychology_rounded;
+    case AiPhase.uploading:
+      return Icons.cloud_upload_rounded;
+    case AiPhase.reading:
+      return Icons.menu_book_rounded;
+    case AiPhase.writing:
+      return Icons.edit_note_rounded;
+    case AiPhase.building:
+      return Icons.construction_rounded;
+    case AiPhase.running:
+      return Icons.terminal_rounded;
+  }
+}
+
+Color _phaseColor(AiPhase phase) {
+  switch (phase) {
+    case AiPhase.thinking:
+      return Palette.lavender;
+    case AiPhase.uploading:
+      return Palette.sky;
+    case AiPhase.reading:
+      return Palette.neoBlue;
+    case AiPhase.writing:
+      return Palette.mint;
+    case AiPhase.building:
+      return Palette.tangerineDeep;
+    case AiPhase.running:
+      return Palette.rose;
+  }
+}
+
 /// Indikator fase kerja asisten: titik berdenyut, label fase, dan durasi.
 /// Timer berjalan sendiri supaya daftar chat tidak perlu di-rebuild tiap detik.
 class _PhaseStatus extends StatefulWidget {
-  const _PhaseStatus({required this.phase, required this.startedAt});
+  const _PhaseStatus({
+    required this.phase,
+    required this.startedAt,
+    this.onTap,
+  });
 
   final AiPhase phase;
   final DateTime startedAt;
+  final VoidCallback? onTap;
 
   @override
   State<_PhaseStatus> createState() => _PhaseStatusState();
@@ -745,54 +802,19 @@ class _PhaseStatusState extends State<_PhaseStatus>
     super.dispose();
   }
 
-  String get _label {
-    switch (widget.phase) {
-      case AiPhase.thinking:
-        return L10n.t('ai.phase.thinking');
-      case AiPhase.uploading:
-        return L10n.t('ai.phase.uploading');
-      case AiPhase.reading:
-        return L10n.t('ai.phase.reading');
-      case AiPhase.writing:
-        return L10n.t('ai.phase.writing');
-      case AiPhase.building:
-        return L10n.t('ai.phase.building');
-      case AiPhase.running:
-        return L10n.t('ai.phase.running');
-    }
-  }
+  String get _label => _phaseLabel(widget.phase);
 
-  IconData get _icon {
-    switch (widget.phase) {
-      case AiPhase.thinking:
-        return Icons.psychology_rounded;
-      case AiPhase.uploading:
-        return Icons.cloud_upload_rounded;
-      case AiPhase.reading:
-        return Icons.menu_book_rounded;
-      case AiPhase.writing:
-        return Icons.edit_note_rounded;
-      case AiPhase.building:
-        return Icons.construction_rounded;
-      case AiPhase.running:
-        return Icons.terminal_rounded;
-    }
-  }
+  IconData get _icon => _phaseIcon(widget.phase);
 
   @override
   Widget build(BuildContext context) {
     final dark = context.isDark;
     final seconds = DateTime.now().difference(widget.startedAt).inSeconds;
     final accent = dark ? Palette.tangerine : Palette.tangerineDeep;
-    return Container(
+    final bg = dark ? const Color(0xFF3A322B) : const Color(0xFFF4E7D2);
+    final line = dark ? const Color(0xFF5B4C3D) : const Color(0xFFE2CFB2);
+    final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF3A322B) : const Color(0xFFF4E7D2),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: dark ? const Color(0xFF5B4C3D) : const Color(0xFFE2CFB2),
-        ),
-      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -830,8 +852,214 @@ class _PhaseStatusState extends State<_PhaseStatus>
               color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
             ),
           ),
+          if (widget.onTap != null) ...[
+            const SizedBox(width: 6),
+            Icon(
+              Icons.article_outlined,
+              size: 13,
+              color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+            ),
+          ],
         ],
       ),
+    );
+    if (widget.onTap == null) {
+      return Container(
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: line),
+        ),
+        child: content,
+      );
+    }
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(999),
+        side: BorderSide(color: line),
+      ),
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: content,
+      ),
+    );
+  }
+}
+
+/// Sheet log proses AI: daftar fase + detail aktivitas yang sedang/sedang berlangsung.
+class _PhaseLogSheet extends StatelessWidget {
+  const _PhaseLogSheet({required this.message, required this.modelLabel});
+
+  final _Message message;
+  final String modelLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final events = message.log.value;
+    final live = message.loading;
+    final phaseColor = _phaseColor(message.phase);
+    final phaseLabel = _phaseLabel(message.phase);
+    final phaseIcon = _phaseIcon(message.phase);
+    final elapsed = DateTime.now().difference(message.time).inSeconds;
+    final box = Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+      decoration: BoxDecoration(
+        color: context.surfaceAlt,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: context.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 13,
+                backgroundColor: phaseColor,
+                child: Icon(phaseIcon, size: 13, color: Colors.white),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      L10n.t('ai.phaseLog'),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: context.text,
+                      ),
+                    ),
+                    Text(
+                      '${L10n.t('ai.model')} • $phaseLabel — ${live ? L10n.t('ai.phaseLogLive', {'seconds': elapsed.toString()}) : L10n.t('ai.phaseLogDone')}',
+                      style: context.theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              if (live)
+                SizedBox(
+                  width: 13,
+                  height: 13,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: phaseColor,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (events.isEmpty)
+            Expanded(
+              child: Center(
+                child: Text(
+                  L10n.t('ai.phaseLogEmpty'),
+                  style: context.theme.textTheme.bodySmall,
+                ),
+              ),
+            )
+          else
+            Expanded(
+              child: ListView.separated(
+                padding: EdgeInsets.zero,
+                itemCount: events.length,
+                itemBuilder: (context, index) {
+                  final event = events[events.length - 1 - index];
+                  final color = _phaseColor(event.phase);
+                  final detail = event.detail;
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: context.isDark
+                          ? const Color(0xFF3A322B)
+                          : const Color(0xFFF4E7D2),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(_phaseIcon(event.phase),
+                                size: 12, color: color),
+                            const SizedBox(width: 6),
+                            Text(
+                              _phaseLabel(event.phase),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: context.text,
+                              ),
+                            ),
+                            if (event.tool != null) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 5, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  event.tool!,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: color,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const Spacer(),
+                            Text(
+                              '${event.time.difference(message.time).inSeconds}s',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: context.textSoft,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (detail != null && detail.trim().isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          SelectableText(
+                            detail,
+                            maxLines: 8,
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 10.5,
+                              height: 1.35,
+                              color: context.textSoft,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+                separatorBuilder: (context, index) => const SizedBox(height: 8),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            L10n.t('ai.phaseLogHint'),
+            style: context.theme.textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.78,
+      ),
+      child: box,
     );
   }
 }
@@ -846,6 +1074,9 @@ class _Message {
   Duration? elapsed;
   int tokens = 0;
 
+  /// Riwayat fase & detail aktivitas untuk panel log proses.
+  final ValueNotifier<List<AiPhaseEvent>> log = ValueNotifier(const []);
+
   /// File hasil yang dihasilkan bersamaan dengan pesan ini.
   List<_OutputFile> outputs = const [];
 
@@ -857,6 +1088,28 @@ class _Message {
     this.model,
     DateTime? time,
   }) : time = time ?? DateTime.now();
+
+  void addPhaseEvent(AiPhaseEvent event) {
+    phase = event.phase;
+    final list = [...log.value];
+    if (list.isEmpty) {
+      list.add(event);
+    } else {
+      final last = list.last;
+      final samePhase = last.phase == event.phase && last.tool == event.tool;
+      final compact = event.phase == AiPhase.writing ||
+          event.phase == AiPhase.thinking ||
+          event.phase == AiPhase.uploading;
+      if (compact && samePhase) {
+        // Tulis ulang entri terakhir agar log tidak penuh potongan kecil.
+        list[list.length - 1] = event;
+      } else if (!(samePhase && last.detail == event.detail)) {
+        list.add(event);
+      }
+    }
+    if (list.length > 120) list.removeRange(0, list.length - 120);
+    log.value = list;
+  }
 }
 
 class _OutputFile {
@@ -1677,6 +1930,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
     _scrollToBottom();
     final result = _Message(false, loading: true, phase: AiPhase.running);
+    result.addPhaseEvent(
+      AiPhaseEvent(AiPhase.running, tool: 'bash', detail: command),
+    );
     setState(() => _messages.add(result));
     try {
       final output = await _api.runCommand(command);
@@ -1728,6 +1984,20 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
   }
 
+  Future<void> _showPhaseLog(_Message message) async {
+    final modelLabel = _selected?.label ?? 'OpenCode';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: context.surface,
+      builder: (ctx) => _PhaseLogSheet(
+        message: message,
+        modelLabel: modelLabel,
+      ),
+    );
+  }
+
   int get _tokenEstimate => _messages.fold<int>(
         0,
         (sum, m) => sum + (m.text.length / 4).ceil(),
@@ -1769,7 +2039,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
     String? remotePath;
     try {
       if (_attachedBytes != null && _attachedName != null) {
-        setState(() => assistant.phase = AiPhase.uploading);
+        setState(() {
+          assistant.addPhaseEvent(
+            AiPhaseEvent(AiPhase.uploading, detail: _attachedName),
+          );
+        });
         try {
           await _files.uploadBytes(
             _attachedBytes!,
@@ -1810,9 +2084,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
           });
           _scrollToBottom();
         },
-        onPhase: (phase) {
+        onPhase: (event) {
           if (!mounted) return;
-          setState(() => assistant.phase = phase);
+          setState(() => assistant.addPhaseEvent(event));
         },
       );
       if (!mounted) return;
@@ -1890,6 +2164,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
           }
         });
         await _saveSession();
+      case _MsgAction.log:
+        await _showPhaseLog(message);
     }
   }
 
@@ -2550,6 +2826,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                         value: _MsgAction.regenerate,
                                         child: Text(L10n.t('ai.regenerate')),
                                       ),
+                                    if (!isUser && message.log.value.isNotEmpty)
+                                      PopupMenuItem(
+                                        value: _MsgAction.log,
+                                        child: Text(L10n.t('ai.phaseAction')),
+                                      ),
                                     if (isUser)
                                       PopupMenuItem(
                                         value: _MsgAction.edit,
@@ -2570,6 +2851,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                               child: _PhaseStatus(
                                 phase: message.phase,
                                 startedAt: message.time,
+                                onTap: () => _showPhaseLog(message),
                               ),
                             ),
                           isUser

@@ -21,6 +21,16 @@ enum AiPhase {
   running,
 }
 
+/// Satu kejadian fase beserta detail aktivitasnya untuk log proses.
+class AiPhaseEvent {
+  final AiPhase phase;
+  final String? tool;
+  final String? detail;
+  final DateTime time;
+
+  AiPhaseEvent(this.phase, {this.tool, this.detail}) : time = DateTime.now();
+}
+
 class AiModel {
   final String id;
   final String providerID;
@@ -295,12 +305,64 @@ print(len(text))
     }
   }
 
-  /// Menebak tahap kerja dari part terakhir pada pesan asisten.
-  static AiPhase _phaseOf(Map<String, dynamic> message) {
+  static String _short(Object? value, [int max = 700]) {
+    if (value == null) return '';
+    var text = value.toString().replaceAll('\r\n', '\n').trim();
+    if (text.length > max) text = '…${text.substring(text.length - max)}';
+    return text;
+  }
+
+  static String? _pickInput(Object? input, List<String> keys) {
+    if (input is! Map) return null;
+    for (final key in keys) {
+      final value = input[key];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return null;
+  }
+
+  /// Ringkasan input tool: perintah bash, path file, pola grep, URL, dsb.
+  static String? _toolDetail(String? tool, Object? state) {
+    final input = state is Map ? state['input'] : null;
+    switch (tool) {
+      case 'bash':
+        return _pickInput(input, const ['command']);
+      case 'read':
+      case 'write':
+      case 'edit':
+      case 'patch':
+        return _pickInput(input, const ['filePath', 'path', 'file']);
+      case 'grep':
+        final pattern = _pickInput(input, const ['pattern']);
+        final path = _pickInput(input, const ['path', 'include']);
+        return [
+          if (pattern != null) 'pattern: $pattern',
+          if (path != null) path,
+        ].join('\n');
+      case 'glob':
+      case 'list':
+        return _pickInput(input, const ['pattern', 'path']);
+      case 'webfetch':
+      case 'websearch':
+        return _pickInput(input, const ['url', 'query']);
+    }
+    if (input is Map && input.isNotEmpty) return _short(jsonEncode(input), 400);
+    final title = state is Map ? state['title'] : null;
+    return title is String && title.trim().isNotEmpty ? title.trim() : null;
+  }
+
+  /// Menebak tahap kerja beserta detail dari part pada pesan asisten.
+  static ({AiPhase phase, String? tool, String? detail}) _phaseOf(
+    Map<String, dynamic> message,
+  ) {
     final content = message['content'] as List<dynamic>? ?? const [];
     var hasText = false;
+    var lastText = '';
     var hasReasoning = false;
+    var reasoningText = '';
     AiPhase? toolPhase;
+    String? toolName;
+    String? toolDetail;
     for (final part in content) {
       if (part is! Map) continue;
       final type = part['type'];
@@ -312,19 +374,34 @@ print(len(text))
             status == 'pending' ||
             status == 'in_progress' ||
             status == null) {
-          toolPhase = _phaseForTool(part['tool'] as String?);
+          toolName = part['tool'] as String?;
+          toolPhase = _phaseForTool(toolName);
+          toolDetail = _toolDetail(toolName, state);
         }
       } else if (type == 'text') {
         final text = part['text'] as String? ?? '';
-        if (text.trim().isNotEmpty) hasText = true;
+        if (text.trim().isNotEmpty) {
+          hasText = true;
+          lastText = text;
+        }
       } else if (type == 'reasoning') {
-        hasReasoning = true;
+        final text = part['text'] as String? ?? '';
+        if (text.trim().isNotEmpty) {
+          hasReasoning = true;
+          reasoningText = text;
+        }
       }
     }
-    if (toolPhase != null) return toolPhase;
-    if (hasText) return AiPhase.writing;
-    if (hasReasoning) return AiPhase.thinking;
-    return AiPhase.thinking;
+    if (toolPhase != null) {
+      return (phase: toolPhase, tool: toolName, detail: toolDetail);
+    }
+    if (hasText) {
+      return (phase: AiPhase.writing, tool: null, detail: _short(lastText));
+    }
+    if (hasReasoning) {
+      return (phase: AiPhase.thinking, tool: null, detail: _short(reasoningText));
+    }
+    return (phase: AiPhase.thinking, tool: null, detail: null);
   }
 
   /// Kirim prompt dan pantau balasan. [sessionId] diisi untuk melanjutkan
@@ -340,7 +417,7 @@ print(len(text))
     String effortInstruction = '',
     String copilotInstruction = '',
     void Function(String partial)? onProgress,
-    void Function(AiPhase phase)? onPhase,
+    void Function(AiPhaseEvent event)? onPhase,
   }) async {
     Future<String> createSession() async {
       final created = _decode(await _api('POST', '/api/session', body: {
@@ -352,7 +429,14 @@ print(len(text))
     }
 
     _stopRequested = false;
-    onPhase?.call(AiPhase.thinking);
+    String? lastPhaseKey;
+    void emit(AiPhase phase, {String? tool, String? detail}) {
+      final key = '${phase.name}|${tool ?? ''}|${detail ?? ''}';
+      if (key == lastPhaseKey) return;
+      lastPhaseKey = key;
+      onPhase?.call(AiPhaseEvent(phase, tool: tool, detail: detail));
+    }
+    emit(AiPhase.thinking);
     var id = sessionId;
     var existingMax = 0;
     if (id == null || id.isEmpty) {
@@ -381,11 +465,11 @@ print(len(text))
 
     var attachment = uploadedPath;
     if (attachment != null && attachment.isNotEmpty) {
-      onPhase?.call(AiPhase.reading);
+      emit(AiPhase.reading, detail: analyzingText);
       onProgress?.call(analyzingText);
       final extracted = await extractText(attachment);
       if (extracted != null) attachment = extracted;
-      onPhase?.call(AiPhase.thinking);
+      emit(AiPhase.thinking, detail: 'File siap dianalisis.');
     }
 
     final fileNote = attachment != null && attachment != uploadedPath
@@ -425,7 +509,6 @@ print(len(text))
     const waitMinutes = 15;
     final deadline = DateTime.now().add(const Duration(minutes: waitMinutes));
     var lastPartial = '';
-    var lastPhase = AiPhase.thinking;
     while (DateTime.now().isBefore(deadline)) {
       if (_stopRequested) {
         _currentSessionId = null;
@@ -453,13 +536,10 @@ print(len(text))
           return AiReply('OpenCode error: ${error['message'] ?? error}', id);
         }
         final current = _messageText(message);
-        final phase = message['finish'] != null
-            ? AiPhase.writing
+        final info = message['finish'] != null
+            ? (phase: AiPhase.writing, tool: null, detail: _short(current))
             : _phaseOf(message);
-        if (phase != lastPhase) {
-          lastPhase = phase;
-          onPhase?.call(phase);
-        }
+        emit(info.phase, tool: info.tool, detail: info.detail);
         if (current.isNotEmpty && current != lastPartial) {
           lastPartial = current;
           onProgress?.call(current);
