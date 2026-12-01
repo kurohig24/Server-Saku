@@ -1,3 +1,8 @@
+1.6.3 (16)
+- Bubble AI Assistant kini menampilkan tahap kerja secara langsung seperti ChatGPT/Claude: Berpikir, Mengunggah, Membaca, Menulis, Membangun, atau Menjalankan, lengkap dengan durasi berjalan dalam detik.
+- Tahap berubah otomatis mengikuti aktivitas OpenCode (membaca file, menjalankan tool, menulis jawaban), jadi proses yang sedang dikerjakan selalu terlihat.
+- Indikator lama yang hanya berupa spinner diganti pil status beranimasi dengan ikon dan timer.
+
 1.6.2 (15)
 - Panel keamanan dan VPS Doctor tidak lagi gagal dengan pesan "SSHChannel OpenError(2: open failed)". Aplikasi sekarang membatasi jumlah sesi SSH bersamaan dan mencoba ulang otomatis, jadi panel tetap terbuka walau ada terminal atau log live lain yang berjalan.
 - Pesan error SSH kini lebih jelas: kalau server menolak sesi baru, pengguna diminta menutup terminal/log live lain lalu memeriksa ulang.

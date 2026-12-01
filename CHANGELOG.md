@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3 (16) — 2026-12-01
+
+- **AI Assistant** — bubble jawaban kini menampilkan tahap kerja langsung seperti ChatGPT/Claude: Berpikir, Mengunggah, Membaca, Menulis, Membangun, atau Menjalankan, lengkap dengan durasi berjalan dalam detik.
+- **AI Assistant** — tahap berubah otomatis mengikuti aktivitas OpenCode (membaca file, menjalankan tool, menulis jawaban), sehingga proses yang dikerjakan selalu terlihat.
+- **AI Assistant** — spinner tunggal diganti pil status beranimasi dengan ikon dan timer per detik.
+
 ## 1.6.2 (15) — 2026-12-01
 
 - **Panel keamanan & VPS Doctor** — tidak lagi gagal dengan pesan `SSHChannel OpenError(2: open failed)`.

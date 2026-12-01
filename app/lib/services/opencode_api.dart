@@ -11,6 +11,16 @@ class AiReply {
   const AiReply(this.text, this.sessionId);
 }
 
+/// Tahapan kerja asisten yang bisa ditampilkan langsung di bubble chat.
+enum AiPhase {
+  thinking,
+  uploading,
+  reading,
+  writing,
+  building,
+  running,
+}
+
 class AiModel {
   final String id;
   final String providerID;
@@ -265,9 +275,62 @@ print(len(text))
     return parts.join('\n');
   }
 
+  static AiPhase _phaseForTool(String? tool) {
+    switch (tool) {
+      case 'read':
+      case 'glob':
+      case 'grep':
+      case 'list':
+      case 'webfetch':
+      case 'websearch':
+        return AiPhase.reading;
+      case 'write':
+      case 'edit':
+      case 'patch':
+      case 'bash':
+      case 'task':
+        return AiPhase.building;
+      default:
+        return AiPhase.building;
+    }
+  }
+
+  /// Menebak tahap kerja dari part terakhir pada pesan asisten.
+  static AiPhase _phaseOf(Map<String, dynamic> message) {
+    final content = message['content'] as List<dynamic>? ?? const [];
+    var hasText = false;
+    var hasReasoning = false;
+    AiPhase? toolPhase;
+    for (final part in content) {
+      if (part is! Map) continue;
+      final type = part['type'];
+      if (type == 'tool') {
+        final state = part['state'];
+        final status = state is Map ? state['status'] : null;
+        // Tool yang masih berjalan menang atas teks lama.
+        if (status == 'running' ||
+            status == 'pending' ||
+            status == 'in_progress' ||
+            status == null) {
+          toolPhase = _phaseForTool(part['tool'] as String?);
+        }
+      } else if (type == 'text') {
+        final text = part['text'] as String? ?? '';
+        if (text.trim().isNotEmpty) hasText = true;
+      } else if (type == 'reasoning') {
+        hasReasoning = true;
+      }
+    }
+    if (toolPhase != null) return toolPhase;
+    if (hasText) return AiPhase.writing;
+    if (hasReasoning) return AiPhase.thinking;
+    return AiPhase.thinking;
+  }
+
   /// Kirim prompt dan pantau balasan. [sessionId] diisi untuk melanjutkan
   /// percakapan yang sama. [onProgress] dipanggil berkala dengan teks parsial
-  /// sehingga UI bisa menampilkan jawaban secara bertahap.
+  /// sehingga UI bisa menampilkan jawaban secara bertahap. [onPhase] dipanggil
+  /// setiap tahap kerja berubah (berpikir, membaca, menulis, membangun).
   Future<AiReply> chat({
     required String text,
     required AiModel model,
@@ -277,6 +340,7 @@ print(len(text))
     String effortInstruction = '',
     String copilotInstruction = '',
     void Function(String partial)? onProgress,
+    void Function(AiPhase phase)? onPhase,
   }) async {
     Future<String> createSession() async {
       final created = _decode(await _api('POST', '/api/session', body: {
@@ -288,6 +352,7 @@ print(len(text))
     }
 
     _stopRequested = false;
+    onPhase?.call(AiPhase.thinking);
     var id = sessionId;
     var existingMax = 0;
     if (id == null || id.isEmpty) {
@@ -316,9 +381,11 @@ print(len(text))
 
     var attachment = uploadedPath;
     if (attachment != null && attachment.isNotEmpty) {
+      onPhase?.call(AiPhase.reading);
       onProgress?.call(analyzingText);
       final extracted = await extractText(attachment);
       if (extracted != null) attachment = extracted;
+      onPhase?.call(AiPhase.thinking);
     }
 
     final fileNote = attachment != null && attachment != uploadedPath
@@ -358,6 +425,7 @@ print(len(text))
     const waitMinutes = 15;
     final deadline = DateTime.now().add(const Duration(minutes: waitMinutes));
     var lastPartial = '';
+    var lastPhase = AiPhase.thinking;
     while (DateTime.now().isBefore(deadline)) {
       if (_stopRequested) {
         _currentSessionId = null;
@@ -385,6 +453,13 @@ print(len(text))
           return AiReply('OpenCode error: ${error['message'] ?? error}', id);
         }
         final current = _messageText(message);
+        final phase = message['finish'] != null
+            ? AiPhase.writing
+            : _phaseOf(message);
+        if (phase != lastPhase) {
+          lastPhase = phase;
+          onPhase?.call(phase);
+        }
         if (current.isNotEmpty && current != lastPartial) {
           lastPartial = current;
           onProgress?.call(current);

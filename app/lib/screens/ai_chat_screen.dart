@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -708,11 +709,139 @@ IconData _kindIcon(_OutputKind kind) {
   }
 }
 
+/// Indikator fase kerja asisten: titik berdenyut, label fase, dan durasi.
+/// Timer berjalan sendiri supaya daftar chat tidak perlu di-rebuild tiap detik.
+class _PhaseStatus extends StatefulWidget {
+  const _PhaseStatus({required this.phase, required this.startedAt});
+
+  final AiPhase phase;
+  final DateTime startedAt;
+
+  @override
+  State<_PhaseStatus> createState() => _PhaseStatusState();
+}
+
+class _PhaseStatusState extends State<_PhaseStatus>
+    with SingleTickerProviderStateMixin {
+  late final Timer _ticker;
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ticker.cancel();
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  String get _label {
+    switch (widget.phase) {
+      case AiPhase.thinking:
+        return L10n.t('ai.phase.thinking');
+      case AiPhase.uploading:
+        return L10n.t('ai.phase.uploading');
+      case AiPhase.reading:
+        return L10n.t('ai.phase.reading');
+      case AiPhase.writing:
+        return L10n.t('ai.phase.writing');
+      case AiPhase.building:
+        return L10n.t('ai.phase.building');
+      case AiPhase.running:
+        return L10n.t('ai.phase.running');
+    }
+  }
+
+  IconData get _icon {
+    switch (widget.phase) {
+      case AiPhase.thinking:
+        return Icons.psychology_rounded;
+      case AiPhase.uploading:
+        return Icons.cloud_upload_rounded;
+      case AiPhase.reading:
+        return Icons.menu_book_rounded;
+      case AiPhase.writing:
+        return Icons.edit_note_rounded;
+      case AiPhase.building:
+        return Icons.construction_rounded;
+      case AiPhase.running:
+        return Icons.terminal_rounded;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.isDark;
+    final seconds = DateTime.now().difference(widget.startedAt).inSeconds;
+    final accent = dark ? Palette.tangerine : Palette.tangerineDeep;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF3A322B) : const Color(0xFFF4E7D2),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: dark ? const Color(0xFF5B4C3D) : const Color(0xFFE2CFB2),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedBuilder(
+            animation: _pulse,
+            builder: (context, child) {
+              final size = 7 + _pulse.value * 3;
+              return Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.6 + _pulse.value * 0.4),
+                  shape: BoxShape.circle,
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 8),
+          Icon(_icon, size: 13, color: accent),
+          const SizedBox(width: 5),
+          Text(
+            _label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: dark ? Palette.cream : Palette.ink,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$seconds s',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Message {
   final bool isUser;
   final DateTime time;
   String text;
   bool loading;
+  AiPhase phase;
   final String? model;
   Duration? elapsed;
   int tokens = 0;
@@ -724,6 +853,7 @@ class _Message {
     this.isUser, {
     this.text = '',
     this.loading = false,
+    this.phase = AiPhase.thinking,
     this.model,
     DateTime? time,
   }) : time = time ?? DateTime.now();
@@ -1546,7 +1676,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _messages.add(_Message(true, text: '\$ $command'));
     });
     _scrollToBottom();
-    final result = _Message(false, loading: true);
+    final result = _Message(false, loading: true, phase: AiPhase.running);
     setState(() => _messages.add(result));
     try {
       final output = await _api.runCommand(command);
@@ -1639,6 +1769,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     String? remotePath;
     try {
       if (_attachedBytes != null && _attachedName != null) {
+        setState(() => assistant.phase = AiPhase.uploading);
         try {
           await _files.uploadBytes(
             _attachedBytes!,
@@ -1678,6 +1809,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
             assistant.text = partial;
           });
           _scrollToBottom();
+        },
+        onPhase: (phase) {
+          if (!mounted) return;
+          setState(() => assistant.phase = phase);
         },
       );
       if (!mounted) return;
@@ -2429,6 +2564,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             ],
                           ),
                           const SizedBox(height: 9),
+                          if (!isUser && message.loading)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _PhaseStatus(
+                                phase: message.phase,
+                                startedAt: message.time,
+                              ),
+                            ),
                           isUser
                               ? SelectableText(
                                   message.text,
@@ -2445,16 +2588,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   onRun: _runCommand,
                                 ),
                           if (!isUser) _outputPreview(message.outputs),
-                          if (message.loading)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 10),
-                              child: SizedBox(
-                                width: 16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                            ),
                         ],
                       ),
                     ),
