@@ -238,3 +238,376 @@ class ProcessSnapshot {
     this.error,
   });
 }
+
+// ───────────────────────────────────────────────────────────────────────────
+// Transfer queue
+// ───────────────────────────────────────────────────────────────────────────
+
+enum TransferDirection { upload, download }
+
+extension TransferDirectionX on TransferDirection {
+  String get label => this == TransferDirection.upload ? 'Unggah' : 'Unduh';
+}
+
+enum TransferStatus { queued, running, paused, done, failed, canceled }
+
+extension TransferStatusX on TransferStatus {
+  bool get active =>
+      this == TransferStatus.queued ||
+      this == TransferStatus.running ||
+      this == TransferStatus.paused;
+  bool get finished =>
+      this == TransferStatus.done ||
+      this == TransferStatus.failed ||
+      this == TransferStatus.canceled;
+}
+
+/// Satu pekerjaan transfer SFTP. Field progress sengaja mutable supaya
+/// [TransferQueue] bisa memperbarui tanpa membuat objek baru setiap chunk.
+class TransferJob {
+  final String id;
+  final TransferDirection direction;
+  final String name;
+  final String localPath;
+  final String remotePath;
+  final int totalBytes;
+  final DateTime createdAt;
+  int transferredBytes;
+  TransferStatus status;
+  String? error;
+  DateTime? finishedAt;
+  bool cancelRequested;
+  bool pauseRequested;
+  int attempts;
+
+  TransferJob({
+    required this.id,
+    required this.direction,
+    required this.name,
+    required this.localPath,
+    required this.remotePath,
+    required this.totalBytes,
+    required this.createdAt,
+    this.transferredBytes = 0,
+    this.status = TransferStatus.queued,
+    this.error,
+    this.finishedAt,
+    this.cancelRequested = false,
+    this.pauseRequested = false,
+    this.attempts = 0,
+  });
+
+  double get progress => totalBytes <= 0
+      ? (status == TransferStatus.done ? 1 : 0)
+      : (transferredBytes / totalBytes).clamp(0, 1).toDouble();
+
+  String get sizeText {
+    String format(int bytes) {
+      if (bytes >= 1024 * 1024 * 1024) {
+        return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+      }
+      if (bytes >= 1024 * 1024) {
+        return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+      }
+      if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+      return '$bytes B';
+    }
+
+    return totalBytes > 0
+        ? '${format(transferredBytes)} / ${format(totalBytes)}'
+        : format(transferredBytes);
+  }
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// VPS Doctor
+// ───────────────────────────────────────────────────────────────────────────
+
+enum DoctorSeverity { ok, info, warning, critical }
+
+extension DoctorSeverityX on DoctorSeverity {
+  int get weight => switch (this) {
+        DoctorSeverity.ok => 0,
+        DoctorSeverity.info => 1,
+        DoctorSeverity.warning => 2,
+        DoctorSeverity.critical => 3,
+      };
+
+  String get label => switch (this) {
+        DoctorSeverity.ok => 'Sehat',
+        DoctorSeverity.info => 'Info',
+        DoctorSeverity.warning => 'Perhatian',
+        DoctorSeverity.critical => 'Kritis',
+      };
+}
+
+class DoctorFinding {
+  final String id;
+  final String title;
+  final String detail;
+  final DoctorSeverity severity;
+
+  /// Perintah opsional yang bisa dijalankan pengguna sebagai tindak lanjut.
+  final String? actionLabel;
+  final String? actionCommand;
+
+  const DoctorFinding({
+    required this.id,
+    required this.title,
+    required this.detail,
+    required this.severity,
+    this.actionLabel,
+    this.actionCommand,
+  });
+}
+
+class DoctorReport {
+  final List<DoctorFinding> findings;
+  final DateTime checkedAt;
+  final Duration duration;
+  final String? error;
+
+  const DoctorReport({
+    this.findings = const [],
+    required this.checkedAt,
+    this.duration = Duration.zero,
+    this.error,
+  });
+
+  int get criticalCount => findings
+      .where((f) => f.severity == DoctorSeverity.critical)
+      .length;
+  int get warningCount =>
+      findings.where((f) => f.severity == DoctorSeverity.warning).length;
+  int get okCount =>
+      findings.where((f) => f.severity == DoctorSeverity.ok).length;
+
+  /// 0–100. Setiap temuan kritis memotong 25 poin, peringatan 10 poin.
+  int get score {
+    final penalty = criticalCount * 25 + warningCount * 10;
+    return (100 - penalty).clamp(0, 100);
+  }
+
+  DoctorSeverity get overall => criticalCount > 0
+      ? DoctorSeverity.critical
+      : warningCount > 0
+          ? DoctorSeverity.warning
+          : DoctorSeverity.ok;
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// SSL & domain monitor
+// ───────────────────────────────────────────────────────────────────────────
+
+class DomainCheck {
+  final String host;
+  final int port;
+  final int? statusCode;
+  final String? redirectTo;
+  final String? issuer;
+  final DateTime? validFrom;
+  final DateTime? validTo;
+  final String? error;
+  final DateTime checkedAt;
+  final bool hsts;
+
+  const DomainCheck({
+    required this.host,
+    this.port = 443,
+    this.statusCode,
+    this.redirectTo,
+    this.issuer,
+    this.validFrom,
+    this.validTo,
+    this.error,
+    required this.checkedAt,
+    this.hsts = false,
+  });
+
+  int? get daysLeft {
+    final end = validTo;
+    if (end == null) return null;
+    return end.difference(DateTime.now()).inDays;
+  }
+
+  bool get reachable => statusCode != null && error == null;
+
+  bool get certificateValid =>
+      validTo != null && validTo!.isAfter(DateTime.now());
+
+  DoctorSeverity get severity {
+    if (error != null) return DoctorSeverity.warning;
+    if (validTo == null) return DoctorSeverity.warning;
+    if (!certificateValid) return DoctorSeverity.critical;
+    final days = daysLeft ?? 0;
+    if (days <= 7) return DoctorSeverity.critical;
+    if (days <= 30) return DoctorSeverity.warning;
+    return DoctorSeverity.ok;
+  }
+
+  String get label => port == 443 ? host : '$host:$port';
+}
+
+/// Domain yang dipantau, disimpan per server.
+class MonitoredDomain {
+  final String host;
+  final int port;
+
+  const MonitoredDomain({required this.host, this.port = 443});
+
+  String get key => '$host:$port';
+
+  String get label => port == 443 ? host : '$host:$port';
+
+  Map<String, dynamic> toJson() => {'host': host, 'port': port};
+
+  factory MonitoredDomain.fromJson(Map<String, dynamic> json) =>
+      MonitoredDomain(
+        host: json['host'] as String? ?? '',
+        port: (json['port'] as num?)?.toInt() ?? 443,
+      );
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Security panel
+// ───────────────────────────────────────────────────────────────────────────
+
+class SecurityReport {
+  final bool firewallInstalled;
+  final bool firewallActive;
+  final String firewallDetail;
+  final bool fail2banInstalled;
+  final bool fail2banActive;
+  final String fail2banDetail;
+  final int failedLogins24h;
+  final List<String> failedLoginSamples;
+  final List<String> lastLogins;
+  final List<String> openPorts;
+  final String sshRootLogin;
+  final String sshPasswordAuth;
+  final int pendingUpdates;
+  final bool rebootRequired;
+  final DateTime checkedAt;
+  final String? error;
+
+  const SecurityReport({
+    this.firewallInstalled = false,
+    this.firewallActive = false,
+    this.firewallDetail = '',
+    this.fail2banInstalled = false,
+    this.fail2banActive = false,
+    this.fail2banDetail = '',
+    this.failedLogins24h = 0,
+    this.failedLoginSamples = const [],
+    this.lastLogins = const [],
+    this.openPorts = const [],
+    this.sshRootLogin = 'unknown',
+    this.sshPasswordAuth = 'unknown',
+    this.pendingUpdates = 0,
+    this.rebootRequired = false,
+    required this.checkedAt,
+    this.error,
+  });
+
+  int get riskScore {
+    var score = 100;
+    if (!firewallActive) score -= 20;
+    if (!fail2banActive) score -= 10;
+    if (sshRootLogin.toLowerCase() == 'yes') score -= 20;
+    if (sshPasswordAuth.toLowerCase() == 'yes') score -= 10;
+    if (failedLogins24h > 100) score -= 15;
+    if (pendingUpdates > 0) score -= 10;
+    if (rebootRequired) score -= 5;
+    return score.clamp(0, 100);
+  }
+
+  List<String> get warnings {
+    final list = <String>[];
+    if (!firewallActive) {
+      list.add(firewallInstalled
+          ? 'Firewall terpasang tetapi tidak aktif.'
+          : 'Tidak ada firewall (ufw) yang terdeteksi.');
+    }
+    if (!fail2banActive) {
+      list.add(fail2banInstalled
+          ? 'Fail2ban terpasang tetapi tidak berjalan.'
+          : 'Fail2ban tidak terpasang — brute force SSH tidak dibatasi.');
+    }
+    if (sshRootLogin.toLowerCase() == 'yes') {
+      list.add('Login root lewat SSH masih diizinkan.');
+    }
+    if (sshPasswordAuth.toLowerCase() == 'yes') {
+      list.add('Autentikasi password SSH masih aktif; pertimbangkan SSH key.');
+    }
+    if (failedLogins24h > 100) {
+      list.add('${failedLogins24h} percobaan login gagal dalam 24 jam.');
+    }
+    if (pendingUpdates > 0) {
+      list.add('$pendingUpdates paket keamanan menunggu pembaruan.');
+    }
+    if (rebootRequired) list.add('Server meminta reboot setelah pembaruan.');
+    return list;
+  }
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Local audit log
+// ───────────────────────────────────────────────────────────────────────────
+
+class AuditEvent {
+  final DateTime time;
+  final String action;
+  final String detail;
+  final String? server;
+  final String risk;
+
+  const AuditEvent({
+    required this.time,
+    required this.action,
+    required this.detail,
+    this.server,
+    this.risk = 'safe',
+  });
+
+  Map<String, dynamic> toJson() => {
+        'time': time.toIso8601String(),
+        'action': action,
+        'detail': detail,
+        'server': server,
+        'risk': risk,
+      };
+
+  factory AuditEvent.fromJson(Map<String, dynamic> json) => AuditEvent(
+        time:
+            DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
+        action: json['action'] as String? ?? '',
+        detail: json['detail'] as String? ?? '',
+        server: json['server'] as String?,
+        risk: json['risk'] as String? ?? 'safe',
+      );
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Docker deeper
+// ───────────────────────────────────────────────────────────────────────────
+
+class ContainerFile {
+  final String name;
+  final String path;
+  final bool isDir;
+  final int? size;
+
+  const ContainerFile({
+    required this.name,
+    required this.path,
+    required this.isDir,
+    this.size,
+  });
+}
+
+class ComposeFileContent {
+  final String path;
+  final String content;
+
+  const ComposeFileContent({required this.path, required this.content});
+}

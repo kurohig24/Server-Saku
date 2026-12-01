@@ -385,6 +385,118 @@ class DockerService {
     );
     return output.isEmpty ? '${project.name}: $action selesai' : output;
   }
+
+  // ── Compose editor ───────────────────────────────────────────────────────
+
+  static String composePath(DockerComposeProject project) {
+    final file = project.configFiles.split(',').first.trim();
+    return file;
+  }
+
+  Future<ComposeFileContent> readCompose(DockerComposeProject project) async {
+    final path = composePath(project);
+    if (path.isEmpty || !path.startsWith('/')) {
+      throw StateError('Path compose tidak diketahui untuk project ini.');
+    }
+    final content = await ssh.runLong(
+      'cat -- ${SshService.quote(path)}',
+      timeout: const Duration(seconds: 30),
+    );
+    return ComposeFileContent(path: path, content: content);
+  }
+
+  Future<String> writeCompose(String path, String content) async {
+    if (!path.startsWith('/') || path.contains('\x00')) {
+      throw ArgumentError('Path compose tidak valid.');
+    }
+    if (content.length > 512 * 1024) {
+      throw ArgumentError('File compose terlalu besar.');
+    }
+    final encoded = base64Encode(utf8.encode(content));
+    final command = 'printf %s ${SshService.quote(encoded)} | '
+        'base64 -d > ${SshService.quote(path)}';
+    final output = await _run('$command 2>&1', timeout: const Duration(seconds: 40));
+    if (output.toLowerCase().contains('permission denied')) {
+      return ssh.runSudo(command, timeout: const Duration(seconds: 40));
+    }
+    return output;
+  }
+
+  Future<String> validateCompose(String path) => _run(
+        'docker compose -f ${SshService.quote(path)} config -q 2>&1',
+        timeout: const Duration(seconds: 40),
+      );
+
+  // ── Container file browser ───────────────────────────────────────────────
+
+  Future<List<ContainerFile>> containerFiles(
+    String name,
+    String path,
+  ) async {
+    final clean = path.trim().isEmpty ? '/' : path.trim();
+    final script = 'ls -la -- "\$1" 2>&1';
+    final output = await _run(
+      'docker exec ${_container(name)} sh -c ${SshService.quote(script)} sh '
+      '${SshService.quote(clean)}',
+      timeout: const Duration(seconds: 40),
+    );
+    final row = RegExp(
+      r'^([dl-])\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\S+\s+\S+\s+\S+\s+(.+)$',
+    );
+    final files = <ContainerFile>[];
+    for (final line in output.split('\n')) {
+      final match = row.firstMatch(line.trim());
+      if (match == null) continue;
+      final entryName = match.group(3)!.trim();
+      if (entryName == '.' || entryName == '..') continue;
+      final isDir = match.group(1) == 'd';
+      final full = clean == '/'
+          ? '/$entryName'
+          : '${clean.replaceAll(RegExp(r'/+$'), '')}/$entryName';
+      files.add(ContainerFile(
+        name: entryName,
+        path: full,
+        isDir: isDir,
+        size: int.tryParse(match.group(2)!),
+      ));
+    }
+    files.sort((a, b) {
+      if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return files;
+  }
+
+  Future<String> readContainerFile(String name, String path) => _run(
+        'docker exec ${_container(name)} cat -- ${SshService.quote(path)} 2>&1',
+        timeout: const Duration(seconds: 45),
+      );
+
+  Future<String> writeContainerFile(
+    String name,
+    String path,
+    String content,
+  ) async {
+    if (content.length > 512 * 1024) {
+      throw ArgumentError('File terlalu besar untuk diedit dari ponsel.');
+    }
+    final encoded = base64Encode(utf8.encode(content));
+    final script = 'base64 -d > "\$1"';
+    final command = 'printf %s ${SshService.quote(encoded)} | '
+        'docker exec -i ${_container(name)} sh -c ${SshService.quote(script)} '
+        'sh ${SshService.quote(path)}';
+    return _run(command, timeout: const Duration(seconds: 45));
+  }
+
+  Future<String> deleteContainerPath(String name, String path) => _run(
+        'docker exec ${_container(name)} rm -rf -- ${SshService.quote(path)} 2>&1',
+        timeout: const Duration(seconds: 45),
+      );
+
+  Future<String> createContainerDir(String name, String path) => _run(
+        'docker exec ${_container(name)} mkdir -p -- ${SshService.quote(path)} 2>&1',
+        timeout: const Duration(seconds: 40),
+      );
 }
 
 class ProcessService {

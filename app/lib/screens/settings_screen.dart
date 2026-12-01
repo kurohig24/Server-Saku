@@ -781,6 +781,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Navigator.of(context).pushNamed('/settings/notifications'),
           ),
           _SettingsEntry(
+            title: 'Monitoring latar belakang',
+            subtitle:
+                'Interval ${state.monitorIntervalMinutes} menit • '
+                'ambang CPU ${state.cpuThreshold}%, disk ${state.diskThreshold}%',
+            icon: Icons.monitor_heart_rounded,
+            color: Palette.sky,
+            keywords: 'monitoring latar belakang background interval ambang '
+                'threshold cpu disk memori ssl alert',
+            onTap: () =>
+                Navigator.of(context).pushNamed('/settings/monitoring'),
+          ),
+          _SettingsEntry(
+            title: 'Audit log lokal',
+            subtitle: 'Riwayat aksi berisiko di perangkat ini',
+            icon: Icons.history_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'audit log riwayat aktivitas keamanan lokal',
+            onTap: () => Navigator.of(context).pushNamed('/audit'),
+          ),
+          _SettingsEntry(
             title: L10n.t('settings.outputFolder'),
             subtitle: L10n.t('ai.outputFolder'),
             icon: Icons.folder_rounded,

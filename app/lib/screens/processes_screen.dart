@@ -8,6 +8,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/ops_models.dart';
+import '../services/audit_service.dart';
 import '../services/ops_service.dart';
 import '../state/app_state.dart';
 
@@ -134,6 +135,12 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
     try {
       final output =
           await _service.kill(process.pid, force: force, confirm: true);
+      AuditService.record(
+        force ? 'Paksa hentikan proses' : 'Hentikan proses',
+        '${process.name} (PID ${process.pid})',
+        server: context.read<AppState>().serverKey,
+        risk: 'danger',
+      );
       if (!mounted) return;
       _toast(output.isEmpty
           ? L10n.t('proc.killed', {'pid': '${process.pid}'})

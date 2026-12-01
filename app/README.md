@@ -22,6 +22,27 @@ membulat, grid halus, dan mode gelap.
   filter level, live tail, export), panel Docker (container, image, compose,
   stats, shell), dan process manager (cari, sortir, auto-refresh, SIGTERM/SIGKILL
   dengan proteksi PID kritis).
+- **VPS Doctor** — satu tombol untuk memeriksa load, memori, swap, disk & inode,
+  service gagal, update tertunda, kebutuhan reboot, container tidak sehat, NTP,
+  OOM, dan error journal. Hasil diberi skor 0–100.
+- **SSL & domain monitor** — masa berlaku sertifikat, status HTTP, redirect,
+  HSTS, dan issuer per domain. Domain disimpan per server dan dicek otomatis
+  di latar belakang.
+- **Panel keamanan** — status firewall & fail2ban, kebijakan root/password SSH,
+  login gagal 24 jam, login terakhir, port terbuka, update tertunda, dan skor
+  risiko.
+- **Monitoring latar belakang** — interval 1–60 menit, ambang CPU/disk/memori
+  yang bisa diatur, alert SSL, jam tenang, dan notifikasi uji lewat foreground
+  service yang sudah ada.
+- **Antrean transfer SFTP** — unggah/unduh berurutan dengan progres, jeda,
+  lanjutkan dari offset, retry, batal, dan layar antrean khusus.
+- **Archive manager** — lihat isi arsip, ekstrak `.zip/.tar/.tar.gz/.tar.bz2/
+  .tar.xz/.7z/.gz`, dan kompres pilihan ke TAR.GZ atau ZIP.
+- **Docker lebih dalam** — edit & validasi compose YAML di server, serta
+  jelajahi, edit, buat, dan hapus file di dalam container yang berjalan.
+- **Audit log lokal** — aksi berisiko (layanan, container, compose down, kill
+  proses, hapus file, arsip, edit compose/file container, reboot, backup)
+  dicatat di perangkat dengan filter, salin, dan bersihkan.
 - **Terminal besar** — multi-tab, pewarnaan ANSI, snippet tersimpan, tombol
   ekstra (Ctrl/Alt/panah/Home/End), ukuran font yang diingat, salin pilihan,
   paste, clear, reconnect, dan sesi `tmux` sekali ketuk.
@@ -35,8 +56,9 @@ membulat, grid halus, dan mode gelap.
 - **Widget & Quick Settings tile** — status server di layar utama, tile status di
   panel Quick Settings, dan tombol “Pasang tile sekarang” (Android 13+).
 - **Update sistem & ganti password SSH** — dari menu Setelan.
-- **Notifikasi alert** — layanan mati / CPU & disk tinggi (saat aplikasi
-  terbuka; notifikasi background penuh butuh foreground service).
+- **Notifikasi alert** — layanan mati / CPU & disk tinggi, plus sertifikat SSL
+  hampir kedaluwarsa. Dicek berkala lewat foreground service, dengan ambang dan
+  jam tenang yang bisa diatur.
 - **UI** — tema cream–tangerine yang dimodernkan: kartu lembut, gradien,
   sudut besar, Plus Jakarta Sans + Baloo 2, dock mengambang, ikon launcher
   kucing oren, dan mode gelap.

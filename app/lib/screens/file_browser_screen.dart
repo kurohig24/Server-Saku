@@ -10,9 +10,12 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
+import '../services/audit_service.dart';
 import '../services/remote_file_service.dart';
+import '../services/transfer_service.dart';
 import '../state/app_state.dart';
 import 'file_editor_screen.dart';
+import 'transfers_screen.dart';
 
 class FileBrowserScreen extends StatefulWidget {
   const FileBrowserScreen({super.key});
@@ -34,17 +37,31 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   bool _selecting = false;
   final Set<String> _selected = <String>{};
   String? _error;
+  int _wasActive = 0;
 
   @override
   void initState() {
     super.initState();
     final state = context.read<AppState>();
-    _files = RemoteFileService(state.ssh, reconnect: state.reconnect);
+    _files = state.files;
+    _wasActive = TransferQueue.instance.activeCount;
+    TransferQueue.instance.addListener(_onTransfers);
     _load();
+  }
+
+  void _onTransfers() {
+    if (!mounted) return;
+    final active = TransferQueue.instance.activeCount;
+    if (_wasActive > 0 && active == 0) {
+      _load();
+    }
+    _wasActive = active;
+    setState(() {});
   }
 
   @override
   void dispose() {
+    TransferQueue.instance.removeListener(_onTransfers);
     _pathController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -132,28 +149,29 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     final result = await FilePicker.pickFiles(allowMultiple: true);
     final files = result?.files.where((f) => f.path != null).toList() ?? [];
     if (files.isEmpty || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      SnackBar(content: Text('${L10n.t('file.uploading')} (${files.length})')),
-    );
-    var done = 0;
-    final failures = <String>[];
+    final queue = TransferQueue.instance;
     for (final file in files) {
-      try {
-        await _files.uploadFile(file.path!, _path);
-        done++;
-      } catch (e) {
-        failures.add('${file.name}: $e');
-      }
+      await queue.enqueueUpload(file.path!, _path);
     }
-    await _load();
     if (!mounted) return;
-    messenger.showSnackBar(
+    _openTransfersToast('${files.length} file masuk antrean unggah.');
+  }
+
+  void _openTransfersToast(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(failures.isEmpty
-            ? '${L10n.t('file.uploaded')} ($done)'
-            : '${done}/${files.length} — ${failures.first}'),
+        content: Text(message),
+        action: SnackBarAction(
+          label: 'Lihat antrean',
+          onPressed: _openTransfers,
+        ),
       ),
+    );
+  }
+
+  void _openTransfers() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const TransfersScreen()),
     );
   }
 
@@ -355,15 +373,14 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     final dir = await getApplicationDocumentsDirectory();
     final target = Directory('${dir.path}/serversaku/downloads')
       ..createSync(recursive: true);
-    var done = 0;
     for (final entry in entries) {
-      try {
-        await _files.downloadFile(entry.path, '${target.path}/${entry.name}');
-        done++;
-      } catch (_) {}
+      await TransferQueue.instance.enqueueDownload(
+        entry.path,
+        '${target.path}/${entry.name}',
+      );
     }
     if (!mounted) return;
-    _toast('$done/${entries.length} → ${target.path}');
+    _openTransfersToast('${entries.length} file masuk antrean unduh.');
   }
 
   void _selectAll() {
@@ -425,6 +442,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       } else {
         trashPath = await _files.trash(entry.path);
       }
+      AuditService.record(
+        permanent ? 'Hapus file permanen' : 'Pindahkan file ke trash',
+        entry.path,
+        server: context.read<AppState>().serverKey,
+        risk: permanent ? 'danger' : 'warn',
+      );
       await _load();
       if (!mounted) return;
       messenger.showSnackBar(
@@ -721,11 +744,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       final target = Directory('${dir.path}/serversaku/downloads')
         ..createSync(recursive: true);
       final local = '${target.path}/${entry.name}';
-      await _files.downloadFile(entry.path, local);
+      await TransferQueue.instance.enqueueDownload(entry.path, local);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${L10n.t('common.download')}: $local')),
-      );
+      _openTransfersToast('${entry.name} masuk antrean unduh.');
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -733,8 +754,180 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     }
   }
 
-  Future<void> _rename(RemoteEntry entry) async {
-    final controller = TextEditingController(text: entry.name);
+  Future<void> _extractArchive(RemoteEntry entry) async {
+    if (!RemoteFileService.isArchive(entry.name)) {
+      _toast('File ini bukan arsip yang didukung.');
+      return;
+    }
+    final target = await _pickDirectory('Ekstrak ke folder');
+    if (target == null) return;
+    _toast('Mengekstrak ${entry.name}…');
+    try {
+      final message = await _files.extractArchive(entry.path, target);
+      AuditService.record(
+        'Ekstrak arsip',
+        '${entry.path} → $target',
+        server: context.read<AppState>().serverKey,
+        risk: 'warn',
+      );
+      await _load();
+      if (!mounted) return;
+      _toast(message);
+    } catch (e) {
+      if (!mounted) return;
+      _toast(L10n.t('common.failed', {'error': '$e'}));
+    }
+  }
+
+  Future<void> _compressPaths(
+    List<String> paths, {
+    String? suggestedName,
+  }) async {
+    if (paths.isEmpty) return;
+    final controller = TextEditingController(
+      text: suggestedName ?? 'arsip-${DateTime.now().millisecondsSinceEpoch}.tar.gz',
+    );
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Buat arsip'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Akhiran .zip memakai ZIP, selain itu TAR.GZ.',
+              style: ctx.theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Nama arsip'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.t('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Buat'),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || !mounted) return;
+    var finalName = name;
+    if (!RemoteFileService.isZip(finalName) &&
+        RemoteFileService.archiveExtension(finalName) == null) {
+      finalName = '$finalName.tar.gz';
+    }
+    final target =
+        _path == '/' ? '/$finalName' : '$_path/$finalName';
+    setState(() => _loading = true);
+    try {
+      final output = await _files.compressArchive(
+        paths,
+        target,
+        zip: RemoteFileService.isZip(finalName),
+      );
+      AuditService.record(
+        'Buat arsip',
+        '$output dari ${paths.length} item',
+        server: context.read<AppState>().serverKey,
+        risk: 'warn',
+      );
+      await _load();
+      if (!mounted) return;
+      _toast('Arsip dibuat: $output');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _toast(L10n.t('common.failed', {'error': '$e'}));
+    }
+  }
+
+  Future<void> _compressSelected() async {
+    final paths = _selected.toList();
+    if (paths.isEmpty) {
+      _toast('Pilih item yang ingin dikompres.');
+      return;
+    }
+    await _compressPaths(paths);
+    if (!mounted) return;
+    setState(() {
+      _selected.clear();
+      _selecting = false;
+    });
+  }
+
+  Future<void> _compressSingle(RemoteEntry entry) =>
+      _compressPaths([entry.path], suggestedName: '${entry.name}.tar.gz');
+
+  Future<void> _showArchiveContents(RemoteEntry entry) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        child: SizedBox(
+          height: 420,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(entry.name, style: ctx.theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Expanded(
+                child: FutureBuilder<List<String>>(
+                  future: _files.archiveEntries(entry.path),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return Text(
+                        '${snapshot.error}',
+                        style: const TextStyle(color: Palette.rose),
+                      );
+                    }
+                    final items = snapshot.data ?? const [];
+                    if (items.isEmpty) {
+                      return Text(L10n.t('common.empty'));
+                    }
+                    return ListView.separated(
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, index) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.insert_drive_file_rounded),
+                        title: Text(
+                          items[index],
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _rename(RemoteEntry entry) async {    final controller = TextEditingController(text: entry.name);
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -981,6 +1174,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             _moveSingle(entry);
           case 'properties':
             _showProperties(entry);
+          case 'extract':
+            _extractArchive(entry);
+          case 'archiveList':
+            _showArchiveContents(entry);
+          case 'compress':
+            _compressSingle(entry);
           case 'delete':
             _delete(entry);
         }
@@ -994,9 +1193,17 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         if (!entry.isDir && _isText(entry.name))
           PopupMenuItem(
               value: 'edit', child: Text(L10n.t('file.edit'))),
+        if (!entry.isDir && RemoteFileService.isArchive(entry.name)) ...[
+          const PopupMenuItem(
+              value: 'extract', child: Text('Ekstrak di sini')),
+          const PopupMenuItem(
+              value: 'archiveList', child: Text('Lihat isi arsip')),
+        ],
         if (!entry.isDir)
           PopupMenuItem(
               value: 'download', child: Text(L10n.t('common.download'))),
+        PopupMenuItem(
+            value: 'compress', child: const Text('Buat arsip')),
         PopupMenuItem(
             value: 'rename', child: Text(L10n.t('common.rename'))),
         PopupMenuItem(
@@ -1133,6 +1340,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                   _newFolder();
                 case 'file':
                   _newFile();
+                case 'archive':
+                  _compressSelected();
               }
             },
             itemBuilder: (_) => [
@@ -1148,7 +1357,26 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                 value: 'file',
                 child: Text(L10n.t('file.newFile')),
               ),
+              const PopupMenuItem(
+                value: 'archive',
+                child: Text('Kompres pilihan'),
+              ),
             ],
+          ),
+          ListenableBuilder(
+            listenable: TransferQueue.instance,
+            builder: (context, _) {
+              final active = TransferQueue.instance.activeCount;
+              return IconButton(
+                tooltip: 'Antrean transfer',
+                onPressed: _openTransfers,
+                icon: Badge(
+                  isLabelVisible: active > 0,
+                  label: Text('$active'),
+                  child: const Icon(Icons.swap_vert_rounded),
+                ),
+              );
+            },
           ),
           IconButton(
             tooltip: _selecting

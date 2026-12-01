@@ -5,9 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
-import '../core/widgets.dart';
 import '../data/ops_models.dart';
-import '../services/ops_service.dart';
 import '../services/ssh_service.dart';
 
 /// Penampil log ringkas dengan snapshot + live follow, dipakai untuk log

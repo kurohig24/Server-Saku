@@ -497,8 +497,7 @@ class RemoteFileService {
 
   /// Daftar file hasil. Kalau [since] diisi, hanya file yang lebih baru dari
   /// waktu itu yang dikembalikan supaya file lama tidak ikut muncul lagi.
-  Future<List<RemoteEntry>> outputs({DateTime? since}) async {
-    await prepareDirs();
+  Future<List<RemoteEntry>> outputs({DateTime? since}) async {    await prepareDirs();
     if (since == null) return list(outputDir);
     final epoch = since.subtract(const Duration(seconds: 2)).millisecondsSinceEpoch ~/ 1000;
     final raw = await _retry(() async {
@@ -528,4 +527,246 @@ class RemoteFileService {
     }
     return entries;
   }
+
+  // ── Streaming transfer (progress / resume) ───────────────────────────────
+
+  /// Unggah file lokal sambil melaporkan progres. [offset] dipakai untuk
+  /// melanjutkan unggahan yang terputus: byte sebelum [offset] tidak dikirim
+  /// ulang dan file remote tidak di-truncate.
+  Future<void> uploadStream(
+    String localPath,
+    String remotePath, {
+    required void Function(int bytesWritten) onProgress,
+    required bool Function() canceled,
+    int offset = 0,
+  }) =>
+      _retry(() async {
+        final sftp = await _sftpClient();
+        final file = await sftp.open(
+          remotePath,
+          mode: offset > 0
+              ? SftpFileOpenMode.create | SftpFileOpenMode.write
+              : SftpFileOpenMode.create |
+                  SftpFileOpenMode.truncate |
+                  SftpFileOpenMode.write,
+        );
+        try {
+          late final SftpFileWriter writer;
+          final source =
+              File(localPath).openRead(offset).map(Uint8List.fromList);
+          writer = file.write(
+            source,
+            offset: offset,
+            onProgress: (written) {
+              onProgress(offset + written);
+              if (canceled()) writer.abort().ignore();
+            },
+          );
+          await writer.done;
+        } finally {
+          await file.close();
+        }
+      });
+
+  /// Unduh file remote dengan progres. Kalau [offset] > 0 dan file lokal ada,
+  /// unduhan dilanjutkan dari byte tersebut (append) alih-alih mulai dari nol.
+  Future<void> downloadStream(
+    String remotePath,
+    String localPath, {
+    required void Function(int bytesWritten) onProgress,
+    required bool Function() canceled,
+    int offset = 0,
+  }) =>
+      _retry(() async {
+        final sftp = await _sftpClient();
+        final file = await sftp.open(remotePath);
+        final target = File(localPath);
+        var resumeAt = offset;
+        if (resumeAt > 0 && !await target.exists()) resumeAt = 0;
+        final raf = await target.open(
+          mode: resumeAt > 0 ? FileMode.append : FileMode.write,
+        );
+        try {
+          await for (final chunk in file.read(
+            offset: resumeAt,
+            onProgress: (read) => onProgress(resumeAt + read),
+          )) {
+            if (canceled()) {
+              throw const TransferCanceledException();
+            }
+            await raf.writeFrom(chunk);
+          }
+        } finally {
+          await raf.close();
+          await file.close();
+        }
+      });
+
+  // ── Archive manager ──────────────────────────────────────────────────────
+
+  static const archiveExtensions = [
+    '.tar.gz',
+    '.tar.bz2',
+    '.tar.xz',
+    '.tgz',
+    '.tbz2',
+    '.txz',
+    '.tar',
+    '.zip',
+    '.7z',
+    '.gz',
+    '.bz2',
+    '.xz',
+  ];
+
+  static String? archiveExtension(String name) {
+    final lower = name.toLowerCase();
+    for (final ext in archiveExtensions) {
+      if (lower.endsWith(ext)) return ext;
+    }
+    return null;
+  }
+
+  static bool isArchive(String name) => archiveExtension(name) != null;
+
+  static bool isZip(String name) => name.toLowerCase().endsWith('.zip');
+
+  Future<List<String>> archiveEntries(String remotePath) => _retry(() async {
+        final lower = remotePath.toLowerCase();
+        final String raw;
+        if (lower.endsWith('.zip')) {
+          raw = await ssh.run(
+            'unzip -Z1 -- ${SshService.quote(remotePath)} 2>&1 || '
+            'unzip -l -- ${SshService.quote(remotePath)} 2>&1',
+          );
+        } else if (lower.endsWith('.tar.gz') ||
+            lower.endsWith('.tgz') ||
+            lower.endsWith('.tar')) {
+          raw = await ssh.run(
+            'tar -tf ${SshService.quote(remotePath)} 2>&1',
+          );
+        } else if (lower.endsWith('.tar.bz2') ||
+            lower.endsWith('.tbz2')) {
+          raw = await ssh.run(
+            'tar -tjf ${SshService.quote(remotePath)} 2>&1',
+          );
+        } else if (lower.endsWith('.tar.xz') || lower.endsWith('.txz')) {
+          raw = await ssh.run(
+            'tar -tJf ${SshService.quote(remotePath)} 2>&1',
+          );
+        } else if (lower.endsWith('.7z')) {
+          raw = await ssh.run(
+            '7z l -ba -- ${SshService.quote(remotePath)} 2>&1',
+          );
+        } else {
+          throw ArgumentError('Format arsip belum didukung untuk daftar isi.');
+        }
+        return raw
+            .split('\n')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .take(400)
+            .toList();
+      });
+
+  /// Ekstrak arsip ke [targetDir] (dibuat kalau belum ada).
+  Future<String> extractArchive(String remotePath, String targetDir) =>
+      _retry(() async {
+        final lower = remotePath.toLowerCase();
+        final target = _safePath(targetDir);
+        final String command;
+        if (lower.endsWith('.zip')) {
+          command = 'unzip -o -q -- ${SshService.quote(remotePath)} '
+              '-d ${SshService.quote(target)}';
+        } else if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) {
+          command = 'tar -xzf ${SshService.quote(remotePath)} '
+              '-C ${SshService.quote(target)}';
+        } else if (lower.endsWith('.tar.bz2') ||
+            lower.endsWith('.tbz2')) {
+          command = 'tar -xjf ${SshService.quote(remotePath)} '
+              '-C ${SshService.quote(target)}';
+        } else if (lower.endsWith('.tar.xz') || lower.endsWith('.txz')) {
+          command = 'tar -xJf ${SshService.quote(remotePath)} '
+              '-C ${SshService.quote(target)}';
+        } else if (lower.endsWith('.tar')) {
+          command = 'tar -xf ${SshService.quote(remotePath)} '
+              '-C ${SshService.quote(target)}';
+        } else if (lower.endsWith('.7z')) {
+          command = '7z x -y -o${SshService.quote(target)} '
+              '-- ${SshService.quote(remotePath)}';
+        } else if (lower.endsWith('.gz')) {
+          final name = remotePath.split('/').last;
+          final out = '$target/${name.substring(0, name.length - 3)}';
+          command = 'gunzip -c -- ${SshService.quote(remotePath)} '
+              '> ${SshService.quote(out)}';
+        } else if (lower.endsWith('.bz2') || lower.endsWith('.xz')) {
+          throw ArgumentError(
+            'Arsip tunggal .bz2/.xz belum didukung. Gunakan .tar.*',
+          );
+        } else {
+          throw ArgumentError('Format arsip tidak didukung.');
+        }
+        final output = await ssh.run(
+          'mkdir -p -- ${SshService.quote(target)} && $command 2>&1',
+          includeStderr: true,
+        );
+        if (output.isNotEmpty &&
+            output.toLowerCase().contains('error') &&
+            !output.toLowerCase().contains('warning')) {
+          throw StateError(output);
+        }
+        return 'Diekstrak ke $target';
+      });
+
+  /// Kompres [paths] menjadi satu arsip di [targetArchive].
+  Future<String> compressArchive(
+    List<String> paths,
+    String targetArchive, {
+    bool zip = false,
+  }) =>
+      _retry(() async {
+        if (paths.isEmpty) throw ArgumentError('Tidak ada file yang dipilih.');
+        final target = targetArchive.trim();
+        if (target.isEmpty) throw ArgumentError('Nama arsip kosong.');
+        final slash = target.lastIndexOf('/');
+        final parent = slash <= 0 ? '/' : target.substring(0, slash);
+        final name = slash < 0 ? target : target.substring(slash + 1);
+        if (name.isEmpty || name.contains('/')) {
+          throw ArgumentError('Nama arsip tidak valid.');
+        }
+        final names = <String>[];
+        for (final path in paths) {
+          final clean = path.trim();
+          if (clean.isEmpty) continue;
+          names.add(clean.split('/').last);
+        }
+        if (names.isEmpty) throw ArgumentError('Tidak ada file yang dipilih.');
+        final quotedNames = names.map(SshService.quote).join(' ');
+        final out = parent == '/' ? '/$name' : '$parent/$name';
+        final command = zip
+            ? 'cd ${SshService.quote(parent)} && zip -r -q ${SshService.quote(name)} $quotedNames'
+            : 'tar -czf ${SshService.quote(out)} -C ${SshService.quote(parent)} $quotedNames';
+        final output = await ssh.run('$command 2>&1', includeStderr: true);
+        if (output.isNotEmpty &&
+            output.toLowerCase().contains('error') &&
+            !output.toLowerCase().contains('warning')) {
+          throw StateError(output);
+        }
+        return out;
+      });
+
+  static String _safePath(String path) {
+    final value = path.trim();
+    if (value.isEmpty) throw ArgumentError('Path kosong.');
+    if (value.contains('\x00')) throw ArgumentError('Path tidak valid.');
+    return value;
+  }
+}
+
+/// Dilempar saat pengguna membatalkan transfer.
+class TransferCanceledException implements Exception {
+  const TransferCanceledException();
+
+  @override
+  String toString() => 'Transfer dibatalkan.';
 }

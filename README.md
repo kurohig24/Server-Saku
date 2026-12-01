@@ -36,14 +36,21 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Discovery otomatis** — mendeteksi layanan systemd dan web app (Nginx, dll.) dari server.
 - **File manager SFTP** — jelajah, cari seluruh VPS, editor teks remote dengan deteksi konflik, chown, buat folder/file, copy/move/unduh batch, rename, chmod, dan hapus.
 - **Server Tools** — log viewer (systemd/file kustom, filter, live tail, ekspor), panel Docker (container, image, compose, stats, shell), dan process manager (cari, sortir, kill aman).
+- **VPS Doctor** — satu ketukan untuk memeriksa load, memori, swap, disk & inode, service gagal, update, reboot, container tidak sehat, NTP, OOM, dan error journal, dengan skor 0–100.
+- **SSL & domain monitor** — masa berlaku sertifikat, status HTTP, redirect, HSTS, dan issuer per domain; domain disimpan per server dan dicek otomatis di latar belakang.
+- **Panel keamanan** — firewall, fail2ban, kebijakan SSH root/password, login gagal 24 jam, login terakhir, port terbuka, update tertunda, dan skor risiko.
+- **Antrean transfer SFTP** — unggah/unduh berurutan dengan progres, jeda, lanjutkan dari offset, retry, batal, dan layar antrean khusus.
+- **Archive manager** — lihat isi, ekstrak, dan kompres `.zip/.tar/.tar.gz/.tar.bz2/.tar.xz/.7z/.gz` langsung dari file manager.
+- **Docker lebih dalam** — edit & validasi compose YAML di server, serta jelajahi dan edit file di dalam container.
+- **Audit log lokal** — riwayat aksi berisiko di perangkat dengan filter, salin, dan bersihkan.
 - **Asisten AI** — terhubung ke OpenCode di server sendiri; streaming + stop, sesi tersimpan, lampiran file, preview hasil, serta Copilot dengan kartu perintah berlabel risiko dan approval.
 - **Multi-server** — ringkasan semua profil, dikelompokkan per grup, dengan grafik kesehatan.
 - **Terminal SSH** — multi-tab, tombol ekstra, ukuran font, salin/paste, reconnect, dan sesi `tmux` sekali ketuk.
-- **Notifikasi & foreground service** — peringatan layanan mati, CPU/memori/disk tinggi, riwayat alert.
+- **Notifikasi & foreground service** — peringatan layanan mati, CPU/memori/disk tinggi, sertifikat SSL hampir kedaluwarsa, ambang dan interval yang bisa diatur, serta riwayat alert.
 - **Widget & Quick Settings tile** — status server terakhir di home screen, tile status di panel Quick Settings, dan tombol pasang tile otomatis di Android 13+.
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
-- **Baru di 1.5.1** — Perbaikan kontras dan ukuran tombol extra-key terminal di tema terang/gelap.
+- **Baru di 1.6.0** — Monitoring latar belakang & alert, antrean transfer SFTP, archive manager, VPS Doctor, SSL & domain monitor, panel keamanan, Docker compose/file container, dan audit log lokal.
 - **1.5.0** — **Server Tools** (log viewer, panel Docker, process manager), SFTP dengan editor teks remote + batch action, terminal dengan extra keys/tmux/font, **Quick Settings tile**, AI Copilot dengan approval perintah, dan UI yang lebih modern (kartu lembut, gradien, tipografi baru).
 - **1.4.4** — AI Command Copilot dengan usulan perintah SSH, pilihan effort model (Low/Medium/High), catatan konteks per server, perbaikan warna AI Chat mode gelap, serta ikon dan label launcher baru **Server Saku**.
 - **1.4.3** — Analisis dokumen AI lebih cepat (file diekstrak ke teks di VPS, tunggu hingga 15 menit) dan widget neobrutalis berwarna dengan 3 gambar kucing statis: widget Status, Aksi Cepat, dan Teman Kucing.

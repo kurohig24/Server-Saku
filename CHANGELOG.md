@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0 (13) — 2026-12-01
+
+- **Monitoring latar belakang & alert** — interval cek 1–60 menit, ambang CPU/disk/memori yang bisa diatur, alert sertifikat SSL, jam tenang, dan tombol notifikasi uji. Memakai foreground service yang sudah ada.
+- **Antrean transfer SFTP** — unggah/unduh dijalankan berurutan lewat satu antrean dengan progres langsung, jeda, lanjutkan dari offset, retry, batal, dan layar antrean khusus.
+- **Archive manager** — lihat isi arsip, ekstrak `.zip/.tar/.tar.gz/.tar.bz2/.tar.xz/.7z/.gz` di tempat, dan kompres pilihan menjadi TAR.GZ atau ZIP.
+- **VPS Doctor** — laporan kesehatan sekali ketuk: load, memori, swap, disk & inode, service gagal, update tertunda, reboot, container tidak sehat, NTP, OOM, dan error journal, lengkap dengan skor 0–100.
+- **SSL & domain monitor** — masa berlaku sertifikat, status HTTP, redirect, HSTS, dan issuer per domain; disimpan per server dan dicek otomatis di latar belakang.
+- **Panel keamanan** — status firewall & fail2ban, kebijakan root/password SSH, login gagal 24 jam, login terakhir, port terbuka, update tertunda, dan skor risiko.
+- **Docker lebih dalam** — edit & validasi compose YAML di server, serta jelajahi, edit, buat, dan hapus file di dalam container yang berjalan.
+- **Audit log lokal** — aksi berisiko (layanan, container, compose, kill proses, hapus file, arsip, edit compose/file container, reboot, backup) dicatat di perangkat dengan filter, salin, dan bersihkan.
+- **File manager** — memakai satu klien SFTP bersama dengan antrean transfer, plus aksi arsip di menu item dan batch.
+
 ## 1.5.1 (12) — 2026-12-01
 
 - **Terminal** — tombol extra-key kini punya kontras lebih kuat, area sentuh lebih besar, dan label yang jelas di tema terang maupun gelap.

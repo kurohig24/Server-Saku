@@ -9,8 +9,11 @@ import '../core/live_log.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/ops_models.dart';
+import '../services/audit_service.dart';
 import '../services/ops_service.dart';
 import '../state/app_state.dart';
+import 'compose_editor_screen.dart';
+import 'container_files_screen.dart';
 import 'terminal_screen.dart';
 
 enum _Section { containers, images, compose }
@@ -126,6 +129,12 @@ class _DockerScreenState extends State<DockerScreen> {
     setState(() => _busy = true);
     try {
       final output = await _service.action(action, container.name);
+      AuditService.record(
+        'Docker: $action',
+        container.name,
+        server: context.read<AppState>().serverKey,
+        risk: destructive ? 'warn' : 'safe',
+      );
       if (!mounted) return;
       _toast(output);
       await _load(silent: true);
@@ -179,6 +188,12 @@ class _DockerScreenState extends State<DockerScreen> {
     setState(() => _busy = true);
     try {
       final output = await _service.remove(container.name);
+      AuditService.record(
+        'Hapus container',
+        container.name,
+        server: context.read<AppState>().serverKey,
+        risk: 'danger',
+      );
       if (!mounted) return;
       _toast(output);
       await _load(silent: true);
@@ -207,6 +222,24 @@ class _DockerScreenState extends State<DockerScreen> {
           initialCommand: 'docker exec -it ${container.name} sh || '
               'docker exec -it ${container.name} bash',
         ),
+      ),
+    );
+  }
+
+  Future<void> _openFiles(DockerContainer container) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            ContainerFilesScreen(service: _service, container: container.name),
+      ),
+    );
+  }
+
+  Future<void> _openComposeEditor(DockerComposeProject project) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            ComposeEditorScreen(service: _service, project: project),
       ),
     );
   }
@@ -250,6 +283,12 @@ class _DockerScreenState extends State<DockerScreen> {
     setState(() => _busy = true);
     try {
       final output = await _service.composeAction(action, project);
+      AuditService.record(
+        'Docker compose $action',
+        project.name,
+        server: context.read<AppState>().serverKey,
+        risk: action == 'down' ? 'danger' : 'warn',
+      );
       if (!mounted) return;
       _toast(output);
       await _load(silent: true);
@@ -437,6 +476,7 @@ class _DockerScreenState extends State<DockerScreen> {
                 onRemove: () => _remove(container),
                 onLogs: () => _openLogs(container),
                 onShell: () => _openShell(container),
+                onFiles: () => _openFiles(container),
               ),
             ),
       ],
@@ -579,6 +619,13 @@ class _DockerScreenState extends State<DockerScreen> {
                         color: Palette.rose,
                         onTap: () => _composeAction('down', project),
                       ),
+                      if (DockerService.composePath(project).isNotEmpty)
+                        _MiniAction(
+                          icon: Icons.edit_note_rounded,
+                          label: 'Edit YAML',
+                          color: Palette.sky,
+                          onTap: () => _openComposeEditor(project),
+                        ),
                     ],
                   ),
                 ],
@@ -666,6 +713,7 @@ class _ContainerCard extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback onLogs;
   final VoidCallback onShell;
+  final VoidCallback onFiles;
 
   const _ContainerCard({
     required this.container,
@@ -675,6 +723,7 @@ class _ContainerCard extends StatelessWidget {
     required this.onRemove,
     required this.onLogs,
     required this.onShell,
+    required this.onFiles,
   });
 
   Color get _stateColor {
@@ -822,6 +871,8 @@ class _ContainerCard extends StatelessWidget {
                       onLogs();
                     case 'shell':
                       onShell();
+                    case 'files':
+                      onFiles();
                     case 'pause':
                       onAction(
                           container.paused ? 'unpause' : 'pause');
@@ -838,6 +889,11 @@ class _ContainerCard extends StatelessWidget {
                     PopupMenuItem(
                       value: 'shell',
                       child: Text(L10n.t('docker.shell')),
+                    ),
+                  if (container.running)
+                    const PopupMenuItem(
+                      value: 'files',
+                      child: Text('Jelajahi file container'),
                     ),
                   if (container.running)
                     PopupMenuItem(

@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'ops_models.dart';
 
 /// Password dan profile disimpan di Android Keystore, bukan SharedPreferences.
 class AppStore {
@@ -29,6 +30,14 @@ class AppStore {
   static const _chatPrefix = 'chat_sessions_';
   static const _serverNotePrefix = 'server_note_';
   static const _discoveryPrefix = 'discovery_';
+  static const _monitorEnabledKey = 'monitor_enabled';
+  static const _monitorIntervalKey = 'monitor_interval';
+  static const _monitorCpuKey = 'monitor_cpu_threshold';
+  static const _monitorDiskKey = 'monitor_disk_threshold';
+  static const _monitorMemKey = 'monitor_mem_threshold';
+  static const _alertSslKey = 'alert_ssl';
+  static const _auditKey = 'audit_log';
+  static const _domainsPrefix = 'monitor_domains_';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -442,6 +451,92 @@ class AppStore {
     await prefs.setStringList(
       '${_discoveryPrefix}${serverKey}_webapps',
       webApps.map((a) => jsonEncode(a.toJson())).toList(),
+    );
+  }
+
+  // ── Background monitoring ────────────────────────────────────────────────
+
+  Future<Map<String, dynamic>> loadMonitorPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'enabled': prefs.getBool(_monitorEnabledKey) ?? true,
+      'interval': prefs.getInt(_monitorIntervalKey) ?? 2,
+      'cpu': prefs.getInt(_monitorCpuKey) ?? 85,
+      'disk': prefs.getInt(_monitorDiskKey) ?? 85,
+      'memory': prefs.getInt(_monitorMemKey) ?? 90,
+      'alertSsl': prefs.getBool(_alertSslKey) ?? true,
+    };
+  }
+
+  Future<void> saveMonitorPrefs({
+    required bool enabled,
+    required int interval,
+    required int cpu,
+    required int disk,
+    required int memory,
+    required bool alertSsl,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_monitorEnabledKey, enabled);
+    await prefs.setInt(_monitorIntervalKey, interval);
+    await prefs.setInt(_monitorCpuKey, cpu);
+    await prefs.setInt(_monitorDiskKey, disk);
+    await prefs.setInt(_monitorMemKey, memory);
+    await prefs.setBool(_alertSslKey, alertSsl);
+  }
+
+  // ── Local audit log ──────────────────────────────────────────────────────
+
+  Future<List<AuditEvent>> loadAudit() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_auditKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List<dynamic>)
+          .map((e) => AuditEvent.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveAudit(List<AuditEvent> events) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _auditKey,
+      jsonEncode(events.take(500).map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<void> clearAudit() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_auditKey);
+  }
+
+  // ── Domain monitor ───────────────────────────────────────────────────────
+
+  Future<List<MonitoredDomain>> loadDomains(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList('$_domainsPrefix$serverKey');
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return raw
+          .map((e) => MonitoredDomain.fromJson(
+              jsonDecode(e) as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveDomains(
+    String serverKey,
+    List<MonitoredDomain> domains,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      '$_domainsPrefix$serverKey',
+      domains.map((e) => jsonEncode(e.toJson())).toList(),
     );
   }
 }

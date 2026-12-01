@@ -1,3 +1,14 @@
+1.6.0 (13)
+- Background monitoring & alert: configurable check interval (1–60 min), CPU/disk/memory thresholds, SSL alert toggle, and a test notification, all powered by the existing foreground service.
+- SFTP transfer queue: uploads and downloads run through one sequential queue with live progress, pause, resume with resume-from-offset, retry, cancel, and a dedicated queue screen.
+- Archive manager: inspect archive contents, extract .zip/.tar/.tar.gz/.tar.bz2/.tar.xz/.7z/.gz in place, and compress selected files to TAR.GZ or ZIP.
+- VPS Doctor: one-tap health report covering load, memory, swap, disk and inode usage, failed services, pending updates, reboot flag, unhealthy containers, NTP, OOM and journal errors, with a 0–100 score.
+- SSL & domain monitor: per-domain certificate expiry, HTTP status, redirect target, HSTS and issuer, stored per server and checked automatically in the background.
+- Security panel: firewall and fail2ban status, SSH root/password policy, failed logins in 24 hours, last logins, open ports, pending updates and a risk score.
+- Docker deeper: edit and validate compose YAML on the server, plus browse, edit, create and delete files inside a running container.
+- Local audit log: destructive and risky actions (service changes, container removal, compose down, process kill, file delete, archive operations, compose/container edits, reboot, backup) are recorded locally with filters, copy and clear.
+- File manager now reuses one shared SFTP client with the transfer queue and adds archive actions in the item and batch menus.
+
 1.5.1 (12)
 - Terminal: extra-key buttons now have stronger contrast, larger hit areas, and readable labels in both light and dark mode.
 - Terminal: disabled keys stay visible while the shell is connecting instead of fading out.

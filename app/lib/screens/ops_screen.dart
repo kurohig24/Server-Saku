@@ -9,8 +9,13 @@ import '../data/ops_models.dart';
 import '../services/ops_service.dart';
 import '../state/app_state.dart';
 import 'docker_screen.dart';
+import 'doctor_screen.dart';
 import 'logs_screen.dart';
 import 'processes_screen.dart';
+import 'security_screen.dart';
+import 'ssl_monitor_screen.dart';
+import 'transfers_screen.dart';
+import 'audit_log_screen.dart';
 
 class OpsScreen extends StatefulWidget {
   const OpsScreen({super.key});
@@ -161,6 +166,62 @@ class _OpsScreenState extends State<OpsScreen> {
               badge: L10n.t('proc.autoRefresh'),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ProcessesScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.health_and_safety_rounded,
+              color: Palette.pine,
+              title: 'VPS Doctor',
+              subtitle:
+                  'Periksa disk, memori, service, update, dan Docker sekaligus.',
+              badge: '1 tombol',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DoctorScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.verified_user_rounded,
+              color: Palette.sky,
+              title: 'SSL & domain',
+              subtitle:
+                  'Pantau masa berlaku sertifikat, status HTTP, redirect, HSTS.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SslMonitorScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.shield_rounded,
+              color: Palette.rose,
+              title: 'Panel keamanan',
+              subtitle:
+                  'Firewall, fail2ban, login gagal, port terbuka, SSH hardening.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SecurityScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.swap_vert_rounded,
+              color: Palette.lavender,
+              title: 'Antrean transfer',
+              subtitle:
+                  'Unggah dan unduh SFTP dengan progres, jeda, dan lanjutkan.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const TransfersScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.history_rounded,
+              color: Palette.tangerineDeep,
+              title: 'Audit log',
+              subtitle:
+                  'Riwayat aksi berisiko yang dijalankan dari aplikasi ini.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AuditLogScreen()),
               ),
             ),
             const SizedBox(height: 22),

@@ -12,7 +12,13 @@ import 'core/l10n.dart';
 import 'core/theme.dart';
 import 'screens/about_screen.dart';
 import 'screens/ai_chat_screen.dart';
+import 'screens/audit_log_screen.dart';
 import 'screens/connect_screen.dart';
+import 'screens/doctor_screen.dart';
+import 'screens/monitoring_screen.dart';
+import 'screens/security_screen.dart';
+import 'screens/ssl_monitor_screen.dart';
+import 'screens/transfers_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/file_browser_screen.dart';
 import 'screens/docker_screen.dart';
@@ -30,6 +36,7 @@ import 'screens/settings/widget_settings_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'screens/web_apps_screen.dart';
+import 'services/audit_service.dart';
 import 'services/notification_service.dart';
 import 'services/pin_service.dart';
 import 'state/app_state.dart';
@@ -122,6 +129,12 @@ class AppView extends StatelessWidget {
             '/ops/logs': (_) => const LogsScreen(),
             '/ops/docker': (_) => const DockerScreen(),
             '/ops/processes': (_) => const ProcessesScreen(),
+            '/ops/doctor': (_) => const DoctorScreen(),
+            '/ops/ssl': (_) => const SslMonitorScreen(),
+            '/ops/security': (_) => const SecurityScreen(),
+            '/audit': (_) => const AuditLogScreen(),
+            '/transfers': (_) => const TransfersScreen(),
+            '/settings/monitoring': (_) => const MonitoringScreen(),
             '/servers': (_) => const ServersScreen(),
             '/notifications': (_) => const NotificationsScreen(),
             '/about': (_) => const AboutScreen(),
@@ -411,6 +424,12 @@ class _MainShellState extends State<MainShell> {
           final output = await state.ssh.run(
             'bash /root/scripts/backup-db.sh 2>&1',
           );
+          AuditService.instance.log(
+            'Jalankan backup database',
+            'bash /root/scripts/backup-db.sh',
+            server: state.serverKey,
+            risk: 'warn',
+          );
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -437,6 +456,12 @@ class _MainShellState extends State<MainShell> {
         } catch (_) {
           // Server memutus koneksi lebih cepat sebelum perintah selesai.
         }
+        AuditService.instance.log(
+          'Reboot server',
+          'Perintah reboot dikirim ke server.',
+          server: state.serverKey,
+          risk: 'danger',
+        );
         if (!mounted) return;
         state.disconnect();
         Navigator.of(context).pushReplacementNamed('/connect');

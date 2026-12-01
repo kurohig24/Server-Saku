@@ -5,6 +5,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
+import '../services/audit_service.dart';
 import '../state/app_state.dart';
 
 class ServicesScreen extends StatefulWidget {
@@ -59,6 +60,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
       final output = custom.isNotEmpty
           ? await ssh.run(custom)
           : await ssh.systemctl(action, service.unit);
+      AuditService.record(
+        'Layanan $action',
+        '${service.name} (${service.unit})',
+        server: context.read<AppState>().serverKey,
+        risk: action == 'start' ? 'safe' : 'warn',
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

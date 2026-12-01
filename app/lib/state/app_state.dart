@@ -6,20 +6,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/l10n.dart';
 import '../data/models.dart';
 import '../data/store.dart';
+import '../services/audit_service.dart';
 import '../services/discovery_service.dart';
+import '../services/monitor_services.dart';
 import '../services/multi_server_service.dart';
 import '../services/notification_service.dart';
 import '../services/platform_service.dart';
+import '../services/remote_file_service.dart';
 import '../services/server_probe.dart';
 import '../services/ssh_service.dart';
+import '../services/transfer_service.dart';
 import '../services/update_service.dart';
 
 class AppState extends ChangeNotifier {
   final ssh = SshService();
   final store = AppStore();
+  final audit = AuditService.instance;
   late final ServerProbe probe = ServerProbe(ssh);
   late final DiscoveryService discovery = DiscoveryService(ssh);
   late final MultiServerService multi = MultiServerService(store);
+  late final RemoteFileService files =
+      RemoteFileService(ssh, reconnect: reconnect);
 
   ServerProfile? profile;
   String? serverKey;
@@ -39,6 +46,13 @@ class AppState extends ChangeNotifier {
   int quietEnd = 7;
   int backupHour = 2;
   int backupMinute = 30;
+  bool monitorEnabled = true;
+  int monitorIntervalMinutes = 2;
+  int cpuThreshold = 85;
+  int diskThreshold = 85;
+  int memThreshold = 90;
+  bool alertSsl = true;
+  DateTime? _lastSslCheck;
   DateTime? connectedAt;
   Duration? lastConnectLatency;
   ReleaseInfo? latestRelease;
@@ -114,12 +128,23 @@ class AppState extends ChangeNotifier {
       alertMemory = alertPrefs['memory'] as bool? ?? true;
       quietStart = alertPrefs['quietStart'] as int? ?? 22;
       quietEnd = alertPrefs['quietEnd'] as int? ?? 7;
+      final monitorPrefs = await store.loadMonitorPrefs();
+      monitorEnabled = monitorPrefs['enabled'] as bool? ?? true;
+      monitorIntervalMinutes = monitorPrefs['interval'] as int? ?? 2;
+      cpuThreshold = monitorPrefs['cpu'] as int? ?? 85;
+      diskThreshold = monitorPrefs['disk'] as int? ?? 85;
+      memThreshold = monitorPrefs['memory'] as int? ?? 90;
+      alertSsl = monitorPrefs['alertSsl'] as bool? ?? true;
       final backup = await store.loadBackupTime();
       backupHour = backup.hour;
       backupMinute = backup.minute;
     } catch (_) {
       widgetHost = null;
     }
+    try {
+      await audit.load();
+    } catch (_) {}
+    TransferQueue.instance.attach(files);
     // Folder output AI dibuat sejak aplikasi dibuka agar langsung terlihat
     // di file manager, bukan hanya saat chat AI dibuka.
     PlatformService.ensureOutputFolder();
@@ -270,6 +295,42 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setMonitorPrefs({
+    bool? enabled,
+    int? interval,
+    int? cpu,
+    int? disk,
+    int? memory,
+    bool? ssl,
+  }) async {
+    monitorEnabled = enabled ?? monitorEnabled;
+    monitorIntervalMinutes =
+        (interval ?? monitorIntervalMinutes).clamp(1, 60);
+    cpuThreshold = (cpu ?? cpuThreshold).clamp(30, 100);
+    diskThreshold = (disk ?? diskThreshold).clamp(30, 100);
+    memThreshold = (memory ?? memThreshold).clamp(30, 100);
+    alertSsl = ssl ?? alertSsl;
+    await store.saveMonitorPrefs(
+      enabled: monitorEnabled,
+      interval: monitorIntervalMinutes,
+      cpu: cpuThreshold,
+      disk: diskThreshold,
+      memory: memThreshold,
+      alertSsl: alertSsl,
+    );
+    if (isConnected) _startAlerts();
+    notifyListeners();
+  }
+
+  Future<void> sendTestNotification() async {
+    await NotificationService.show(
+      9100,
+      'Server Saku aktif',
+      'Notifikasi uji coba berhasil. Monitoring latar belakang siap.',
+      server: serverKey,
+    );
+  }
+
   /// Jam tenang: notifikasi tidak dikirim pada rentang ini.
   bool get inQuietHours {
     if (quietStart == quietEnd) return false;
@@ -364,8 +425,10 @@ class AppState extends ChangeNotifier {
   void _startAlerts() {
     _alertTimer?.cancel();
     _lastStatuses = {};
-    _alertTimer = Timer.periodic(const Duration(minutes: 2), (_) async {
+    final minutes = monitorIntervalMinutes.clamp(1, 60);
+    _alertTimer = Timer.periodic(Duration(minutes: minutes), (_) async {
       if (!isConnected) return;
+      if (!monitorEnabled) return;
       try {
         final quiet = inQuietHours;
         final statuses = await probe.serviceStatuses(services);
@@ -379,6 +442,12 @@ class AppState extends ChangeNotifier {
                 '${entry.key} sekarang ${entry.value}.',
                 server: serverKey,
               );
+              audit.log(
+                'Layanan berhenti',
+                '${entry.key} berubah menjadi ${entry.value}.',
+                server: serverKey,
+                risk: 'danger',
+              );
             }
           }
         }
@@ -391,32 +460,72 @@ class AppState extends ChangeNotifier {
             DateTime.now().difference(last).inMinutes >= widgetIntervalMinutes) {
           await refreshWidget(metrics: metrics);
         }
-        if (alertCpu && !quiet && metrics.cpuPercent >= 85) {
+        if (alertCpu && !quiet && metrics.cpuPercent >= cpuThreshold) {
           await NotificationService.show(
             9001,
             'CPU tinggi',
-            'Penggunaan CPU ${metrics.cpuPercent.toStringAsFixed(0)}%.',
+            'Penggunaan CPU ${metrics.cpuPercent.toStringAsFixed(0)}% '
+                '(ambang $cpuThreshold%).',
             server: serverKey,
           );
         }
-        if (alertDisk && !quiet && metrics.diskPercent >= 85) {
+        if (alertDisk && !quiet && metrics.diskPercent >= diskThreshold) {
           await NotificationService.show(
             9002,
             'Disk hampir penuh',
-            'Penyimpanan ${metrics.diskPercent.toStringAsFixed(0)}%.',
+            'Penyimpanan ${metrics.diskPercent.toStringAsFixed(0)}% '
+                '(ambang $diskThreshold%).',
             server: serverKey,
           );
         }
-        if (alertMemory && !quiet && metrics.memPercent >= 90) {
+        if (alertMemory && !quiet && metrics.memPercent >= memThreshold) {
           await NotificationService.show(
             9003,
             'Memori hampir penuh',
-            'Pemakaian memori ${metrics.memPercent.toStringAsFixed(0)}%.',
+            'Pemakaian memori ${metrics.memPercent.toStringAsFixed(0)}% '
+                '(ambang $memThreshold%).',
             server: serverKey,
           );
         }
+        await _checkSslAlerts(quiet);
       } catch (_) {}
     });
+  }
+
+  /// Cek sertifikat domain tersimpan maksimal setiap 6 jam.
+  Future<void> _checkSslAlerts(bool quiet) async {
+    if (!alertSsl || quiet) return;
+    final key = serverKey;
+    if (key == null) return;
+    final last = _lastSslCheck;
+    if (last != null && DateTime.now().difference(last) < const Duration(hours: 6)) {
+      return;
+    }
+    _lastSslCheck = DateTime.now();
+    try {
+      final domains = await store.loadDomains(key);
+      if (domains.isEmpty) return;
+      final checks = await SslService(ssh).checkMany(domains);
+      for (final check in checks) {
+        final days = check.daysLeft;
+        if (days == null) continue;
+        if (days <= 7) {
+          await NotificationService.show(
+            check.label.hashCode,
+            'Sertifikat SSL segera kedaluwarsa',
+            '${check.label}: $days hari lagi.',
+            server: key,
+          );
+        } else if (days <= 30) {
+          await NotificationService.show(
+            check.label.hashCode + 1,
+            'Sertifikat SSL perlu diperpanjang',
+            '${check.label}: $days hari lagi.',
+            server: key,
+          );
+        }
+      }
+    } catch (_) {}
   }
 
   void disconnect() {
