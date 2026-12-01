@@ -45,15 +45,60 @@ class SshService {
         text.contains('closed');
   }
 
-  Future<T> _retry<T>(Future<T> Function() action) async {
+  /// Server SSH membatasi jumlah kanal bersamaan (OpenSSH `MaxSessions`,
+  /// default 10). Kalau aplikasi membuka terlalu banyak sesi sekaligus,
+  /// server menolak dengan `SSHChannel OpenError(2: open failed)`.
+  /// Batasi perintah pendek yang berjalan bersamaan dan beri jeda retry.
+  static const _maxConcurrentCommands = 3;
+  static const _maxChannelRetries = 3;
+  int _activeCommands = 0;
+  final List<Completer<void>> _commandWaiters = [];
+
+  static bool _isChannelOpenError(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('open failed') ||
+        text.contains('open error') ||
+        text.contains('resource shortage') ||
+        text.contains('administratively prohibited') ||
+        (text.contains('channel') && text.contains('open'));
+  }
+
+  Future<T> _withCommandSlot<T>(Future<T> Function() action) async {
+    while (_activeCommands >= _maxConcurrentCommands) {
+      final waiter = Completer<void>();
+      _commandWaiters.add(waiter);
+      await waiter.future;
+    }
+    _activeCommands++;
     try {
       return await action();
-    } catch (error) {
-      final callback = onReconnect;
-      if (_isConnectionError(error) && callback != null && await callback()) {
-        return action();
+    } finally {
+      _activeCommands--;
+      if (_commandWaiters.isNotEmpty) {
+        _commandWaiters.removeAt(0).complete();
       }
-      rethrow;
+    }
+  }
+
+  Future<T> _retry<T>(Future<T> Function() action) async {
+    var attempt = 0;
+    while (true) {
+      try {
+        return await action();
+      } catch (error) {
+        if (_isChannelOpenError(error) && attempt < _maxChannelRetries) {
+          attempt++;
+          await Future<void>.delayed(Duration(milliseconds: 250 * attempt));
+          continue;
+        }
+        final callback = onReconnect;
+        if (_isConnectionError(error) &&
+            callback != null &&
+            await callback()) {
+          return action();
+        }
+        rethrow;
+      }
     }
   }
 
@@ -108,12 +153,14 @@ class SshService {
   }
 
   Future<String> run(String command, {bool includeStderr = false}) =>
-      _retry(() async {
-        final output = await _required
-            .run(command, stderr: includeStderr)
-            .timeout(const Duration(seconds: 25));
-        return utf8.decode(output, allowMalformed: true).trim();
-      });
+      _withCommandSlot(
+        () => _retry(() async {
+          final output = await _required
+              .run(command, stderr: includeStderr)
+              .timeout(const Duration(seconds: 25));
+          return utf8.decode(output, allowMalformed: true).trim();
+        }),
+      );
 
   /// Perintah lama (apt upgrade, opencode run, analisis file AI) dengan
   /// timeout besar. Analisis dokumen bisa memakan waktu lebih dari 10 menit.
@@ -121,11 +168,13 @@ class SshService {
     String command, {
     Duration timeout = const Duration(minutes: 20),
   }) =>
-      _retry(() async {
-        final output =
-            await _required.run(command, stderr: true).timeout(timeout);
-        return utf8.decode(output, allowMalformed: true).trim();
-      });
+      _withCommandSlot(
+        () => _retry(() async {
+          final output =
+              await _required.run(command, stderr: true).timeout(timeout);
+          return utf8.decode(output, allowMalformed: true).trim();
+        }),
+      );
 
   /// Ganti password user SSH sekarang (root tidak perlu password lama).
   Future<String> changePassword(String newPassword) async {
@@ -146,19 +195,21 @@ class SshService {
   }) async {
     final profile = _profile!;
     if (profile.username == 'root') return runLong(command, timeout: timeout);
-    return _retry(() async {
-      final session = await _required.execute('sudo -S -p "" bash -c '
-          '${_shellQuote(command)} 2>&1');
-      session.stdin.add(utf8.encode('${profile.password}\n'));
-      await session.stdin.close();
-      final stdout = await _collect(session.stdout).timeout(timeout);
-      final stderr = await _collect(session.stderr).timeout(timeout);
-      try {
-        await session.done.timeout(const Duration(seconds: 8));
-      } catch (_) {}
-      final result = '$stdout$stderr'.trim();
-      return result;
-    });
+    return _withCommandSlot(
+      () => _retry(() async {
+        final session = await _required.execute('sudo -S -p "" bash -c '
+            '${_shellQuote(command)} 2>&1');
+        session.stdin.add(utf8.encode('${profile.password}\n'));
+        await session.stdin.close();
+        final stdout = await _collect(session.stdout).timeout(timeout);
+        final stderr = await _collect(session.stderr).timeout(timeout);
+        try {
+          await session.done.timeout(const Duration(seconds: 8));
+        } catch (_) {}
+        final result = '$stdout$stderr'.trim();
+        return result;
+      }),
+    );
   }
 
   /// Buka kanal perintah yang tetap hidup (mis. `journalctl -f`,

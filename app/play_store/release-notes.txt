@@ -1,3 +1,7 @@
+1.6.2 (15)
+- Panel keamanan dan VPS Doctor tidak lagi gagal dengan pesan "SSHChannel OpenError(2: open failed)". Aplikasi sekarang membatasi jumlah sesi SSH bersamaan dan mencoba ulang otomatis, jadi panel tetap terbuka walau ada terminal atau log live lain yang berjalan.
+- Pesan error SSH kini lebih jelas: kalau server menolak sesi baru, pengguna diminta menutup terminal/log live lain lalu memeriksa ulang.
+
 1.6.1 (14)
 - Terminal: deretan perintah cepat di atas layar (htop, top, uptime, df -h, free -h, ss, journalctl) kini punya latar, border, dan warna teks eksplisit sehingga labelnya terbaca di tema terang maupun gelap.
 - Terminal: tinggi baris perintah cepat ditambah agar label tidak terpotong dan area sentuh lebih nyaman.

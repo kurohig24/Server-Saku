@@ -290,7 +290,7 @@ class DoctorService {
       return DoctorReport(
         checkedAt: DateTime.now(),
         duration: DateTime.now().difference(started),
-        error: '$e',
+        error: friendlySshError('$e'),
       );
     }
   }
@@ -585,10 +585,25 @@ class SecurityService {
     } catch (e) {
       return SecurityReport(
         checkedAt: DateTime.now(),
-        error: '$e',
+        error: friendlySshError('$e'),
       );
     }
   }
+}
+
+/// Pesan error SSH yang lebih ramah untuk pengguna.
+String friendlySshError(String raw) {
+  final text = raw.toLowerCase();
+  if (text.contains('open failed') || text.contains('open error')) {
+    return 'Server menolak membuka sesi SSH baru karena terlalu banyak sesi '
+        'bersamaan. Tutup terminal atau log live lain, lalu periksa ulang.';
+  }
+  if (text.contains('connection') ||
+      text.contains('socket') ||
+      text.contains('closed')) {
+    return 'Koneksi SSH terputus saat memeriksa server. Coba sambungkan ulang.';
+  }
+  return raw;
 }
 
 /// Helper kecil yang dipakai beberapa layar untuk memformat persentase.

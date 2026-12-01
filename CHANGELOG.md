@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2 (15) — 2026-12-01
+
+- **Panel keamanan & VPS Doctor** — tidak lagi gagal dengan pesan `SSHChannel OpenError(2: open failed)`.
+- **SshService** — jumlah sesi SSH pendek yang berjalan bersamaan dibatasi, dan kegagalan membuka kanal dicoba ulang otomatis dengan jeda singkat. Ini mencegah server menolak sesi saat terminal, log live, dashboard, dan panel keamanan berjalan bersamaan.
+- **Pesan error** — kalau server tetap menolak sesi baru, pengguna mendapat penjelasan yang jelas untuk menutup terminal/log live lain lalu memeriksa ulang.
+
 ## 1.6.1 (14) — 2026-12-01
 
 - **Terminal** — deretan perintah cepat di atas layar (htop, top, uptime, df -h, free -h, ss, journalctl) kini memakai latar, border, dan warna teks eksplisit sehingga labelnya terbaca di tema terang maupun gelap.
