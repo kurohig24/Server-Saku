@@ -412,6 +412,27 @@ class _CommandCard extends StatelessWidget {
                   ),
                 ),
               ),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: proposal.command));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(L10n.t('common.copied'))),
+                  );
+                },
+                child: Tooltip(
+                  message: L10n.t('ai.commandCopy'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      Icons.copy_rounded,
+                      size: 15,
+                      color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 2),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
@@ -2155,6 +2176,58 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
   }
 
+  Widget _quickPrompts() {
+    const items = [
+      ('disk', Icons.storage_rounded),
+      ('nginx', Icons.dns_rounded),
+      ('security', Icons.shield_rounded),
+      ('docker', Icons.inventory_2_rounded),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            L10n.t('ai.quickTitle'),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: context.textSoft,
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 38,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final (key, icon) in items)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: ActionChip(
+                      avatar:
+                          Icon(icon, size: 15, color: Palette.tangerineDeep),
+                      label: Text(
+                        L10n.t('ai.quick.$key'),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => _sendPrompt(L10n.t('ai.quickPrompt.$key')),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -2390,6 +2463,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
               },
             ),
           ),
+          if (!_busy && _messages.every((m) => !m.isUser)) _quickPrompts(),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
             child: SoftCard(

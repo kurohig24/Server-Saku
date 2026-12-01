@@ -138,6 +138,73 @@ class SshService {
     return '$stdout$stderr'.trim();
   }
 
+  /// Jalankan perintah sebagai root lewat sudo. Password dikirim lewat stdin
+  /// (bukan argv) agar tidak terlihat di daftar proses.
+  Future<String> runSudo(
+    String command, {
+    Duration timeout = const Duration(seconds: 45),
+  }) async {
+    final profile = _profile!;
+    if (profile.username == 'root') return runLong(command, timeout: timeout);
+    return _retry(() async {
+      final session = await _required.execute('sudo -S -p "" bash -c '
+          '${_shellQuote(command)} 2>&1');
+      session.stdin.add(utf8.encode('${profile.password}\n'));
+      await session.stdin.close();
+      final stdout = await _collect(session.stdout).timeout(timeout);
+      final stderr = await _collect(session.stderr).timeout(timeout);
+      try {
+        await session.done.timeout(const Duration(seconds: 8));
+      } catch (_) {}
+      final result = '$stdout$stderr'.trim();
+      return result;
+    });
+  }
+
+  /// Buka kanal perintah yang tetap hidup (mis. `journalctl -f`,
+  /// `tail -F`, `docker logs -f`). Pemanggil wajib menutup hasilnya.
+  Future<RemoteCommand> streamCommand(
+    String command, {
+    bool includeStderr = true,
+  }) =>
+      _retry(() async {
+        final session = await _required.execute(command);
+        final controller = StreamController<String>();
+        final subscriptions = <StreamSubscription<Uint8List>>[];
+
+        void forward(Uint8List chunk) {
+          if (controller.isClosed) return;
+          controller.add(utf8.decode(chunk, allowMalformed: true));
+        }
+
+        subscriptions.add(session.stdout.listen(
+          forward,
+          onError: controller.addError,
+        ));
+        if (includeStderr) {
+          subscriptions.add(session.stderr.listen(
+            forward,
+            onError: controller.addError,
+          ));
+        }
+        unawaited(session.done.then((_) {
+          if (!controller.isClosed) controller.close();
+        }));
+
+        return RemoteCommand(
+          stream: controller.stream,
+          close: () async {
+            for (final sub in subscriptions) {
+              await sub.cancel();
+            }
+            if (!controller.isClosed) await controller.close();
+            try {
+              session.close();
+            } catch (_) {}
+          },
+        );
+      });
+
   /// Jalankan perintah systemd. Untuk user non-root, password dikirim lewat
   /// stdin (bukan argv) agar tidak terlihat di `ps`.
   Future<String> systemctl(String action, String unit) async {
@@ -228,6 +295,23 @@ class SshService {
     _client?.close();
     _client = null;
     _profile = null;
+  }
+}
+
+/// Kanal perintah yang masih berjalan. [close] harus dipanggil saat UI
+/// berhenti menonton agar channel SSH tidak bocor.
+class RemoteCommand {
+  final Stream<String> stream;
+  final Future<void> Function() _close;
+  bool _closed = false;
+
+  RemoteCommand({required this.stream, required Future<void> Function() close})
+      : _close = close;
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _close();
   }
 }
 

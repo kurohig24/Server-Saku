@@ -117,6 +117,7 @@ class ServerSakuWidget : AppWidgetProvider() {
                 putLong("nextBackup", (data["nextBackup"] as? Number)?.toLong() ?: 0L)
             }.apply()
             refreshAll(context)
+            ServerSakuTileService.refresh(context)
         }
 
         fun render(context: Context, manager: AppWidgetManager, id: Int) {

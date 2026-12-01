@@ -94,6 +94,7 @@ class AppState extends ChangeNotifier {
         'files' => '/files',
         'services' => '/services',
         'terminal' => '/terminal',
+        'ops' => '/ops',
         _ => '/home',
       };
     }

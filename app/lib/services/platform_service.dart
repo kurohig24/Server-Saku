@@ -128,6 +128,34 @@ class PlatformService {
     }
   }
 
+  /// True kalau sistem mendukung dialog "tambahkan tile" otomatis (Android 13+).
+  static Future<bool> isTileSupported() async {
+    try {
+      return await _channel.invokeMethod<bool>('isTileSupported') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// True kalau tile pernah ditambahkan ke panel Quick Settings.
+  static Future<bool> isTileAdded() async {
+    try {
+      return await _channel.invokeMethod<bool>('isTileAdded') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Minta sistem menampilkan dialog penambahan tile.
+  /// Hasil: `added`, `already`, `not_added`, `unsupported`, `error`.
+  static Future<String> requestAddTile() async {
+    try {
+      return await _channel.invokeMethod<String>('requestAddTile') ?? 'error';
+    } catch (_) {
+      return 'error';
+    }
+  }
+
   static Future<String?> videoThumbnail(String path) async {
     try {
       return await _channel.invokeMethod<String>('videoThumbnail', {'path': path});

@@ -662,6 +662,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           _SettingsEntry(
+            title: L10n.t('ops.title'),
+            subtitle: L10n.t('ops.subtitle'),
+            icon: Icons.monitor_heart_rounded,
+            color: Palette.sky,
+            keywords: 'alat server tools log docker proses process terminal',
+            onTap: () => Navigator.of(context).pushNamed('/ops'),
+          ),
+          _SettingsEntry(
             title: L10n.t('settings.disconnect'),
             subtitle: '${state.profile?.username ?? '-'}@${state.profile?.address ?? '-'}',
             icon: Icons.logout_rounded,

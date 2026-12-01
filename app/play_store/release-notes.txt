@@ -1,3 +1,11 @@
+1.5.0 (11)
+- Server Tools hub: log viewer (systemd/custom file, level filter, search, live tail, export), Docker panel (containers, images, compose, stats, shell), and process manager (sort, search, safe kill).
+- SFTP upgrades: remote text editor with conflict detection, chown, create folder/file, and batch copy/move/download.
+- Terminal upgrades: extra keys, remembered font size, copy selection, paste, clear, reconnect, and one-tap tmux sessions.
+- Quick Settings tile with server status and one-tap access to Server Tools, plus an Add tile button on Android 13+.
+- AI Copilot improvements: risk-labelled command cards, approval before execution, copy command, quick prompts, and streaming with stop.
+- Modern UI refresh: softer cards, gradients, larger radii, new typography, floating dock, and a Server Tools card on the dashboard.
+
 1.4.5 (10)
 - Deleting a file inside the trash folder now permanently removes it instead of moving it back into the trash with a new name.
 - Added an Empty trash button and a clear warning when browsing the trash folder.

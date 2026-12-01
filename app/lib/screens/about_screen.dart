@@ -153,7 +153,7 @@ class _AboutScreenState extends State<AboutScreen> {
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Text(
-                'ServerSaku v1.4.5 • Made with ☕ di Indonesia',
+                'ServerSaku v1.5.0 • Made with ☕ di Indonesia',
                 style: context.theme.textTheme.bodyLarge?.copyWith(
                   color: Palette.ink,
                   fontWeight: FontWeight.w800,

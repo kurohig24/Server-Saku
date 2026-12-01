@@ -18,20 +18,28 @@ membulat, grid halus, dan mode gelap.
 - **Layanan** — start/stop/restart (systemd **atau** proses non-systemd seperti
   OpenCode) + log.
 - **Web Apps** — WebView + tunnel SSH otomatis untuk port lokal VPS.
-- **Terminal besar** — multi-tab, pewarnaan ANSI, snippet tersimpan, Ctrl+C/Tab,
-  salin output, dan pencarian output.
+- **Server Tools** — hub operasional baru: log viewer (systemd/file kustom,
+  filter level, live tail, export), panel Docker (container, image, compose,
+  stats, shell), dan process manager (cari, sortir, auto-refresh, SIGTERM/SIGKILL
+  dengan proteksi PID kritis).
+- **Terminal besar** — multi-tab, pewarnaan ANSI, snippet tersimpan, tombol
+  ekstra (Ctrl/Alt/panah/Home/End), ukuran font yang diingat, salin pilihan,
+  paste, clear, reconnect, dan sesi `tmux` sekali ketuk.
 - **File browser SFTP** — jelajah file VPS, upload dari HP, download ke
-  `Documents/serversaku/downloads`, dan lihat file teks.
-- **AI Assistant (OpenCode)** — chat memanggil `opencode run` di VPS, bisa
-  lampirkan file dari HP (di-upload via SFTP) dan mengunduh file hasil ke HP.
-  Sejak 1.4.4: AI Command Copilot, effort model (Low/Medium/High), dan catatan
-  konteks per server. Sejak 1.4.5: Rincian file dan hapus permanen dari folder
-  sampah.
+  `Documents/serversaku/downloads`, editor teks remote dengan deteksi konflik,
+  chown, buat folder/file, serta copy/move/download batch.
+- **AI Assistant (OpenCode)** — chat memanggil `opencode run` di VPS, streaming
+  token demi token, lampiran file dari HP (upload via SFTP), unduh hasil ke HP,
+  dan riwayat per server. Sejak 1.5.0: kartu usulan perintah dengan klasifikasi
+  risiko, approval sebelum eksekusi, quick prompts, dan salin perintah/output.
+- **Widget & Quick Settings tile** — status server di layar utama, tile status di
+  panel Quick Settings, dan tombol “Pasang tile sekarang” (Android 13+).
 - **Update sistem & ganti password SSH** — dari menu Setelan.
 - **Notifikasi alert** — layanan mati / CPU & disk tinggi (saat aplikasi
   terbuka; notifikasi background penuh butuh foreground service).
-- **UI** — tema cream–tangerine ala meowslim.id, ikon launcher kucing oren,
-  mode gelap.
+- **UI** — tema cream–tangerine yang dimodernkan: kartu lembut, gradien,
+  sudut besar, Plus Jakarta Sans + Baloo 2, dock mengambang, ikon launcher
+  kucing oren, dan mode gelap.
 
 ## Build
 

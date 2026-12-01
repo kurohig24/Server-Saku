@@ -15,8 +15,12 @@ import 'screens/ai_chat_screen.dart';
 import 'screens/connect_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/file_browser_screen.dart';
+import 'screens/docker_screen.dart';
+import 'screens/logs_screen.dart';
 import 'screens/notifications_screen.dart';
+import 'screens/ops_screen.dart';
 import 'screens/pin_lock_screen.dart';
+import 'screens/processes_screen.dart';
 import 'screens/servers_screen.dart';
 import 'screens/services_screen.dart';
 import 'screens/settings/diagnostics_screen.dart';
@@ -114,6 +118,10 @@ class AppView extends StatelessWidget {
             '/files': (_) => const MainShell(initialIndex: 3),
             '/services': (_) => const MainShell(initialIndex: 1),
             '/terminal': (_) => const TerminalScreen(),
+            '/ops': (_) => const OpsScreen(),
+            '/ops/logs': (_) => const LogsScreen(),
+            '/ops/docker': (_) => const DockerScreen(),
+            '/ops/processes': (_) => const ProcessesScreen(),
             '/servers': (_) => const ServersScreen(),
             '/notifications': (_) => const NotificationsScreen(),
             '/about': (_) => const AboutScreen(),
@@ -389,6 +397,9 @@ class _MainShellState extends State<MainShell> {
     switch (action) {
       case DockAction.terminal:
         await Navigator.of(context).pushNamed('/terminal');
+        return;
+      case DockAction.tools:
+        await Navigator.of(context).pushNamed('/ops');
         return;
       case DockAction.backup:
         final ok = await _confirm(

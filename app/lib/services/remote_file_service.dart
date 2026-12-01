@@ -41,6 +41,36 @@ class RemoteFileInfo {
     this.modified,
     this.accessed,
   });
+
+  int? get modifiedEpoch =>
+      modified == null ? null : modified!.millisecondsSinceEpoch ~/ 1000;
+}
+
+/// Isi file teks beserta stempel versi untuk deteksi konflik saat menyimpan.
+class RemoteTextFile {
+  final String path;
+  final String text;
+  final int size;
+  final int? modifiedEpoch;
+
+  const RemoteTextFile({
+    required this.path,
+    required this.text,
+    required this.size,
+    this.modifiedEpoch,
+  });
+}
+
+/// Dilempar saat file di server berubah setelah dibuka di editor.
+class RemoteConflictException implements Exception {
+  final RemoteFileInfo current;
+
+  const RemoteConflictException(this.current);
+
+  @override
+  String toString() =>
+      'File sudah berubah di server (${current.size ?? 0} byte, '
+      'mtime ${current.modifiedEpoch ?? 0}).';
 }
 
 class RemoteFileService {
@@ -266,6 +296,119 @@ class RemoteFileService {
           throw ArgumentError('Mode chmod harus 3–4 digit oktal, mis. 644.');
         }
         await ssh.run('chmod $mode ${SshService.quote(remotePath)}');
+      });
+
+  static final _ownerPattern =
+      RegExp(r'^[A-Za-z_][A-Za-z0-9_.-]{0,31}(:[A-Za-z_][A-Za-z0-9_.-]{0,31})?$');
+  static final _uidPattern = RegExp(r'^\d{1,6}(:\d{1,6})?$');
+
+  /// Ganti pemilik file/folder. Menerima `user`, `user:group`, atau UID:GID.
+  Future<void> chown(String remotePath, String owner) => _retry(() async {
+        final value = owner.trim();
+        if (!_ownerPattern.hasMatch(value) && !_uidPattern.hasMatch(value)) {
+          throw ArgumentError('Pemilik harus user, user:group, atau uid:gid.');
+        }
+        final output = await ssh.run(
+          'chown ${SshService.quote(value)} ${SshService.quote(remotePath)} 2>&1',
+          includeStderr: true,
+        );
+        if (output.isNotEmpty &&
+            !output.toLowerCase().contains('changed ownership')) {
+          throw StateError(output);
+        }
+      });
+
+  static String _validName(String name) {
+    final value = name.trim();
+    if (value.isEmpty ||
+        value == '.' ||
+        value == '..' ||
+        value.contains('/') ||
+        value.contains('\x00')) {
+      throw ArgumentError('Nama tidak valid.');
+    }
+    return value;
+  }
+
+  Future<void> mkdir(String parent, String name) => _retry(() async {
+        final target = parent == '/' ? '/${_validName(name)}' : '$parent/${_validName(name)}';
+        await ssh.run('mkdir -p -- ${SshService.quote(target)}');
+      });
+
+  Future<void> createFile(String parent, String name) => _retry(() async {
+        final target = parent == '/' ? '/${_validName(name)}' : '$parent/${_validName(name)}';
+        final output = await ssh.run(
+          'set -C; : > ${SshService.quote(target)} 2>/dev/null || '
+          '(test -e ${SshService.quote(target)} && echo "File sudah ada." >&2)',
+          includeStderr: true,
+        );
+        if (output.trim().isNotEmpty) throw StateError(output.trim());
+      });
+
+  /// Salin file/folder ke direktori tujuan mempertahankan atribut.
+  Future<void> copy(String remotePath, String targetDir) => _retry(() async {
+        await ssh.run(
+          'cp -a -- ${SshService.quote(remotePath)} ${SshService.quote(targetDir)}/',
+        );
+      });
+
+  /// Pindahkan file/folder ke direktori tujuan.
+  Future<void> move(String remotePath, String targetDir) => _retry(() async {
+        await ssh.run(
+          'mv -- ${SshService.quote(remotePath)} ${SshService.quote(targetDir)}/',
+        );
+      });
+
+  /// Baca file teks beserta stempel mtime/size untuk deteksi konflik.
+  Future<RemoteTextFile> readTextFile(String remotePath) => _retry(() async {
+        final info = await stat(remotePath);
+        final text = await readText(remotePath);
+        return RemoteTextFile(
+          path: remotePath,
+          text: text,
+          size: info.size ?? utf8.encode(text).length,
+          modifiedEpoch: info.modifiedEpoch,
+        );
+      });
+
+  /// Simpan file teks. Kalau [expectedModified] diisi dan file di server sudah
+  /// berubah, [RemoteConflictException] dilempar kecuali [force] true.
+  Future<void> writeText(
+    String remotePath,
+    String text, {
+    int? expectedModified,
+    int? expectedSize,
+    bool force = false,
+  }) =>
+      _retry(() async {
+        if (text.length > 2 * 1024 * 1024) {
+          throw ArgumentError('File terlalu besar untuk disimpan dari ponsel.');
+        }
+        if (!force && (expectedModified != null || expectedSize != null)) {
+          final current = await stat(remotePath);
+          final changedTime = expectedModified != null &&
+              current.modifiedEpoch != null &&
+              current.modifiedEpoch != expectedModified;
+          final changedSize = expectedSize != null &&
+              current.size != null &&
+              current.size != expectedSize;
+          if (changedTime || changedSize) {
+            throw RemoteConflictException(current);
+          }
+        }
+        final bytes = Uint8List.fromList(utf8.encode(text));
+        final sftp = await _sftpClient();
+        final file = await sftp.open(
+          remotePath,
+          mode: SftpFileOpenMode.create |
+              SftpFileOpenMode.truncate |
+              SftpFileOpenMode.write,
+        );
+        try {
+          await file.write(Stream.value(bytes));
+        } finally {
+          await file.close();
+        }
       });
 
   /// Cari file/folder di seluruh VPS (dibatasi 80 hasil).

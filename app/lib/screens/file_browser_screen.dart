@@ -12,6 +12,7 @@ import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/remote_file_service.dart';
 import '../state/app_state.dart';
+import 'file_editor_screen.dart';
 
 class FileBrowserScreen extends StatefulWidget {
   const FileBrowserScreen({super.key});
@@ -153,6 +154,235 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             ? '${L10n.t('file.uploaded')} ($done)'
             : '${done}/${files.length} — ${failures.first}'),
       ),
+    );
+  }
+
+  Future<void> _openEditor(RemoteEntry entry, {bool readOnly = false}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FileEditorScreen(
+          files: _files,
+          path: entry.path,
+          name: entry.name,
+          readOnly: readOnly,
+        ),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
+  Future<String?> _textInput({
+    required String title,
+    required String label,
+    String initial = '',
+    String? helper,
+  }) async {
+    final controller = TextEditingController(text: initial);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (helper != null) ...[
+              Text(helper, style: ctx.theme.textTheme.bodySmall),
+              const SizedBox(height: 10),
+            ],
+            TextField(
+              controller: controller,
+              autofocus: true,
+              autocorrect: false,
+              decoration: InputDecoration(labelText: label),
+              onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.t('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(L10n.t('common.save')),
+          ),
+        ],
+      ),
+    );
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  Future<void> _newFolder() async {
+    final name = await _textInput(
+      title: L10n.t('file.newFolder'),
+      label: L10n.t('file.folderName'),
+    );
+    if (name == null) return;
+    try {
+      await _files.mkdir(_path, name);
+      await _load();
+      if (!mounted) return;
+      _toast(L10n.t('file.created'));
+    } catch (e) {
+      if (!mounted) return;
+      _toast(L10n.t('common.failed', {'error': '$e'}));
+    }
+  }
+
+  Future<void> _newFile() async {
+    final name = await _textInput(
+      title: L10n.t('file.newFile'),
+      label: L10n.t('file.fileName'),
+    );
+    if (name == null) return;
+    try {
+      await _files.createFile(_path, name);
+      await _load();
+      if (!mounted) return;
+      _toast(L10n.t('file.created'));
+    } catch (e) {
+      if (!mounted) return;
+      _toast(L10n.t('common.failed', {'error': '$e'}));
+    }
+  }
+
+  Future<void> _chown(RemoteEntry entry) async {
+    final owner = await _textInput(
+      title: L10n.t('file.chownTitle'),
+      label: L10n.t('file.owner'),
+      helper: '${L10n.t('file.chownHint')}\n${entry.path}',
+      initial: 'www-data:www-data',
+    );
+    if (owner == null) return;
+    try {
+      await _files.chown(entry.path, owner);
+      await _load();
+      if (!mounted) return;
+      _toast('${entry.name}: $owner');
+    } catch (e) {
+      if (!mounted) return;
+      _toast(L10n.t('common.failed', {'error': '$e'}));
+    }
+  }
+
+  Future<String?> _pickDirectory(String title) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _DirectoryPicker(
+        files: _files,
+        title: title,
+        initialPath: _path,
+      ),
+    );
+  }
+
+  Future<void> _copySingle(RemoteEntry entry) async {
+    final target = await _pickDirectory(L10n.t('file.copyTo'));
+    if (target == null) return;
+    try {
+      await _files.copy(entry.path, target);
+      await _load();
+      if (!mounted) return;
+      _toast(L10n.t('file.copied', {'path': target}));
+    } catch (e) {
+      if (!mounted) return;
+      _toast(L10n.t('common.failed', {'error': '$e'}));
+    }
+  }
+
+  Future<void> _moveSingle(RemoteEntry entry) async {
+    final target = await _pickDirectory(L10n.t('file.moveTo'));
+    if (target == null) return;
+    try {
+      await _files.move(entry.path, target);
+      await _load();
+      if (!mounted) return;
+      _toast(L10n.t('file.moved', {'path': target}));
+    } catch (e) {
+      if (!mounted) return;
+      _toast(L10n.t('common.failed', {'error': '$e'}));
+    }
+  }
+
+  Future<void> _batchTransfer({required bool move}) async {
+    if (_selected.isEmpty) return;
+    final target = await _pickDirectory(
+      move ? L10n.t('file.moveTo') : L10n.t('file.copyTo'),
+    );
+    if (target == null || !mounted) return;
+    if (target == _path) {
+      _toast(L10n.t('file.destination'));
+      return;
+    }
+    final paths = _selected.toList();
+    var done = 0;
+    final failed = <String>[];
+    for (final path in paths) {
+      try {
+        if (move) {
+          await _files.move(path, target);
+        } else {
+          await _files.copy(path, target);
+        }
+        done++;
+      } catch (e) {
+        failed.add('${path.split('/').last}: $e');
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _selected.clear();
+      _selecting = false;
+    });
+    await _load();
+    if (!mounted) return;
+    _toast(failed.isEmpty
+        ? L10n.t(move ? 'file.moved' : 'file.copied', {'path': target})
+        : '$done/${paths.length} — ${failed.first}');
+  }
+
+  Future<void> _downloadSelected() async {
+    if (_selected.isEmpty) return;
+    final entries = _entries
+        .where((e) => _selected.contains(e.path) && !e.isDir)
+        .toList();
+    if (entries.isEmpty) {
+      _toast('Pilih file (bukan folder) untuk diunduh.');
+      return;
+    }
+    final dir = await getApplicationDocumentsDirectory();
+    final target = Directory('${dir.path}/serversaku/downloads')
+      ..createSync(recursive: true);
+    var done = 0;
+    for (final entry in entries) {
+      try {
+        await _files.downloadFile(entry.path, '${target.path}/${entry.name}');
+        done++;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    _toast('$done/${entries.length} → ${target.path}');
+  }
+
+  void _selectAll() {
+    setState(() {
+      final visible = _visibleEntries.map((e) => e.path).toSet();
+      if (_selected.containsAll(visible) && visible.isNotEmpty) {
+        _selected.clear();
+      } else {
+        _selected
+          ..clear()
+          ..addAll(visible);
+      }
+    });
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -644,7 +874,11 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         );
         return;
       }
-      if (_isText(entry.name) || size < 200 * 1024) {
+      if (_isText(entry.name)) {
+        await _openEditor(entry);
+        return;
+      }
+      if (size < 200 * 1024) {
         final text = await _files.readText(entry.path);
         if (!mounted) return;
         _showSheet(
@@ -731,12 +965,20 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         switch (value) {
           case 'view':
             _view(entry);
+          case 'edit':
+            _openEditor(entry);
           case 'download':
             _download(entry);
           case 'rename':
             _rename(entry);
           case 'chmod':
             _chmod(entry);
+          case 'chown':
+            _chown(entry);
+          case 'copy':
+            _copySingle(entry);
+          case 'move':
+            _moveSingle(entry);
           case 'properties':
             _showProperties(entry);
           case 'delete':
@@ -749,13 +991,22 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             child: Text(entry.isDir
                 ? L10n.t('common.open')
                 : L10n.t('common.view'))),
+        if (!entry.isDir && _isText(entry.name))
+          PopupMenuItem(
+              value: 'edit', child: Text(L10n.t('file.edit'))),
         if (!entry.isDir)
           PopupMenuItem(
               value: 'download', child: Text(L10n.t('common.download'))),
         PopupMenuItem(
             value: 'rename', child: Text(L10n.t('common.rename'))),
         PopupMenuItem(
+            value: 'copy', child: Text(L10n.t('file.copyTo'))),
+        PopupMenuItem(
+            value: 'move', child: Text(L10n.t('file.moveTo'))),
+        PopupMenuItem(
             value: 'chmod', child: Text(L10n.t('common.chmod'))),
+        PopupMenuItem(
+            value: 'chown', child: Text(L10n.t('file.chownTitle'))),
         PopupMenuItem(
             value: 'properties', child: Text(L10n.t('file.properties'))),
         PopupMenuItem(
@@ -770,7 +1021,11 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     if (grid) {
       return SoftCard(
         padding: const EdgeInsets.all(10),
-        color: _selected.contains(entry.path) ? Palette.neoYellow : null,
+        color: _selected.contains(entry.path)
+            ? Palette.tangerine.withValues(alpha: context.isDark ? 0.22 : 0.12)
+            : null,
+        borderColor:
+            _selected.contains(entry.path) ? Palette.tangerine : null,
         onTap: () => _tapEntry(entry),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -801,7 +1056,10 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
 
     return SoftCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      color: _selected.contains(entry.path) ? Palette.neoYellow : null,
+      color: _selected.contains(entry.path)
+          ? Palette.tangerine.withValues(alpha: context.isDark ? 0.22 : 0.12)
+          : null,
+      borderColor: _selected.contains(entry.path) ? Palette.tangerine : null,
       onTap: () => _tapEntry(entry),
       child: Row(
         children: [
@@ -864,10 +1122,33 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             onPressed: () => setState(() => _isGrid = !_isGrid),
             icon: Icon(_isGrid ? Icons.list_rounded : Icons.grid_view_rounded),
           ),
-          IconButton(
-            tooltip: L10n.t('file.multiUpload'),
-            onPressed: _upload,
-            icon: const Icon(Icons.upload_file_rounded),
+          PopupMenuButton<String>(
+            tooltip: L10n.t('common.add'),
+            icon: const Icon(Icons.add_circle_outline_rounded),
+            onSelected: (value) {
+              switch (value) {
+                case 'upload':
+                  _upload();
+                case 'folder':
+                  _newFolder();
+                case 'file':
+                  _newFile();
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'upload',
+                child: Text(L10n.t('file.multiUpload')),
+              ),
+              PopupMenuItem(
+                value: 'folder',
+                child: Text(L10n.t('file.newFolder')),
+              ),
+              PopupMenuItem(
+                value: 'file',
+                child: Text(L10n.t('file.newFile')),
+              ),
+            ],
           ),
           IconButton(
             tooltip: _selecting
@@ -989,32 +1270,79 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: SoftCard(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                radius: 14,
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                radius: 16,
+                child: Column(
                   children: [
-                    Icon(Icons.checklist_rounded,
-                        size: 18, color: Palette.tangerineDeep),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_selected.length} ${L10n.t('file.selected')}',
-                      style: context.theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    Row(
+                      children: [
+                        Icon(Icons.checklist_rounded,
+                            size: 18, color: Palette.tangerineDeep),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${_selected.length} ${L10n.t('file.selected')}',
+                          style: context.theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: _selectAll,
+                          child: Text(L10n.t('file.selectAll')),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _selecting = false;
+                            _selected.clear();
+                          }),
+                          child: Text(L10n.t('common.cancel')),
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _selecting = false;
-                        _selected.clear();
-                      }),
-                      child: Text(L10n.t('common.cancel')),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                          backgroundColor: Palette.rose),
-                      onPressed: _selected.isEmpty ? null : _deleteSelected,
-                      child: Text(L10n.t('common.delete')),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _BatchAction(
+                            icon: Icons.copy_rounded,
+                            label: L10n.t('file.copyTo'),
+                            color: Palette.sky,
+                            onTap: _selected.isEmpty
+                                ? null
+                                : () => _batchTransfer(move: false),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _BatchAction(
+                            icon: Icons.drive_file_move_rounded,
+                            label: L10n.t('file.moveTo'),
+                            color: Palette.tangerineDeep,
+                            onTap: _selected.isEmpty
+                                ? null
+                                : () => _batchTransfer(move: true),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _BatchAction(
+                            icon: Icons.download_rounded,
+                            label: L10n.t('file.downloadSelected'),
+                            color: Palette.pine,
+                            onTap:
+                                _selected.isEmpty ? null : _downloadSelected,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _BatchAction(
+                            icon: Icons.delete_outline_rounded,
+                            label: L10n.t('common.delete'),
+                            color: Palette.rose,
+                            onTap: _selected.isEmpty ? null : _deleteSelected,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1052,6 +1380,200 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _BatchAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+
+  const _BatchAction({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    return Material(
+      color: color.withValues(alpha: enabled ? 0.12 : 0.05),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon,
+                  size: 18,
+                  color: enabled
+                      ? color
+                      : context.textSoft.withValues(alpha: 0.5)),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  color: enabled
+                      ? color
+                      : context.textSoft.withValues(alpha: 0.5),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DirectoryPicker extends StatefulWidget {
+  final RemoteFileService files;
+  final String title;
+  final String initialPath;
+
+  const _DirectoryPicker({
+    required this.files,
+    required this.title,
+    required this.initialPath,
+  });
+
+  @override
+  State<_DirectoryPicker> createState() => _DirectoryPickerState();
+}
+
+class _DirectoryPickerState extends State<_DirectoryPicker> {
+  late String _current = widget.initialPath;
+  List<RemoteEntry> _entries = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _open(_current);
+  }
+
+  Future<void> _open(String path) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _current = path;
+    });
+    try {
+      final entries = await widget.files.list(path);
+      if (!mounted) return;
+      setState(() {
+        _entries = entries.where((e) => e.isDir).toList()
+          ..sort((a, b) =>
+              a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  void _up() {
+    final parts = _current.split('/').where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return;
+    parts.removeLast();
+    _open('/${parts.join('/')}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: 380,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  onPressed: _current == '/' ? null : _up,
+                  icon: const Icon(Icons.arrow_upward_rounded),
+                ),
+                Expanded(
+                  child: Text(
+                    _current,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: Palette.rose, fontSize: 11.5),
+                ),
+              ),
+            Expanded(
+              child: _loading
+                  ? const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2.4),
+                    )
+                  : ListView(
+                      children: [
+                        for (final dir in _entries)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.folder_rounded,
+                                color: Palette.tangerineDeep),
+                            title: Text(dir.name,
+                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                            onTap: () => _open(dir.path),
+                          ),
+                        if (_entries.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Text(
+                              L10n.t('common.empty'),
+                              style: context.theme.textTheme.bodySmall,
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(L10n.t('common.cancel')),
+        ),
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(context, _current),
+          icon: const Icon(Icons.check_rounded, size: 18),
+          label: Text(L10n.t('file.destination')),
+        ),
+      ],
     );
   }
 }

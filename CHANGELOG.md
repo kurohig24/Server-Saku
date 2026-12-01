@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0 (11) — 2026-12-01
+
+- **Server Tools** — hub operasional baru di dashboard dan Setelan:
+  - **Log viewer**: sumber systemd/journal atau file kustom, snapshot 500 baris, live tail lewat SSH, filter level, pencarian, pause, salin, dan ekspor `.log`.
+  - **Panel Docker**: deteksi Docker, daftar container/image/compose, start/stop/restart/pause/hapus dengan konfirmasi, log, stats, prune, dan shell masuk container.
+  - **Process manager**: pencarian, sortir CPU/RAM/PID, auto-refresh 2 detik, SIGTERM/SIGKILL dengan konfirmasi, detail proses, dan proteksi PID kritis.
+- **SFTP lebih lengkap** — editor teks remote dengan deteksi konflik `mtime`+`size`, chown, buat folder/file, copy/move single dan batch, serta unduh batch.
+- **Terminal** — tombol ekstra (Ctrl/Alt/panah/Home/End/simbol), Ctrl+C nyata, ukuran font yang diingat, salin pilihan, paste, clear, reconnect, `initialCommand`, dan sesi `tmux` sekali ketuk.
+- **Quick Settings tile** — tile native berisi status server terakhir dan pintasan ke Server Tools; tombol **Pasang tile sekarang** memakai `requestAddTileService` di Android 13+.
+- **AI Copilot** — kartu usulan perintah dengan label risiko, approval sebelum eksekusi, blokir perintah destruktif, salin perintah, quick prompts, streaming, dan stop.
+- **UI baru** — kartu lembut, gradien, radius 16–28 px, shadow halus, Plus Jakarta Sans + Baloo 2, dock mengambang, dan kartu Server Tools di dashboard.
+
 ## 1.4.5 (10) — 2026-11-30
 
 - File manager: menghapus file dari dalam folder sampah sekarang **benar-benar menghapus permanen**, bukan memindahkannya kembali ke sampah dengan nama baru.

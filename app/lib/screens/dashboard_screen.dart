@@ -321,6 +321,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 12),
             SoftCard(
+              onTap: () => Navigator.of(context).pushNamed('/ops'),
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const IconBadge(
+                    icon: Icons.monitor_heart_rounded,
+                    color: Palette.sky,
+                    size: 42,
+                    radius: 14,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(L10n.t('ops.title'),
+                            style: context.theme.textTheme.bodyLarge),
+                        Text(L10n.t('ops.subtitle'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Palette.sky.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'log • docker • ps',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: Palette.sky,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SoftCard(
               onTap: () => Navigator.of(context).pushNamed('/servers'),
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -402,18 +449,13 @@ class _HeroCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Palette.tangerine, Palette.tangerineDeep],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Palette.neoBorder, width: 3),
-            boxShadow: const [
+            gradient: Palette.brandGradient,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
               BoxShadow(
-                color: Palette.neoBorder,
-                blurRadius: 0,
-                offset: Offset(6, 6),
+                color: Palette.tangerineDeep.withValues(alpha: 0.30),
+                blurRadius: 28,
+                offset: const Offset(0, 14),
               ),
             ],
           ),

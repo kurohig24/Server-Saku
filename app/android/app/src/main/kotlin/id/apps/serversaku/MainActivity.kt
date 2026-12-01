@@ -3,12 +3,14 @@ package id.apps.serversaku
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.drawable.Icon
 import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.ParcelFileDescriptor
+import android.app.StatusBarManager
 import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import androidx.core.content.FileProvider
@@ -347,10 +349,46 @@ class MainActivity : FlutterActivity() {
                     prefs.edit().remove("pending_target").apply()
                     result.success(target)
                 }
+                "isTileSupported" -> {
+                    result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                }
+                "isTileAdded" -> result.success(ServerSakuTileService.isAdded(this))
+                "requestAddTile" -> requestAddTile(result)
                 "videoThumbnail" -> result.success(videoThumbnail(call.argument<String>("path")))
                 "pdfThumbnail" -> result.success(pdfThumbnail(call.argument<String>("path")))
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun requestAddTile(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            result.success("unsupported")
+            return
+        }
+        val manager = getSystemService(StatusBarManager::class.java)
+        if (manager == null) {
+            result.success("unsupported")
+            return
+        }
+        try {
+            val icon = Icon.createWithResource(this, R.mipmap.launcher_icon)
+            manager.requestAddTileService(
+                ServerSakuTileService.component(this),
+                "Server Saku",
+                icon,
+                mainExecutor,
+            ) { code ->
+                val text = when (code) {
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> "already"
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> "added"
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> "not_added"
+                    else -> "error"
+                }
+                result.success(text)
+            }
+        } catch (e: Exception) {
+            result.success("error")
         }
     }
 

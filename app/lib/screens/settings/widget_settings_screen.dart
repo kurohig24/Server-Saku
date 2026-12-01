@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../../services/platform_service.dart';
 import '../../state/app_state.dart';
 
 class WidgetSettingsScreen extends StatefulWidget {
@@ -16,11 +17,51 @@ class WidgetSettingsScreen extends StatefulWidget {
 
 class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
   HealthPoint? _lastPoint;
+  bool _tileSupported = false;
+  bool _tileAdded = false;
+  bool _tileBusy = false;
 
   @override
   void initState() {
     super.initState();
     _loadLast();
+    _loadTile();
+  }
+
+  Future<void> _loadTile() async {
+    final supported = await PlatformService.isTileSupported();
+    final added = await PlatformService.isTileAdded();
+    if (!mounted) return;
+    setState(() {
+      _tileSupported = supported;
+      _tileAdded = added;
+    });
+  }
+
+  Future<void> _addTile() async {
+    setState(() => _tileBusy = true);
+    final result = await PlatformService.requestAddTile();
+    if (!mounted) return;
+    setState(() => _tileBusy = false);
+    switch (result) {
+      case 'added':
+      case 'already':
+        setState(() => _tileAdded = true);
+        _toast(L10n.t('widgetSettings.requestTileDone'));
+      case 'unsupported':
+        _toast(L10n.t('widgetSettings.requestTileUnsupported'));
+      case 'not_added':
+        _toast(L10n.t('widgetSettings.tileInactive'));
+      default:
+        _toast(L10n.t('widgetSettings.requestTileUnsupported'));
+    }
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   Future<void> _loadLast() async {
@@ -109,6 +150,111 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
             ),
           ),
           const SizedBox(height: 18),
+          SectionHeader(
+            title: L10n.t('widgetSettings.tile'),
+            subtitle: L10n.t('widgetSettings.tileSub'),
+          ),
+          const SizedBox(height: 8),
+          SoftCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: Palette.brandGradient,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.tune_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L10n.t('widgetSettings.tileStatus'),
+                            style: context.theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: _tileAdded
+                                      ? Palette.pine
+                                      : context.textSoft,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                _tileAdded
+                                    ? L10n.t('widgetSettings.tileActive')
+                                    : L10n.t('widgetSettings.tileInactive'),
+                                style: context.theme.textTheme.bodyLarge
+                                    ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: _tileAdded
+                                      ? Palette.pine
+                                      : context.textSoft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  L10n.t('widgetSettings.tileHint'),
+                  style: context.theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _tileBusy ? null : _addTile,
+                    icon: _tileBusy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.add_to_home_screen_rounded,
+                            size: 19),
+                    label: Text(L10n.t('widgetSettings.requestTile')),
+                  ),
+                ),
+                if (!_tileSupported) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    L10n.t('widgetSettings.requestTileUnsupported'),
+                    style: context.theme.textTheme.bodySmall?.copyWith(
+                      color: Palette.tangerineDeep,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           SoftCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: ListTile(
@@ -173,14 +319,17 @@ class _WidgetPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B4E78),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Palette.neoBorder, width: 2.5),
-        boxShadow: const [
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0B4E78), Color(0xFF0F668F)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
           BoxShadow(
-            color: Palette.neoBorder,
-            offset: Offset(5, 5),
-            blurRadius: 0,
+            color: const Color(0xFF0B4E78).withValues(alpha: 0.32),
+            offset: const Offset(0, 12),
+            blurRadius: 26,
           ),
         ],
       ),
