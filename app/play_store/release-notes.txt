@@ -102,3 +102,6 @@
 
 1.6.6 (19)
 - Chatbot AI: chip quick prompt cepat (disk, nginx, security, docker) kini memakai latar, border, dan warna teks eksplisit agar labelnya terbaca jelas di tema terang maupun gelap.
+
+1.6.7 (20)
+- Bubble AI Assistant kini selalu tampil (atau ikon fase-nya bisa diklik) saat ada fase proses, sehingga fase yang sedang dikerjakan bisa dibuka kembali dari proses ke proses.

@@ -889,20 +889,39 @@ class _PhaseStatusState extends State<_PhaseStatus>
 }
 
 /// Sheet log proses AI: daftar fase + detail aktivitas yang sedang/sedang berlangsung.
-class _PhaseLogSheet extends StatelessWidget {
+class _PhaseLogSheet extends StatefulWidget {
   const _PhaseLogSheet({required this.message, required this.modelLabel});
 
   final _Message message;
   final String modelLabel;
 
   @override
+  State<_PhaseLogSheet> createState() => _PhaseLogSheetState();
+}
+
+class _PhaseLogSheetState extends State<_PhaseLogSheet> {
+  final Set<int> _expandedRows = <int> {};
+
+  bool _isExpanded(int index) => _expandedRows.contains(index);
+
+  void _toggleRow(int index) {
+    setState(() {
+      if (_expandedRows.contains(index)) {
+        _expandedRows.remove(index);
+      } else {
+        _expandedRows.add(index);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final events = message.log.value;
-    final live = message.loading;
-    final phaseColor = _phaseColor(message.phase);
-    final phaseLabel = _phaseLabel(message.phase);
-    final phaseIcon = _phaseIcon(message.phase);
-    final elapsed = DateTime.now().difference(message.time).inSeconds;
+    final events = widget.message.log.value;
+    final live = widget.message.loading;
+    final phaseColor = _phaseColor(widget.message.phase);
+    final phaseLabel = _phaseLabel(widget.message.phase);
+    final phaseIcon = _phaseIcon(widget.message.phase);
+    final elapsed = DateTime.now().difference(widget.message.time).inSeconds;
     final box = Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
@@ -971,6 +990,7 @@ class _PhaseLogSheet extends StatelessWidget {
                   final event = events[events.length - 1 - index];
                   final color = _phaseColor(event.phase);
                   final detail = event.detail;
+                  final expanded = _isExpanded(index);
                   return Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -985,8 +1005,12 @@ class _PhaseLogSheet extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Icon(_phaseIcon(event.phase),
-                                size: 12, color: color),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _toggleRow(index),
+                              child: Icon(_phaseIcon(event.phase),
+                                  size: 12, color: color),
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               _phaseLabel(event.phase),
@@ -1017,7 +1041,7 @@ class _PhaseLogSheet extends StatelessWidget {
                             ],
                             const Spacer(),
                             Text(
-                              '${event.time.difference(message.time).inSeconds}s',
+                              '${event.time.difference(widget.message.time).inSeconds}s',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
@@ -1030,7 +1054,7 @@ class _PhaseLogSheet extends StatelessWidget {
                           const SizedBox(height: 4),
                           SelectableText(
                             detail,
-                            maxLines: 8,
+                            maxLines: expanded ? null : 8,
                             style: TextStyle(
                               fontFamily: 'monospace',
                               fontSize: 10.5,
@@ -2881,7 +2905,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             ],
                           ),
                           const SizedBox(height: 9),
-                          if (!isUser && message.loading)
+                          if (!isUser &&
+                              (message.loading || message.log.value.isNotEmpty))
                             Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: _PhaseStatus(

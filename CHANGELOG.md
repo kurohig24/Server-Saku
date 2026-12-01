@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.7 (20) — 2026-12-01
+
+- **AI Assistant** — bubble fase selalu tampil (atau ikon fase-nya bisa diklik) saat ada proses AI berjalan atau fase sudah tercatat, sehingga fase yang sedang dikerjakan bisa dibuka kembali dari proses ke proses.
+- **AI Assistant** — ikon fase pada log proses sekarang bisa diklik untuk membuka detail fase.
+
 ## 1.6.5 (18) — 2026-12-01
 
 - **AI Assistant** — bubble jawaban bisa diklik untuk membuka **Log proses**: daftar fase berturut-turut (Berpikir, Mengunggah, Membaca, Menulis, Membangun, Menjalankan) berisi detail tool/perintah/teks yang sedang diproses, live-otomatis.
