@@ -40,6 +40,22 @@ class _PinLockScreenState extends State<PinLockScreen> {
       setState(() => _error = L10n.t('pin.hint'));
       return;
     }
+
+    // Sedang lockout karena terlalu banyak percobaan salah?
+    final locked = await PinService.instance.pinLockoutRemaining();
+    if (!mounted) return;
+    if (locked != null) {
+      setState(() {
+        _error = L10n.t(
+          'pin.lockedOut',
+          {'seconds': '${locked.inSeconds + 1}'},
+        );
+        _controller.clear();
+      });
+      HapticFeedback.heavyImpact();
+      return;
+    }
+
     setState(() {
       _checking = true;
       _error = null;
@@ -47,9 +63,14 @@ class _PinLockScreenState extends State<PinLockScreen> {
     final ok = await PinService.instance.verify(pin);
     if (!mounted) return;
     if (!ok) {
+      // Mungkin baru saja kena lockout setelah percobaan ini.
+      final nowLocked = await PinService.instance.pinLockoutRemaining();
+      if (!mounted) return;
       setState(() {
         _checking = false;
-        _error = L10n.t('pin.wrong');
+        _error = nowLocked != null
+            ? L10n.t('pin.lockedOut', {'seconds': '${nowLocked.inSeconds + 1}'})
+            : L10n.t('pin.wrong');
         _controller.clear();
       });
       HapticFeedback.heavyImpact();

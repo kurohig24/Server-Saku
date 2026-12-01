@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'app_version.dart';
+
 /// Info rilis terbaru dari GitHub Releases.
 class ReleaseInfo {
   const ReleaseInfo({
@@ -18,8 +20,18 @@ class ReleaseInfo {
 
 class UpdateService {
   static const repo = 'kurohig24/Server-Saku';
-  static const currentVersion = '1.4.5';
+
+  /// Versi aplikasi yang sedang berjalan. Selalu diisi dari `package_info`
+  /// (pubspec.yaml `version`) lewat [loadVersion]; nilai default hanya fallback.
+  static String currentVersion = '0.0.0';
+
   static const releasePage = 'https://github.com/$repo/releases/latest';
+
+  /// Muat versi sebenarnya dari `pubspec.yaml`. Aman dipanggil sebelum update check.
+  static Future<void> loadVersion() async {
+    await AppVersion.load();
+    if (AppVersion.version.isNotEmpty) currentVersion = AppVersion.version;
+  }
 
   Future<ReleaseInfo?> latest() async {
     final client = HttpClient();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../services/app_version.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
@@ -14,11 +15,23 @@ class AboutScreen extends StatefulWidget {
 
 class _AboutScreenState extends State<AboutScreen> {
   bool _qrisExists = false;
+  String _version = '';
+  String _buildNumber = '';
 
   @override
   void initState() {
     super.initState();
     _checkQris();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    await AppVersion.load();
+    if (!mounted) return;
+    setState(() {
+      _version = AppVersion.version;
+      _buildNumber = AppVersion.buildNumber;
+    });
   }
 
   Future<void> _checkQris() async {
@@ -153,7 +166,9 @@ class _AboutScreenState extends State<AboutScreen> {
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Text(
-                'ServerSaku v1.6.8 • Made with ☕ di Indonesia',
+                'ServerSaku v${_version.isEmpty ? '…' : _version}'
+                '${_buildNumber.isNotEmpty ? '+$_buildNumber' : ''}'
+                ' • Made with ☕ di Indonesia',
                 style: context.theme.textTheme.bodyLarge?.copyWith(
                   color: Palette.ink,
                   fontWeight: FontWeight.w800,

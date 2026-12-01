@@ -11,9 +11,46 @@ class ConfigTransfer {
   static const _magic = 'SERVERSAKU-CONFIG-1';
   static const _iterations = 150000;
 
+  /// Rate limit impor: berapa kali passphrase salah sebelum lockout sementara.
+  static const maxImportAttempts = 5;
+  static const importLockDuration = Duration(seconds: 60);
+
+  // Counter in-memory untuk rate limit impor passphrase salah.
+  static int _failedImports = 0;
+  static DateTime? _importLockedUntil;
+
   final AppStore store;
 
   ConfigTransfer(this.store);
+
+  /// Sisa lockout impor. Null kalau tidak sedang lockout.
+  Future<Duration?> importLockoutRemaining() async => _importLockoutRemaining();
+
+  Duration? _importLockoutRemaining() {
+    final until = _importLockedUntil;
+    if (until == null) return null;
+    final now = DateTime.now();
+    if (!until.isAfter(now)) {
+      _importLockedUntil = null;
+      return null;
+    }
+    return until.difference(now);
+  }
+
+  void _recordImportFailure() {
+    _failedImports += 1;
+    if (_failedImports >= maxImportAttempts) {
+      final escalation = (_failedImports ~/ maxImportAttempts).clamp(1, 12);
+      _importLockedUntil = DateTime.now().add(
+        Duration(milliseconds: importLockDuration.inMilliseconds * escalation),
+      );
+    }
+  }
+
+  void _resetImportFailures() {
+    _failedImports = 0;
+    _importLockedUntil = null;
+  }
 
   Future<Uint8List> export(String passphrase) async {
     final data = await store.exportConfig();
@@ -37,6 +74,12 @@ class ConfigTransfer {
 
   /// Mengembalikan jumlah server yang dipulihkan.
   Future<int> import(Uint8List bytes, String passphrase) async {
+    // Rate limit: tolak sementara kalau terlalu banyak passphrase salah.
+    if (_importLockoutRemaining() != null) {
+      throw const FormatException(
+        'Terlalu banyak percobaan. Coba lagi sebentar.',
+      );
+    }
     final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is! Map<String, dynamic> || decoded['magic'] != _magic) {
       throw const FormatException('File ini bukan ekspor ServerSaku.');
@@ -50,7 +93,15 @@ class ConfigTransfer {
       nonce: base64Decode(decoded['nonce'] as String? ?? ''),
       mac: Mac(base64Decode(decoded['mac'] as String? ?? '')),
     );
-    final plain = await algorithm.decrypt(box, secretKey: key);
+    Uint8List plain;
+    try {
+      plain = Uint8List.fromList(await algorithm.decrypt(box, secretKey: key));
+    } on SecretBoxAuthenticationError {
+      // Passphrase salah / file diubah: hitung untuk rate limit, lalu lempar ulang.
+      _recordImportFailure();
+      rethrow;
+    }
+    _resetImportFailures();
     final data = jsonDecode(utf8.decode(plain));
     if (data is! Map<String, dynamic>) {
       throw const FormatException('Isi konfigurasi tidak valid.');

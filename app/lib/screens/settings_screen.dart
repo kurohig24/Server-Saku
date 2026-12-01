@@ -10,6 +10,8 @@ import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/config_transfer.dart';
 import '../services/key_service.dart';
+import '../services/pin_service.dart';
+import '../services/update_service.dart';
 import '../services/platform_service.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
@@ -816,6 +818,86 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: Palette.pine,
             keywords: 'ganti password ssh',
             onTap: _changePassword,
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('panel.control'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('panel.permissions'),
+            subtitle: state.permissions.label,
+            icon: Icons.verified_user_rounded,
+            color: Palette.pine,
+            keywords: 'permission role root sudo user izin akses',
+            trailing: IconButton(
+              tooltip: L10n.t('common.refresh'),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              onPressed: state.isConnected ? () => state.refreshPermissions() : null,
+            ),
+            onTap: state.isConnected ? () => state.refreshPermissions() : null,
+          ),
+          _SettingsEntry(
+            title: L10n.t('panel.roleRoot'),
+            subtitle: state.permissions.isRoot
+                ? L10n.t('panel.roleRootOn')
+                : L10n.t('panel.roleRootOff'),
+            icon: state.permissions.isRoot
+                ? Icons.admin_panel_settings_rounded
+                : Icons.person_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'root admin role permission',
+            onTap: state.isConnected ? () => state.refreshPermissions() : null,
+          ),
+          _SettingsEntry(
+            title: L10n.t('panel.roleSudo'),
+            subtitle: state.permissions.canSudo
+                ? L10n.t('panel.roleSudoOn')
+                : L10n.t('panel.roleSudoOff'),
+            icon: Icons.key_rounded,
+            color: Palette.sky,
+            keywords: 'sudo permission',
+            onTap: state.isConnected ? () => state.refreshPermissions() : null,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.sshKey'),
+            subtitle: state.profile?.useKey == true
+                ? L10n.t('settings.sshKeyOn')
+                : L10n.t('settings.sshKeyOff'),
+            icon: Icons.vpn_key_rounded,
+            color: Palette.pine,
+            keywords: 'ssh key key auth',
+            trailing: _StatusDot(active: state.profile?.useKey == true && _hasKey),
+          ),
+          _SettingsEntry(
+            title: L10n.t('panel.pinLockout'),
+            subtitle: L10n.t('panel.pinLockoutSub', {'n': '${PinService.maxAttempts}'}),
+            icon: Icons.lock_clock_rounded,
+            color: Palette.rose,
+            keywords: 'rate limit lockout pin',
+          ),
+          _SettingsEntry(
+            title: L10n.t('panel.importLockout'),
+            subtitle: L10n.t('panel.importLockoutSub', {'n': '${ConfigTransfer.maxImportAttempts}'}),
+            icon: Icons.shield_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'rate limit lockout impor',
+          ),
+          _SettingsEntry(
+            title: L10n.t('panel.audit'),
+            subtitle: L10n.t('panel.auditSub'),
+            icon: Icons.history_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'audit log',
+            onTap: () => Navigator.of(context).pushNamed('/audit'),
+          ),
+          _SettingsEntry(
+            title: L10n.t('update.check'),
+            subtitle: UpdateService.currentVersion,
+            icon: Icons.system_update_rounded,
+            color: Palette.sky,
+            keywords: 'update versi update',
+            onTap: _checkUpdate,
           ),
         ],
       ),

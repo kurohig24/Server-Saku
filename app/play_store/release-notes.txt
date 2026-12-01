@@ -1,3 +1,11 @@
+1.7.0 (22)
+- SSH Key login di halaman login dibetulkan: pakai key Ed25519, password opsional, validasi key ada, audit log login.
+- Permission/role mengikuti SSH user/root: tampil di Control Panel (root/sudo/canSudo/docker), dan role dideteksi dari server.
+- Rate limit: PIN lockout bertahap + impor konfigurasi lockout; salt acak kriptografis.
+- Control Panel (diperkaya di Setelan): permission, SSH key, PIN, rate limit, audit, update.
+- Audit log lokal tersedia.
+- Bug update: notifikasi update selalu muncul diperbaiki; versi app dibaca runtime (package_info), teks versi Tentang tidak hardcoded.
+
 1.6.4 (17)
 - File manager: folder awal kini mengikuti home directory user SSH, bukan /root. Login sebagai user biasa tidak lagi menampilkan "SftpStatusError: No such file (code 2)".
 - File manager: pesan error lebih jelas saat folder tidak ditemukan, izin ditolak, atau server menolak sesi SSH baru.

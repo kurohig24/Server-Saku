@@ -1,7 +1,7 @@
 name: serversaku
 description: "ServerSaku — kelola VPS dari saku: monitoring, layanan, web apps, dan terminal SSH."
 publish_to: "none"
-version: 1.6.8+21
+version: 1.7.0+22
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
@@ -25,7 +25,6 @@ dependencies:
   pinenacl: ^0.6.0
   cryptography: ^2.9.0
   url_launcher: ^6.3.1
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -42,6 +41,7 @@ flutter:
     - assets/web/terminal.html
     - assets/web/xterm.min.js
     - assets/web/xterm.min.css
+    - pubspec.yaml
 
 flutter_launcher_icons:
   android: "launcher_icon"

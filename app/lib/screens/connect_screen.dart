@@ -6,6 +6,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
+import '../services/audit_service.dart';
 import '../services/key_service.dart';
 import '../state/app_state.dart';
 
@@ -169,9 +170,27 @@ class _ConnectScreenState extends State<ConnectScreen> {
       useKey: _useKey,
       group: _group.text.trim().isEmpty ? 'Umum' : _group.text.trim(),
     );
+
+    // SSH Key auth: pastikan key ada di perangkat dulu.
+    if (_useKey && !_hasKey) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Buat/isi SSH key dulu lalu pasang public key ke VPS.'),
+        ),
+      );
+      return;
+    }
+
     try {
       await state.connect(profile, verifyHost: _verifyHost);
       await state.store.upsertProfile(profile);
+      await AuditService.instance.log(
+        'auth.login',
+        profile.useKey ? 'SSH key login' : 'Password login',
+        server: '${profile.username}@${profile.host}:${profile.port}',
+        risk: 'safe',
+      );
       await _loadSaved();
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed('/home');

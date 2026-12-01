@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 (22) — 2026-12-02
+
+- **SSH Key login** — perbaikan di halaman login: auth pakai Ed25519 Keystore, password opsional, validasi key ada, audit log login.
+- **Permission/role** — mengikuti SSH user/root: deteksi root/sudo/docker, tampil di Control Panel; server tetap enforce.
+- **Rate limit** — lockout bertahap PIN + impor konfigurasi terenkripsi; salt acak kriptografis.
+- **Control Panel** — Setelan diperkaya: permission, SSH key, PIN, rate limit, audit, update.
+- **Bug update** — notifikasi update selalu muncul diperbaiki; `currentVersion` tidak lagi hardcoded `1.4.5`.
+- **Versi** — teks versi Tentang dibaca runtime dari `pubspec.yaml`, tidak hardcoded; versi app tidak bisa diubah manual.
+
+
 ## 1.6.8 (21) — 2026-12-01
 
 - **AI Assistant** — bubble fase tidak lagi menampilkan indikator menulis/fase lama setelah proses selesai; fase hanya aktif saat AI benar-benar berjalan.

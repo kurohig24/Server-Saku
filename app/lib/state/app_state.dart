@@ -12,6 +12,7 @@ import '../services/discovery_service.dart';
 import '../services/monitor_services.dart';
 import '../services/multi_server_service.dart';
 import '../services/notification_service.dart';
+import '../services/permissions_service.dart';
 import '../services/platform_service.dart';
 import '../services/remote_file_service.dart';
 import '../services/server_probe.dart';
@@ -59,6 +60,7 @@ class AppState extends ChangeNotifier {
   Duration? lastConnectLatency;
   ReleaseInfo? latestRelease;
   bool updateAvailable = false;
+  ServerPermissions permissions = const ServerPermissions.unknown();
   bool ready = false;
   bool connecting = false;
   String? lastError;
@@ -158,14 +160,24 @@ class AppState extends ChangeNotifier {
     PlatformService.ensureOutputFolder();
     ready = true;
     notifyListeners();
+    await UpdateService.loadVersion();
     checkUpdate();
   }
 
   Future<void> checkUpdate() async {
     final release = await UpdateService().latest();
-    if (release == null) return;
+    if (release == null) {
+      updateAvailable = false;
+      notifyListeners();
+      return;
+    }
     latestRelease = release;
     updateAvailable = UpdateService.isNewer(release.tag);
+    notifyListeners();
+  }
+
+  Future<void> refreshPermissions() async {
+    permissions = await PermissionsService(ssh).detect();
     notifyListeners();
   }
 
@@ -186,6 +198,7 @@ class AppState extends ChangeNotifier {
       await store.upsertProfile(candidate);
       profile = candidate;
       serverKey = '${candidate.host}:${candidate.port}';
+      await refreshPermissions();
 
       final savedServices = await store.loadServicesFor(serverKey!);
       final savedWebApps = await store.loadWebAppsFor(serverKey!);
@@ -544,6 +557,7 @@ class AppState extends ChangeNotifier {
     PlatformService.stopBackground();
     files.resetHome();
     ssh.disconnect();
+    permissions = const ServerPermissions.unknown();
     notifyListeners();
   }
 
