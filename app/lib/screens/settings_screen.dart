@@ -8,6 +8,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
+import '../services/app_version.dart';
 import '../services/config_transfer.dart';
 import '../services/key_service.dart';
 import '../services/pin_service.dart';
@@ -29,11 +30,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _search = TextEditingController();
   bool _hasKey = false;
   String _query = '';
+  String _version = '';
+  String _buildNumber = '';
 
   @override
   void initState() {
     super.initState();
     _loadKey();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    await AppVersion.load();
+    if (!mounted) return;
+    setState(() {
+      _version = AppVersion.version;
+      _buildNumber = AppVersion.buildNumber;
+    });
+  }
+
+  /// Versi runtime dari pubspec.yaml + build number.
+  String get _appVersion {
+    final v = _version.isEmpty ? '…' : _version;
+    final b = _buildNumber.isEmpty ? '' : '+$_buildNumber';
+    return '$v$b';
   }
 
   @override
@@ -1173,7 +1193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 26, 20, 40),
               child: Text(
-                L10n.t('settings.footer', {'version': '1.4.5'}),
+                L10n.t('settings.footer', {'version': _appVersion}),
                 textAlign: TextAlign.center,
                 style: context.theme.textTheme.bodySmall,
               ),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.2 (24) — 2026-12-03
+
+- **Firewall layout** — tombol "Nonaktifkan" tidak lagi terpotong; tombol wrap otomatis & lebih pendek.
+- **Versi Setelan** — teks versi tidak lagi hardcoded `1.4.5`; dibaca runtime dari `pubspec.yaml` + build number.
+
 ## 1.7.1 (23) — 2026-12-03
 
 - **Firewall UI** — panel keamanan kini interaktif: status UFW, daftar aturan, tambah aturan (allow/deny port), aktifkan/nonaktifkan firewall, reset.

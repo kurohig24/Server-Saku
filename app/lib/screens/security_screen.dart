@@ -607,7 +607,9 @@ class _FirewallPanelState extends State<_FirewallPanel> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     FilledButton.icon(
                       onPressed: _busy ? null : () => _refresh(),
@@ -618,7 +620,6 @@ class _FirewallPanelState extends State<_FirewallPanel> {
                       ),
                     ),
                     if (_status!.backend == 'ufw') ...[
-                      const SizedBox(width: 8),
                       FilledButton.icon(
                         onPressed: _busy ? null : () async {
                           await _runOp(
@@ -626,12 +627,11 @@ class _FirewallPanelState extends State<_FirewallPanel> {
                           );
                         },
                         icon: const Icon(Icons.lock_rounded),
-                        label: Text(L10n.t('firewall.enable')),
+                        label: Text(L10n.t('firewall.enableShort')),
                         style: FilledButton.styleFrom(
                           backgroundColor: Palette.pine,
                         ),
                       ),
-                      const SizedBox(width: 8),
                       FilledButton.icon(
                         onPressed: _busy ? null : () async {
                           final ok = await showDialog<bool>(
@@ -661,7 +661,7 @@ class _FirewallPanelState extends State<_FirewallPanel> {
                           }
                         },
                         icon: const Icon(Icons.lock_open_rounded),
-                        label: Text(L10n.t('firewall.disable')),
+                        label: Text(L10n.t('firewall.disableShort')),
                         style: FilledButton.styleFrom(
                           backgroundColor: Palette.rose,
                         ),

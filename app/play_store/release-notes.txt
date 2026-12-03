@@ -1,3 +1,7 @@
+1.7.2 (24)
+- Perbaikan layout tombol Firewall "Nonaktifkan" yang terpotong di panel keamanan; tombol kini wrap otomatis.
+- Perbaikan teks versi di Setelan tidak lagi hardcoded; mengikuti pubspec.yaml + build number. 
+
 1.7.1 (23)
 - Firewall UI: panel keamanan kini bisa atur firewall via SSH (UFW): lihat status, daftar aturan, izinkan/tolak port, aktifkan/nonaktifkan, reset.
 

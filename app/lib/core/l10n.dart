@@ -222,6 +222,8 @@ abstract final class L10n {
     'firewall.addSub': ('Atur aksi untuk port tertentu.', 'Set action for a specific port.'),
     'firewall.enable': ('Aktifkan firewall', 'Enable firewall'),
     'firewall.disable': ('Nonaktifkan firewall', 'Disable firewall'),
+    'firewall.disableShort': ('Nonaktifkan', 'Disable'),
+    'firewall.enableShort': ('Aktifkan', 'Enable'),
     'firewall.reset': ('Reset firewall', 'Reset firewall'),
     'firewall.resetConfirm': (
       'Reset semua aturan UFW? Semua allow/deny akan dihapus.',
