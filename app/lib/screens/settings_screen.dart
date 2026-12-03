@@ -323,231 +323,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ));
   }
 
-  Future<void> _addService() async {
-    final name = TextEditingController();
-    final unit = TextEditingController();
-    final desc = TextEditingController();
-    final check = TextEditingController();
-    final start = TextEditingController();
-    final stop = TextEditingController();
-    final restart = TextEditingController();
-    final log = TextEditingController();
-    String iconKey = 'server';
-
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Tambah layanan'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                decoration: const InputDecoration(
-                    labelText: 'Nama tampilan', hintText: 'Contoh: Traefik'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: unit,
-                decoration: const InputDecoration(
-                    labelText: 'Unit systemd', hintText: 'Contoh: traefik'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: desc,
-                decoration: const InputDecoration(labelText: 'Deskripsi (opsional)'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: iconKey,
-                decoration: const InputDecoration(labelText: 'Ikon'),
-                items: const [
-                  DropdownMenuItem(value: 'server', child: Text('Server')),
-                  DropdownMenuItem(value: 'bot', child: Text('Bot')),
-                  DropdownMenuItem(value: 'globe', child: Text('Web')),
-                  DropdownMenuItem(value: 'database', child: Text('Database')),
-                  DropdownMenuItem(value: 'terminal', child: Text('Terminal')),
-                ],
-                onChanged: (v) => iconKey = v ?? 'server',
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Untuk layanan non-systemd, isi perintah cek/start/stop/restart. '
-                'Contoh cek: pgrep -f "opencode serve" && echo active',
-                style: ctx.theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: check,
-                decoration: const InputDecoration(
-                    labelText: 'Perintah cek status (opsional)'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: start,
-                decoration: const InputDecoration(labelText: 'Perintah start (opsional)'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: stop,
-                decoration: const InputDecoration(labelText: 'Perintah stop (opsional)'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: restart,
-                decoration: const InputDecoration(labelText: 'Perintah restart (opsional)'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: log,
-                decoration: const InputDecoration(labelText: 'Perintah log (opsional)'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Simpan')),
-        ],
-      ),
-    );
-    if (saved != true || !mounted) return;
-    if (name.text.trim().isEmpty || unit.text.trim().isEmpty) return;
-    await context.read<AppState>().addService(ServiceDef(
-          name: name.text.trim(),
-          unit: unit.text.trim(),
-          description: desc.text.trim(),
-          iconKey: iconKey,
-          checkCommand: check.text.trim(),
-          startCommand: start.text.trim(),
-          stopCommand: stop.text.trim(),
-          restartCommand: restart.text.trim(),
-          logCommand: log.text.trim(),
-        ));
-  }
-
-  Future<void> _addWebApp() async {
-    final name = TextEditingController();
-    final desc = TextEditingController();
-    final url = TextEditingController();
-    final remotePort = TextEditingController();
-    String iconKey = 'globe';
-
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Tambah web app'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                decoration: const InputDecoration(labelText: 'Nama'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: desc,
-                decoration: const InputDecoration(labelText: 'Deskripsi'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: url,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                    labelText: 'URL publik', hintText: 'https://contoh.com'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: remotePort,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Port lokal di VPS (opsional)',
-                  hintText: ' Kosongkan kalau memakai URL publik',
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Kalau port diisi, aplikasi membuka web lewat tunnel SSH '
-                '(misal 127.0.0.1:3000).',
-                style: ctx.theme.textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Simpan')),
-        ],
-      ),
-    );
-    if (saved != true || !mounted) return;
-    if (name.text.trim().isEmpty) return;
-    final port = int.tryParse(remotePort.text.trim());
-    await context.read<AppState>().addWebApp(WebAppDef(
-          name: name.text.trim(),
-          description: desc.text.trim(),
-          iconKey: iconKey,
-          url: url.text.trim(),
-          remotePort: (port != null && port > 0) ? port : null,
-        ));
-  }
-
-  Future<void> _editServerNote() async {
+Future<void> _editServerNote() async {
     final state = context.read<AppState>();
     final key = state.serverKey ?? '';
     final controller = TextEditingController(
       text: await state.store.loadServerNote(key),
     );
     if (!mounted) return;
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(L10n.t('ai.noteTitle')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(L10n.t('ai.noteHint'),
-                style: ctx.theme.textTheme.bodySmall),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: 5,
-              maxLength: 1200,
-              decoration: InputDecoration(
-                hintText: 'Production VPS, jangan restart nginx…',
-                fillColor: ctx.surfaceAlt,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(L10n.t('common.save'))),
-        ],
-      ),
-    );
+    final saved = await confirmRisk(context, title: L10n.t('ai.noteTitle'), cancelLabel: L10n.t('common.cancel'), confirmLabel: L10n.t('common.save'), destructive: false, bodyWidget: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(L10n.t('ai.noteHint'), style: context.theme.textTheme.bodySmall), const SizedBox(height: 12), TextField(controller: controller, autofocus: true, maxLines: 5, maxLength: 1200, decoration: InputDecoration(hintText: 'Production VPS, jangan restart nginx…', fillColor: context.surfaceAlt)),]),);
     if (saved != true || !mounted) return;
     await state.store.saveServerNote(key, controller.text);
     if (!mounted) return;
@@ -575,39 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _changePassword() async {
     final first = TextEditingController();
     final second = TextEditingController();
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Ganti password SSH'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: first,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password baru'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: second,
-              obscureText: true,
-              decoration:
-                  const InputDecoration(labelText: 'Ulangi password baru'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Simpan')),
-        ],
-      ),
-    );
+    final saved = await confirmRisk(context, title: 'Ganti password SSH', cancelLabel: 'Batal', confirmLabel: 'Simpan', destructive: false, bodyWidget: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: first, obscureText: true, decoration: const InputDecoration(labelText: 'Password baru')), const SizedBox(height: 12), TextField(controller: second, obscureText: true, decoration: const InputDecoration(labelText: 'Ulangi password baru')),]),);
     if (saved != true || !mounted) return;
     if (first.text.isEmpty || first.text != second.text) {
       if (mounted) {
@@ -629,7 +380,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   List<_SettingsGroup> _groups(AppState state) {
-    final id = L10n.current == AppLanguage.id;
     return [
       _SettingsGroup(
         title: L10n.t('settings.group.server'),
@@ -925,54 +675,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             keywords: 'impor import konfigurasi restore',
             onTap: _importConfig,
           ),
-        ],
-      ),
-      _SettingsGroup(
-        title: L10n.t('settings.group.content'),
-        action: IconButton(
-          tooltip: id ? 'Tambah layanan' : 'Add service',
-          onPressed: _addService,
-          icon: const Icon(Icons.add_circle_rounded),
-        ),
-        entries: [
-          for (var i = 0; i < state.services.length; i++)
-            _SettingsEntry(
-              title: state.services[i].name,
-              subtitle: state.services[i].unit,
-              icon: iconFor(state.services[i].iconKey),
-              color: colorFor(state.services[i].iconKey),
-              keywords: 'layanan service ${state.services[i].name}',
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline_rounded,
-                    color: Palette.rose),
-                onPressed: () => state.removeService(i),
-              ),
-            ),
-        ],
-      ),
-      _SettingsGroup(
-        title: 'Web app',
-        action: IconButton(
-          tooltip: id ? 'Tambah web app' : 'Add web app',
-          onPressed: _addWebApp,
-          icon: const Icon(Icons.add_circle_rounded),
-        ),
-        entries: [
-          for (var i = 0; i < state.webApps.length; i++)
-            _SettingsEntry(
-              title: state.webApps[i].name,
-              subtitle: state.webApps[i].isTunneled
-                  ? 'Tunnel :${state.webApps[i].remotePort}'
-                  : state.webApps[i].url,
-              icon: iconFor(state.webApps[i].iconKey),
-              color: colorFor(state.webApps[i].iconKey),
-              keywords: 'web app ${state.webApps[i].name}',
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline_rounded,
-                    color: Palette.rose),
-                onPressed: () => state.removeWebApp(i),
-              ),
-            ),
         ],
       ),
       _SettingsGroup(

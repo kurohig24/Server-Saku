@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.3 (28) — 2026-12-03
+
+- Hilangkan **Layanan & web app** + **Web app** di Setelan.
+- **Preset Firewall** berwarna + teks.
+- **confirmRisk app-wide 100%** (`showDialog<bool>`=0); **snack app-wide 100%**.
+
 ## 1.8.2 (27) — 2026-12-03
 
 - **snack app-wide 100%** + **confirmRisk app-wide** (simple + kustom konten + type-to-confirm `_remove` + docker `_confirm`); skeleton + a11y.

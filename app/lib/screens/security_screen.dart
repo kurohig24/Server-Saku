@@ -718,10 +718,13 @@ class _FirewallPanelState extends State<_FirewallPanel> {
               runSpacing: 8,
               children: [
                 for (final preset in _presets)
-                  ActionChip(
-                    label: Text(L10n.t(preset.labelKey)),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Palette.tangerine,
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: _busy ? null : () => _applyPreset(preset),
-                    tooltip: preset.rules.join(' '),
+                    child: Text(L10n.t(preset.labelKey)),
                   ),
               ],
             ),

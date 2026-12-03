@@ -1865,41 +1865,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   Future<void> _editNote() async {
     final controller = TextEditingController(text: _note);
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(L10n.t('ai.noteTitle')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(L10n.t('ai.noteHint'),
-                style: ctx.theme.textTheme.bodySmall),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: 5,
-              maxLength: 1200,
-              decoration: InputDecoration(
-                hintText: 'Production VPS, jangan restart nginx…',
-                fillColor: ctx.surfaceAlt,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(L10n.t('common.save'))),
-        ],
-      ),
-    );
+    final saved = await confirmRisk(context, title: L10n.t('ai.noteTitle'), cancelLabel: L10n.t('common.cancel'), confirmLabel: L10n.t('common.save'), destructive: false, bodyWidget: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(L10n.t('ai.noteHint'), style: context.theme.textTheme.bodySmall), const SizedBox(height: 12), TextField(controller: controller, autofocus: true, maxLines: 5, maxLength: 1200, decoration: InputDecoration(hintText: 'Production VPS, jangan restart nginx…', fillColor: context.surfaceAlt)),]),);
     if (saved != true || !mounted) return;
     final note = controller.text.trim();
     await context.read<AppState>().store.saveServerNote(_serverKey, note);

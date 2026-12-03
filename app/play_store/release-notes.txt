@@ -1,3 +1,8 @@
+1.8.3 (28)
+- Hilangkan grup "Layanan & web app" + "Web app" di Setelan.
+- Preset Firewall berwarna + teks tampil.
+- confirmRisk app-wide 100% (showDialog<bool>=0); snack app-wide 100%.
+
 1.8.2 (27)
 - snack app-wide 100%; confirmRisk app-wide (konfirmasi berisiko + kustom konten); skeleton + a11y.
 

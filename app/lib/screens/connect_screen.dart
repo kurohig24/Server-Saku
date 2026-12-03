@@ -111,45 +111,8 @@ class _ConnectScreenState extends State<ConnectScreen> {
 
   Future<bool> _verifyHost(String type, String fingerprint) async {
     if (!mounted) return false;
-    final approved = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: dialogContext.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-        title: Text(L10n.t('login.newDevice'),
-            style: dialogContext.theme.textTheme.titleLarge),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              L10n.t('login.newDeviceBody'),
-              style: dialogContext.theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            SoftCard(
-              padding: const EdgeInsets.all(14),
-              child: SelectableText(
-                '$type\n$fingerprint',
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(L10n.t('common.cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(L10n.t('login.trust')),
-          ),
-        ],
-      ),
-    );
-    return approved ?? false;
+    final approved = await confirmRisk(context, title: L10n.t('login.newDevice'), barrierDismissible: false, cancelLabel: L10n.t('common.cancel'), confirmLabel: L10n.t('login.trust'), destructive: false, bodyWidget: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(L10n.t('login.newDeviceBody'), style: context.theme.textTheme.bodyMedium), const SizedBox(height: 16), SoftCard(padding: const EdgeInsets.all(14), child: SelectableText('\$type\n\$fingerprint', style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),),]),);
+    return approved;
   }
 
   Future<void> _submit() async {
