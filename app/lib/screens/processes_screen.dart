@@ -108,29 +108,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
       );
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(L10n.t('proc.killTitle', {'pid': '${process.pid}'})),
-        content: Text(
-          '${L10n.t('proc.killBody', {'name': process.name})}\n\n'
-          '${process.command}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(L10n.t('common.cancel')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              force ? L10n.t('proc.forceKill') : L10n.t('proc.kill'),
-            ),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: L10n.t('proc.killTitle', {'pid': '${process.pid}'}), body: '${L10n.t('proc.killBody', {'name': process.name})}\n\n${process.command}', confirmLabel: force ? L10n.t('proc.forceKill') : L10n.t('proc.kill'));
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {

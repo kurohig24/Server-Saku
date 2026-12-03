@@ -73,25 +73,7 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
   Future<void> _forget() async {
     final profile = context.read<AppState>().profile;
     if (profile == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(L10n.t('serverSettings.forgetTitle')),
-        content: Text(L10n.t('serverSettings.forgetBody')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L10n.t('serverSettings.forget')),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: L10n.t('serverSettings.forgetTitle'), body: L10n.t('serverSettings.forgetBody'), confirmLabel: L10n.t('common.run'));
     if (confirmed != true || !mounted) return;
     await context.read<AppState>().forgetServer(profile);
     if (!mounted) return;

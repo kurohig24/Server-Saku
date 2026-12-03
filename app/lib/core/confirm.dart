@@ -7,16 +7,19 @@ import 'theme.dart';
 Future<bool> confirmRisk(
   BuildContext context, {
   required String title,
-  required String body,
+  String body = '',
+  Widget? bodyWidget,
   required String confirmLabel,
   String? cancelLabel,
   bool destructive = true,
+  bool barrierDismissible = true,
 }) async {
   final result = await showDialog<bool>(
     context: context,
+    barrierDismissible: barrierDismissible,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: Text(body),
+      content: bodyWidget ?? Text(body),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
@@ -36,6 +39,7 @@ Future<bool> confirmRisk(
 }
 
 /// SnackBar konsisten.
-void snack(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+void snack(BuildContext context, String message, {SnackBarAction? action}) {
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(message), action: action));
 }

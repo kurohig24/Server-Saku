@@ -135,43 +135,8 @@ class _DockerScreenState extends State<DockerScreen> {
 
   Future<void> _remove(DockerContainer container) async {
     final controller = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(L10n.t('docker.remove')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(L10n.t('docker.confirmRemove', {'name': container.name})),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: container.name,
-                prefixIcon: const Icon(Icons.delete_forever_rounded),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(L10n.t('common.cancel')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(
-              ctx,
-              controller.text.trim() == container.name,
-            ),
-            child: Text(L10n.t('docker.remove')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    final confirmed = await confirmRisk(context, title: L10n.t('docker.remove'), cancelLabel: L10n.t('common.cancel'), confirmLabel: L10n.t('docker.remove'), bodyWidget: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(L10n.t('docker.confirmRemove', {'name': container.name})), const SizedBox(height: 12), TextField(controller: controller, autofocus: true, decoration: InputDecoration(labelText: container.name, prefixIcon: const Icon(Icons.delete_forever_rounded))),]),);
+    if (confirmed != true || controller.text.trim() != container.name || !mounted) return;
     setState(() => _busy = true);
     try {
       final output = await _service.remove(container.name);

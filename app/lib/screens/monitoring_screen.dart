@@ -5,6 +5,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 class MonitoringScreen extends StatelessWidget {
   const MonitoringScreen({super.key});
@@ -161,9 +162,7 @@ class MonitoringScreen extends StatelessWidget {
             onPressed: () async {
               await state.sendTestNotification();
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifikasi uji dikirim.')),
-              );
+              snack(context, 'Notifikasi uji dikirim.');
             },
             icon: const Icon(Icons.notifications_active_rounded),
             label: const Text('Kirim notifikasi uji'),

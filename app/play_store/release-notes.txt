@@ -1,3 +1,6 @@
+1.8.2 (27)
+- snack app-wide 100%; confirmRisk app-wide (konfirmasi berisiko + kustom konten); skeleton + a11y.
+
 1.8.1 (26)
 - Sweep app-wide: snackbar konsisten (snack), confirmRisk untuk dialog berisiko, skeleton, a11y/responsif.
 

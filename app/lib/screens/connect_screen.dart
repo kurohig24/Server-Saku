@@ -57,15 +57,10 @@ class _ConnectScreenState extends State<ConnectScreen> {
       final publicLine = await _keys.generate();
       if (!mounted) return;
       setState(() => _hasKey = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('SSH key dibuat. Pasang ke VPS lewat menu Setelan.'),
-          action: SnackBarAction(
+      snack(context, 'SSH key dibuat. Pasang ke VPS lewat menu Setelan.', action: SnackBarAction(
             label: 'Salin',
             onPressed: () => Clipboard.setData(ClipboardData(text: publicLine)),
-          ),
-        ),
-      );
+          ));
     } catch (e) {
       if (mounted) {
         snack(context, 'Gagal: $e');
@@ -174,11 +169,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
     // SSH Key auth: pastikan key ada di perangkat dulu.
     if (_useKey && !_hasKey) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Buat/isi SSH key dulu lalu pasang public key ke VPS.'),
-        ),
-      );
+      snack(context, 'Buat/isi SSH key dulu lalu pasang public key ke VPS.');
       return;
     }
 

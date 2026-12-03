@@ -187,15 +187,10 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   }
 
   void _openTransfersToast(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        action: SnackBarAction(
+    snack(context, message, action: SnackBarAction(
           label: 'Lihat antrean',
           onPressed: _openTransfers,
-        ),
-      ),
-    );
+        ));
   }
 
   void _openTransfers() {
@@ -435,34 +430,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     final type = entry.isDir
         ? (L10n.current == AppLanguage.id ? 'folder' : 'folder')
         : (L10n.current == AppLanguage.id ? 'file' : 'file');
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(permanent
-            ? L10n.t('file.deletePermanentTitle')
-            : L10n.t('file.deleteTitle', {'type': type})),
-        content: Text(permanent
-            ? L10n.t('file.deletePermanentBody', {'path': entry.path})
-            : L10n.t('file.deleteBody', {'path': entry.path})),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(permanent
-                ? L10n.t('file.deletePermanent')
-                : L10n.t('common.delete')),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: permanent ? L10n.t('file.deletePermanentTitle') : L10n.t('file.deleteTitle', {'type': type}), body: permanent ? L10n.t('file.deletePermanentBody', {'path': entry.path}) : L10n.t('file.deleteBody', {'path': entry.path}), confirmLabel: permanent ? L10n.t('file.deletePermanent') : L10n.t('common.delete'));
     if (confirmed != true || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
+        try {
       String? trashPath;
       if (permanent) {
         await _files.delete(entry.path);
@@ -477,12 +447,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       );
       await _load();
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(permanent
+      snack(context, permanent
               ? '${entry.name} — ${L10n.t('file.deletedPermanent')}'
-              : '${entry.name} — ${L10n.t('file.trashed')}'),
-          action: trashPath == null
+              : '${entry.name} — ${L10n.t('file.trashed')}', action: trashPath == null
               ? null
               : SnackBarAction(
                   label: L10n.t('file.undo'),
@@ -492,14 +459,10 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                       await _load();
                     } catch (_) {}
                   },
-                ),
-        ),
-      );
+                ));
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
-      );
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 
@@ -525,30 +488,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     final trashedPaths = _selected
         .where((path) => !RemoteFileService.isTrashPath(path))
         .toList();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        title: Text(L10n.t('file.deleteSelected')),
-        content: Text(L10n.t('file.deleteSelectedBody', {
-          'permanent': '${permanentPaths.length}',
-          'trashed': '${trashedPaths.length}',
-        })),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L10n.t('common.delete')),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: L10n.t('file.deleteSelected'), body: L10n.t('file.deleteSelectedBody', {'permanent': '${permanentPaths.length}', 'trashed': '${trashedPaths.length}'}), confirmLabel: L10n.t('common.delete'));
     if (confirmed != true || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final total = permanentPaths.length + trashedPaths.length;
+        final total = permanentPaths.length + trashedPaths.length;
     final moved = <MapEntry<String, String>>[];
     var deleted = 0;
     final failed = <String>[];
@@ -574,15 +516,10 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     });
     await _load();
     if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          '${deleted + moved.length}/$total berhasil'
+    snack(context, '${deleted + moved.length}/$total berhasil'
           '${deleted > 0 ? ' • $deleted permanen' : ''}'
           '${moved.isNotEmpty ? ' • ${moved.length} ${L10n.t('file.trashed')}' : ''}'
-          '${failed.isEmpty ? '' : ' • ${failed.length} gagal'}',
-        ),
-        action: moved.isEmpty
+          '${failed.isEmpty ? '' : ' • ${failed.length} gagal'}', action: moved.isEmpty
             ? null
             : SnackBarAction(
                 label: L10n.t('file.undo'),
@@ -594,45 +531,20 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                   }
                   await _load();
                 },
-              ),
-      ),
-    );
+              ));
   }
 
   Future<void> _emptyTrash() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(L10n.t('file.emptyTrashTitle')),
-        content: Text(L10n.t('file.emptyTrashBody')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L10n.t('file.emptyTrash')),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: L10n.t('file.emptyTrashTitle'), body: L10n.t('file.emptyTrashBody'), confirmLabel: L10n.t('common.run'));
     if (confirmed != true || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
+        try {
       await _files.emptyTrash();
       await _load();
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text(L10n.t('file.emptyTrashDone'))),
-      );
+      snack(context, L10n.t('file.emptyTrashDone'));
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
-      );
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 

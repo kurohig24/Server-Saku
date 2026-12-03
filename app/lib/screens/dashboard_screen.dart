@@ -64,23 +64,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _backup() async {
     HapticFeedback.mediumImpact();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(L10n.t('dash.backupTitle')),
-        content: Text(L10n.t('dash.backupBody')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(L10n.t('common.run'))),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: L10n.t('dash.backupTitle'), body: L10n.t('dash.backupBody'), confirmLabel: L10n.t('common.run'), destructive: false);
     if (confirmed != true || !mounted) return;
     try {
       final output = await context.read<AppState>().ssh.run(
@@ -96,26 +80,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _reboot() async {
     HapticFeedback.heavyImpact();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(L10n.t('dash.restartTitle')),
-        content: Text(L10n.t('dash.restartBody')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(L10n.t('common.cancel')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L10n.t('dash.restartConfirm')),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: L10n.t('dash.restartTitle'), body: L10n.t('dash.restartBody'), confirmLabel: L10n.t('dash.restartConfirm'));
     if (confirmed != true || !mounted) return;
     final state = context.read<AppState>();
     try {

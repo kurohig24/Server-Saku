@@ -142,23 +142,7 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
       if (mounted) Navigator.of(context).pop();
       return;
     }
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(L10n.t('file.unsaved')),
-        content: Text(L10n.t('file.unsavedBody')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(L10n.t('common.cancel')),
-          ),
-          OutlinedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L10n.t('common.discard')),
-          ),
-        ],
-      ),
-    );
+    final leave = await confirmRisk(context, title: L10n.t('file.unsaved'), body: L10n.t('file.unsavedBody'), confirmLabel: L10n.t('common.discard'));
     if (leave == true && mounted) Navigator.of(context).pop();
   }
 

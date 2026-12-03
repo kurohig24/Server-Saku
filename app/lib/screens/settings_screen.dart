@@ -90,9 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final line = await _keys.publicKeyLine();
       await Clipboard.setData(ClipboardData(text: line));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Public key disalin.')),
-        );
+        snack(context, 'Public key disalin.');
       }
     } catch (e) {
       if (!mounted) return;
@@ -148,15 +146,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           FilledButton(
             onPressed: () {
               if (first.text.length < 8) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(content: Text('Password minimal 8 karakter.')),
-                );
+                snack(ctx, 'Password minimal 8 karakter.');
                 return;
               }
               if (confirm && first.text != second.text) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(content: Text('Password tidak sama.')),
-                );
+                snack(ctx, 'Password tidak sama.');
                 return;
               }
               Navigator.pop(ctx, first.text);
@@ -318,10 +312,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         : (state.updateAvailable
             ? '${L10n.t('update.title')}: ${release.tag}'
             : L10n.t('update.none'));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        action: release == null || !state.updateAvailable
+    snack(context, message, action: release == null || !state.updateAvailable
             ? null
             : SnackBarAction(
                 label: L10n.t('update.open'),
@@ -329,9 +320,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Uri.parse(release.url),
                   mode: LaunchMode.externalApplication,
                 ),
-              ),
-      ),
-    );
+              ));
   }
 
   Future<void> _addService() async {
@@ -566,30 +555,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _systemUpdate() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Update sistem?'),
-        content: const Text(
-          'Menjalankan apt-get update && apt-get upgrade di VPS. '
-          'Ini bisa memakan waktu beberapa menit dan mungkin perlu reboot.',
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Ya, update')),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: 'Update sistem?', body: 'Menjalankan apt-get update && apt-get upgrade di VPS. Ini bisa memakan waktu beberapa menit dan mungkin perlu reboot.', confirmLabel: L10n.t('common.run'));
     if (confirmed != true || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Update berjalan… cek log di server.')),
-    );
+    snack(context, 'Update berjalan… cek log di server.');
     try {
       final output = await context.read<AppState>().ssh.runLong(
             'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade',
@@ -643,9 +611,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (saved != true || !mounted) return;
     if (first.text.isEmpty || first.text != second.text) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password tidak sama / kosong.')),
-        );
+        snack(context, 'Password tidak sama / kosong.');
       }
       return;
     }
@@ -696,9 +662,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () async {
               await state.rediscover();
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Deteksi ulang selesai.')),
-              );
+              snack(context, 'Deteksi ulang selesai.');
             },
           ),
           _SettingsEntry(

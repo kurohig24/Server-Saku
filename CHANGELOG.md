@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2 (27) — 2026-12-03
+
+- **snack app-wide 100%** + **confirmRisk app-wide** (simple + kustom konten + type-to-confirm `_remove` + docker `_confirm`); skeleton + a11y.
+
 ## 1.8.1 (26) — 2026-12-03
 
 - **Sweep app-wide** — snackbar konsisten (`snack`), `confirmRisk` untuk dialog berisiko, skeleton, aksesibilitas/responsif.

@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/ops_models.dart';
 import '../services/audit_service.dart';
+import '../core/confirm.dart';
 
 class AuditLogScreen extends StatefulWidget {
   const AuditLogScreen({super.key});
@@ -37,9 +38,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                             .map((e) => '${_stamp(e.time)} • ${e.action}: ${e.detail}')
                             .join('\n');
                         Clipboard.setData(ClipboardData(text: text));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Audit log disalin.')),
-                        );
+                        snack(context, 'Audit log disalin.');
                       },
                 icon: const Icon(Icons.copy_rounded),
               ),
@@ -120,26 +119,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   }
 
   Future<void> _clear(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Bersihkan audit log?'),
-        content: const Text('Semua catatan lokal akan dihapus permanen.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Bersihkan'),
-          ),
-        ],
-      ),
-    );
+    final ok = await confirmRisk(context, title: 'Bersihkan audit log?', body: 'Semua catatan lokal akan dihapus permanen.', confirmLabel: 'Bersihkan', cancelLabel: 'Batal');
     if (ok == true) await AuditService.instance.clear();
   }
 }

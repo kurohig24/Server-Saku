@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/ops_models.dart';
@@ -142,8 +143,7 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
                 FilledButton(
                   onPressed: () async {
                     final navigator = Navigator.of(ctx);
-                    final messenger = ScaffoldMessenger.of(context);
-                    try {
+                                        try {
                       await widget.service.writeContainerFile(
                         widget.container,
                         file.path,
@@ -156,13 +156,9 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
                       );
                       if (!ctx.mounted) return;
                       navigator.pop();
-                      messenger.showSnackBar(
-                        const SnackBar(content: Text('File disimpan.')),
-                      );
+                      snack(context, 'File disimpan.');
                     } catch (e) {
-                      messenger.showSnackBar(
-                        SnackBar(content: Text('Gagal: $e')),
-                      );
+                      snack(context, 'Gagal: $e');
                     }
                   },
                   child: const Text('Simpan'),
@@ -210,25 +206,7 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
   }
 
   Future<void> _delete(ContainerFile file) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        title: const Text('Hapus dari container?'),
-        content: Text(file.path),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
-    );
+    final ok = await confirmRisk(context, title: 'Hapus dari container?', body: file.path, confirmLabel: L10n.t('common.delete'), cancelLabel: 'Batal');
     if (ok != true) return;
     try {
       await widget.service.deleteContainerPath(widget.container, file.path);

@@ -1917,27 +1917,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       return;
     }
     final risk = _detectRisk(command);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(L10n.t('ai.commandConfirm')),
-        content: Text(
-          risk == 'low'
-              ? L10n.t('ai.commandConfirmSafe', {'command': command})
-              : L10n.t('ai.commandConfirmBody', {'command': command}),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(L10n.t('ai.commandRun'))),
-        ],
-      ),
-    );
+    final confirmed = await confirmRisk(context, title: L10n.t('ai.commandConfirm'), body: risk == 'low' ? L10n.t('ai.commandConfirmSafe', {'command': command}) : L10n.t('ai.commandConfirmBody', {'command': command}), confirmLabel: L10n.t('ai.commandRun'), destructive: false);
     if (confirmed != true || !mounted) return;
     setState(() {
       _busy = true;
@@ -1976,9 +1956,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final picked = result?.files.single;
     if (picked == null || !mounted) return;
     if (picked.bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('File tidak bisa dibaca. Coba file lain.')),
-      );
+      snack(context, 'File tidak bisa dibaca. Coba file lain.');
       return;
     }
     setState(() {
