@@ -13,6 +13,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 const _snippets = [
   'htop',
@@ -366,9 +367,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    snack(context, message);
   }
 
   @override

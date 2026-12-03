@@ -5,6 +5,7 @@ import '../core/widgets.dart';
 import '../data/ops_models.dart';
 import '../services/audit_service.dart';
 import '../services/ops_service.dart';
+import '../core/confirm.dart';
 
 class ContainerFilesScreen extends StatefulWidget {
   final DockerService service;
@@ -244,9 +245,7 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    snack(context, text);
   }
 
   @override

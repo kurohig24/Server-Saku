@@ -5,6 +5,7 @@ import '../core/widgets.dart';
 import '../data/ops_models.dart';
 import '../services/audit_service.dart';
 import '../services/ops_service.dart';
+import '../core/confirm.dart';
 
 class ComposeEditorScreen extends StatefulWidget {
   final DockerService service;
@@ -82,8 +83,7 @@ class _ComposeEditorScreenState extends State<ComposeEditorScreen> {
         risk: 'warn',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      snack(context, message);
       setState(() => _saving = false);
     } catch (e) {
       if (!mounted) return;

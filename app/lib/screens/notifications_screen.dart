@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/notification_service.dart';
+import '../core/confirm.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -36,9 +37,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await NotificationService.clearHistory();
     await _load();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.t('notif.cleared'))),
-    );
+    snack(context, L10n.t('notif.cleared'));
   }
 
   String _time(DateTime time) {

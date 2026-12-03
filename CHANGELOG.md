@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 (26) — 2026-12-03
+
+- **Sweep app-wide** — snackbar konsisten (`snack`), `confirmRisk` untuk dialog berisiko, skeleton, aksesibilitas/responsif.
+
 ## 1.8.0 (25) — 2026-12-03
 
 - **Skeleton loader** — shimmer `Skeleton`/`SkeletonCard` saat data memuat.

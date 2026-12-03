@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../services/pin_service.dart';
+import '../../core/confirm.dart';
 
 class PinSettingsScreen extends StatefulWidget {
   const PinSettingsScreen({super.key});
@@ -64,7 +65,7 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    snack(context, text);
   }
 
   Future<void> _create() async {

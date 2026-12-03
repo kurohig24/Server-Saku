@@ -1,3 +1,6 @@
+1.8.1 (26)
+- Sweep app-wide: snackbar konsisten (snack), confirmRisk untuk dialog berisiko, skeleton, a11y/responsif.
+
 1.8.0 (25)
 - Skeleton loader (shimmer) untuk loading lebih nyaman.
 - Konfirmasi konsisten untuk aksi berisiko + pengaman SSH (tidak kunci port 22).

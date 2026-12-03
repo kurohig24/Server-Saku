@@ -7,6 +7,7 @@ import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/audit_service.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 class ServicesScreen extends StatefulWidget {
   const ServicesScreen({super.key});
@@ -67,21 +68,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
         risk: action == 'start' ? 'safe' : 'warn',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            output.isEmpty
+      snack(context, output.isEmpty
                 ? '${service.name}: $action berhasil'
                 : output.length > 160
                     ? '${output.substring(0, 160)}…'
-                    : output,
-          ),
-        ),
-      );
+                    : output,);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal: $e')));
+      snack(context, 'Gagal: $e');
     } finally {
       if (mounted) setState(() => _busyUnit = null);
       await _load();

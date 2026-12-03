@@ -6,6 +6,7 @@ import '../core/widgets.dart';
 import '../data/ops_models.dart';
 import '../services/monitor_services.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 class SslMonitorScreen extends StatefulWidget {
   const SslMonitorScreen({super.key});
@@ -173,9 +174,7 @@ class _SslMonitorScreenState extends State<SslMonitorScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    snack(context, message);
   }
 
   Color _color(DomainCheck? check) {

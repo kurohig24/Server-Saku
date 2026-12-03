@@ -48,9 +48,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    snack(context, text);
   }
 
   void _copy(String text) {

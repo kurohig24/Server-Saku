@@ -11,6 +11,7 @@ import '../data/ops_models.dart';
 import '../services/audit_service.dart';
 import '../services/ops_service.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 enum _Sort { cpu, memory, pid }
 
@@ -283,9 +284,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    snack(context, message);
   }
 
   @override

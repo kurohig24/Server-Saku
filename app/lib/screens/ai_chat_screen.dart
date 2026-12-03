@@ -17,6 +17,7 @@ import '../services/platform_service.dart';
 import '../services/remote_file_service.dart';
 import '../services/tts_service.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 const _presetKeys = ['default', 'sysadmin', 'short', 'steps'];
 
@@ -163,9 +164,7 @@ class _CodeBlock extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: code));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(L10n.t('common.copied'))),
-                    );
+                    snack(context, L10n.t('common.copied'));
                   },
                   child: Padding(
                     padding: const EdgeInsets.all(4),
@@ -417,9 +416,7 @@ class _CommandCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: proposal.command));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(L10n.t('common.copied'))),
-                  );
+                  snack(context, L10n.t('common.copied'));
                 },
                 child: Tooltip(
                   message: L10n.t('ai.commandCopy'),
@@ -1576,9 +1573,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       await _api.restartServer();
       await _init(restartMessages: true);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('ai.restartDone'))),
-      );
+      snack(context, L10n.t('ai.restartDone'));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1586,9 +1581,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         _initializing = false;
         _healthBusy = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('ai.restartFailed', {'error': '$e'}))),
-      );
+      snack(context, L10n.t('ai.restartFailed', {'error': '$e'}));
     } finally {
       if (mounted) setState(() => _healthBusy = false);
     }
@@ -1753,9 +1746,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   Future<void> _pickModel() async {
     if (_models.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('ai.noModels'))),
-      );
+      snack(context, L10n.t('ai.noModels'));
       return;
     }
     final picked = await showModalBottomSheet<AiModel>(
@@ -2044,9 +2035,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Future<void> _sendPrompt(String prompt) async {
     if (prompt.isEmpty || _busy || _selected == null || _api.isReady == false) {
       if (_selected == null || _api.isReady == false) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.t('ai.notReady'))),
-        );
+        snack(context, L10n.t('ai.notReady'));
       }
       return;
     }
@@ -2150,13 +2139,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
     switch (action) {
       case _MsgAction.copy:
         Clipboard.setData(ClipboardData(text: message.text));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.t('common.copied'))),
-        );
+        snack(context, L10n.t('common.copied'));
       case _MsgAction.speak:
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.t('ai.speaking'))),
-        );
+        snack(context, L10n.t('ai.speaking'));
         await _tts.speak(message.text);
       case _MsgAction.regenerate:
         final userIndex = _messages
@@ -2225,24 +2210,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
         bytes: Uint8List.fromList(utf8.encode(buffer.toString())),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(path == null
+      snack(context, path == null
               ? L10n.t('common.cancel')
-              : L10n.t('ai.exportDone')),
-        ),
-      );
+              : L10n.t('ai.exportDone'));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
-      );
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    snack(context, text);
   }
 
   Future<void> _saveOutput(_OutputFile file) async {
@@ -2973,9 +2952,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           onPressed: () async {
                             await _api.interrupt();
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(L10n.t('ai.stopping'))),
-                              );
+                              snack(context, L10n.t('ai.stopping'));
                             }
                           },
                           icon: const Icon(Icons.stop_circle_rounded,

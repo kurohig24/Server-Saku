@@ -9,6 +9,7 @@ import '../data/models.dart';
 import '../services/audit_service.dart';
 import '../services/key_service.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
@@ -67,8 +68,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Gagal: $e')));
+        snack(context, 'Gagal: $e');
       }
     }
   }
@@ -196,9 +196,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
       Navigator.of(context).pushReplacementNamed('/home');
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.lastError ?? 'Gagal terhubung.')),
-      );
+      snack(context, state.lastError ?? 'Gagal terhubung.');
     }
   }
 

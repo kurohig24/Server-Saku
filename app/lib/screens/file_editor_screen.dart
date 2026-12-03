@@ -5,6 +5,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../services/remote_file_service.dart';
+import '../core/confirm.dart';
 
 /// Editor teks remote dengan deteksi konflik: kalau file di server berubah
 /// setelah dibuka, simpan akan meminta konfirmasi timpa atau muat ulang.
@@ -203,9 +204,7 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    snack(context, message);
   }
 
   @override

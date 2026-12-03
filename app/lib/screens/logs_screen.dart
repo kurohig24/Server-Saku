@@ -14,6 +14,7 @@ import '../services/ops_service.dart';
 import '../services/platform_service.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 class LogsScreen extends StatefulWidget {
   const LogsScreen({super.key});
@@ -298,9 +299,7 @@ class _LogsScreenState extends State<LogsScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    snack(context, message);
   }
 
   @override

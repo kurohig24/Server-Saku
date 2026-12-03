@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
+import '../core/confirm.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -86,17 +87,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             'bash /root/scripts/backup-db.sh 2>&1',
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            output.isEmpty ? 'Backup selesai.' : output.substring(0, output.length.clamp(0, 200)),
-          ),
-        ),
-      );
+      snack(context, output.isEmpty ? 'Backup selesai.' : output.substring(0, output.length.clamp(0, 200)),);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Backup gagal: $e')));
+      snack(context, 'Backup gagal: $e');
     }
   }
 

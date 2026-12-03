@@ -15,6 +15,7 @@ import '../state/app_state.dart';
 import 'compose_editor_screen.dart';
 import 'container_files_screen.dart';
 import 'terminal_screen.dart';
+import '../core/confirm.dart';
 
 enum _Section { containers, images, compose }
 
@@ -92,27 +93,13 @@ class _DockerScreenState extends State<DockerScreen> {
 
   Future<bool> _confirm(String title, String body,
       {bool destructive = false}) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(L10n.t('common.cancel')),
-          ),
-          FilledButton(
-            style: destructive
-                ? FilledButton.styleFrom(backgroundColor: Palette.rose)
-                : null,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L10n.t('common.run')),
-          ),
-        ],
-      ),
+    return confirmRisk(
+      context,
+      title: title,
+      body: body,
+      confirmLabel: L10n.t('common.run'),
+      destructive: destructive,
     );
-    return result == true;
   }
 
   Future<void> _act(String action, DockerContainer container) async {
@@ -302,9 +289,7 @@ class _DockerScreenState extends State<DockerScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    snack(context, message);
   }
 
   @override

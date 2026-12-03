@@ -16,6 +16,7 @@ import '../services/transfer_service.dart';
 import '../state/app_state.dart';
 import 'file_editor_screen.dart';
 import 'transfers_screen.dart';
+import '../core/confirm.dart';
 
 class FileBrowserScreen extends StatefulWidget {
   const FileBrowserScreen({super.key});
@@ -426,9 +427,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    snack(context, message);
   }
 
   Future<void> _delete(RemoteEntry entry) async {
@@ -713,9 +712,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                       icon: const Icon(Icons.copy_rounded),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: entry.path));
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                          SnackBar(content: Text(L10n.t('common.copied'))),
-                        );
+                        snack(ctx, L10n.t('common.copied'));
                       },
                     ),
                   ],
@@ -760,9 +757,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
-      );
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 
@@ -777,8 +772,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       _openTransfersToast('${entry.name} masuk antrean unduh.');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 
@@ -982,13 +976,10 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       await _files.rename(entry.path, name);
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('file.renamed'))),
-      );
+      snack(context, L10n.t('file.renamed'));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 
@@ -1045,13 +1036,10 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       await _files.chmod(entry.path, mode);
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('file.chmodDone', {'mode': mode}))),
-      );
+      snack(context, L10n.t('file.chmodDone', {'mode': mode}));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 
@@ -1113,13 +1101,10 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         return;
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('file.previewUnsupported'))),
-      );
+      snack(context, L10n.t('file.previewUnsupported'));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))));
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 

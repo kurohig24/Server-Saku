@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
+import '../../core/confirm.dart';
 
 class ServerSettingsScreen extends StatefulWidget {
   const ServerSettingsScreen({super.key});
@@ -65,9 +66,7 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
     await state.updateProfile(updated);
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.t('serverSettings.saved'))),
-    );
+    snack(context, L10n.t('serverSettings.saved'));
     Navigator.of(context).pop();
   }
 

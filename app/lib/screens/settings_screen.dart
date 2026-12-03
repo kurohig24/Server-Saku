@@ -17,6 +17,7 @@ import '../services/platform_service.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
 import 'settings/server_settings_screen.dart';
+import '../core/confirm.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -77,13 +78,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'chmod 600 ~/.ssh/authorized_keys; echo OK',
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('SSH key terpasang $output')),
-      );
+      snack(context, 'SSH key terpasang $output');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal: $e')));
+      snack(context, 'Gagal: $e');
     }
   }
 
@@ -98,8 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal: $e')));
+      snack(context, 'Gagal: $e');
     }
   }
 
@@ -186,17 +183,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         bytes: bytes,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(path == null
+      snack(context, path == null
               ? L10n.t('common.cancel')
-              : '${L10n.t('common.saved')} ${path.isEmpty ? '' : path}'),
-        ),
-      );
+              : '${L10n.t('common.saved')} ${path.isEmpty ? '' : path}');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal: $e')));
+      snack(context, 'Gagal: $e');
     }
   }
 
@@ -211,17 +203,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final count = await ConfigTransfer(state.store).import(bytes, pass);
       await state.bootstrap();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(L10n.current == AppLanguage.id
+      snack(context, L10n.current == AppLanguage.id
               ? '$count server dipulihkan.'
-              : '$count servers restored.'),
-        ),
-      );
+              : '$count servers restored.');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal impor: $e')));
+      snack(context, 'Gagal impor: $e');
     }
   }
 
@@ -316,13 +303,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _ensureOutputFolder() async {
     final ok = await PlatformService.ensureOutputFolder();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(ok
+    snack(context, ok
             ? L10n.t('ai.outputFolderReady')
-            : L10n.t('ai.outputSaveFailed')),
-      ),
-    );
+            : L10n.t('ai.outputSaveFailed'));
   }
 
   Future<void> _checkUpdate() async {
@@ -579,9 +562,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (saved != true || !mounted) return;
     await state.store.saveServerNote(key, controller.text);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.t('ai.noteSaved'))),
-    );
+    snack(context, L10n.t('ai.noteSaved'));
   }
 
   Future<void> _systemUpdate() async {
@@ -614,19 +595,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade',
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            output.isEmpty
+      snack(context, output.isEmpty
                 ? 'Update selesai.'
-                : output.substring(0, output.length.clamp(0, 240)),
-          ),
-        ),
-      );
+                : output.substring(0, output.length.clamp(0, 240)),);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal: $e')));
+      snack(context, 'Gagal: $e');
     }
   }
 
@@ -681,17 +655,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final profile = state.profile?.copyWith(password: first.text);
       if (profile != null) await state.store.saveProfile(profile);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            output.isEmpty ? 'Password berhasil diganti.' : output,
-          ),
-        ),
-      );
+      snack(context, output.isEmpty ? 'Password berhasil diganti.' : output,);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal: $e')));
+      snack(context, 'Gagal: $e');
     }
   }
 

@@ -10,6 +10,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../state/app_state.dart';
+import '../../core/confirm.dart';
 
 class DiagnosticsScreen extends StatefulWidget {
   const DiagnosticsScreen({super.key});
@@ -106,14 +107,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         bytes: Uint8List.fromList(utf8.encode(_log(state))),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('diag.exportDone'))),
-      );
+      snack(context, L10n.t('diag.exportDone'));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t('common.failed', {'error': '$e'}))),
-      );
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
     }
   }
 

@@ -7,6 +7,7 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../services/platform_service.dart';
 import '../../state/app_state.dart';
+import '../../core/confirm.dart';
 
 class WidgetSettingsScreen extends StatefulWidget {
   const WidgetSettingsScreen({super.key});
@@ -59,9 +60,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    snack(context, message);
   }
 
   Future<void> _loadLast() async {
