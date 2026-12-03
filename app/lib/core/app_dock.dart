@@ -3,10 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
-import 'widgets.dart';
-
-/// Aksi cepat yang dipanggil dari tombol petir di dock.
-enum DockAction { terminal, tools, backup, restart }
 
 class _Destination {
   const _Destination(this.icon, this.activeIcon, this.label);
@@ -16,19 +12,17 @@ class _Destination {
   final String label;
 }
 
-/// Dock bawah mengambang: lima tujuan utama, tombol aksi cepat, dan setelan.
+/// Dock bawah mengambang: lima tujuan utama + setelan.
 class AppDock extends StatelessWidget {
   const AppDock({
     super.key,
     required this.index,
     required this.onDestination,
-    required this.onAction,
     required this.onSettings,
   });
 
   final int index;
   final ValueChanged<int> onDestination;
-  final ValueChanged<DockAction> onAction;
   final VoidCallback onSettings;
 
   @override
@@ -69,12 +63,6 @@ class AppDock extends StatelessWidget {
             height: 60,
             child: Row(
               children: [
-                _DockButton(
-                  icon: Icons.bolt_rounded,
-                  tooltip: L10n.t('dash.quickActions'),
-                  onTap: () => _showActions(context),
-                ),
-                const SizedBox(width: 4),
                 for (var i = 0; i < destinations.length; i++) ...[
                   Expanded(
                     child: _DockTab(
@@ -103,74 +91,6 @@ class AppDock extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  void _showActions(BuildContext context) {
-    HapticFeedback.mediumImpact();
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: context.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        side: BorderSide(color: context.border),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                L10n.t('dash.quickActions'),
-                style: ctx.theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 3),
-              Text(
-                L10n.t('dash.quickSub'),
-                style: ctx.theme.textTheme.bodySmall?.copyWith(
-                  color: ctx.textSoft,
-                ),
-              ),
-              const SizedBox(height: 14),
-              _ActionTile(
-                icon: Icons.terminal_rounded,
-                color: Palette.tangerine,
-                label: L10n.t('dash.terminal'),
-                subtitle: 'ssh shell',
-                onTap: () => _run(ctx, DockAction.terminal),
-              ),
-              _ActionTile(
-                icon: Icons.monitor_heart_rounded,
-                color: Palette.sky,
-                label: L10n.t('ops.title'),
-                subtitle: L10n.t('ops.subtitle'),
-                onTap: () => _run(ctx, DockAction.tools),
-              ),
-              _ActionTile(
-                icon: Icons.backup_rounded,
-                color: Palette.pine,
-                label: L10n.t('dash.backup'),
-                subtitle: L10n.t('dash.backupSub'),
-                onTap: () => _run(ctx, DockAction.backup),
-              ),
-              _ActionTile(
-                icon: Icons.restart_alt_rounded,
-                color: Palette.rose,
-                label: L10n.t('dash.restart'),
-                subtitle: L10n.t('dash.restartBody'),
-                onTap: () => _run(ctx, DockAction.restart),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _run(BuildContext ctx, DockAction action) {
-    Navigator.of(ctx).pop();
-    onAction(action);
   }
 }
 
@@ -249,74 +169,24 @@ class _DockButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(17),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: context.isDark
-                ? Palette.surfaceDarkAlt
-                : Palette.tangerine.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(17),
-          ),
-          child: Icon(icon, size: 20, color: context.text),
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String label;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: Colors.transparent,
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-            child: Row(
-              children: [
-                IconBadge(icon: icon, color: color),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: context.theme.textTheme.bodyLarge),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded, size: 20),
-              ],
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: context.isDark
+                  ? Palette.surfaceDarkAlt
+                  : Palette.tangerine.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(16),
             ),
+            child: Icon(icon, size: 20, color: context.text),
           ),
         ),
       ),

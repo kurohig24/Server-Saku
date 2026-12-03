@@ -36,7 +36,6 @@ import 'screens/settings/widget_settings_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'screens/web_apps_screen.dart';
-import 'services/audit_service.dart';
 import 'services/notification_service.dart';
 import 'services/pin_service.dart';
 import 'state/app_state.dart';
@@ -359,7 +358,6 @@ class _MainShellState extends State<MainShell> {
             : AppDock(
                 index: _index,
                 onDestination: (index) => setState(() => _index = index),
-                onAction: _handleAction,
                 onSettings: () => Navigator.of(context).pushNamed('/settings'),
               ),
       ),
@@ -430,97 +428,6 @@ class _MainShellState extends State<MainShell> {
               );
             },
             child: Text(L10n.t('update.open')),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _handleAction(DockAction action) async {
-    final state = context.read<AppState>();
-    switch (action) {
-      case DockAction.terminal:
-        await Navigator.of(context).pushNamed('/terminal');
-        return;
-      case DockAction.tools:
-        await Navigator.of(context).pushNamed('/ops');
-        return;
-      case DockAction.backup:
-        final ok = await _confirm(
-          L10n.t('dash.backupTitle'),
-          L10n.t('dash.backupBody'),
-        );
-        if (ok != true || !mounted) return;
-        try {
-          final output = await state.ssh.run(
-            'bash /root/scripts/backup-db.sh 2>&1',
-          );
-          AuditService.instance.log(
-            'Jalankan backup database',
-            'bash /root/scripts/backup-db.sh',
-            server: state.serverKey,
-            risk: 'warn',
-          );
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(output.isEmpty
-                  ? 'Backup selesai.'
-                  : output.substring(0, output.length.clamp(0, 200))),
-            ),
-          );
-        } catch (e) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('Gagal: $e')));
-        }
-        return;
-      case DockAction.restart:
-        final ok = await _confirm(
-          L10n.t('dash.restartTitle'),
-          L10n.t('dash.restartBody'),
-          destructive: true,
-        );
-        if (ok != true || !mounted) return;
-        try {
-          await state.ssh.run('reboot');
-        } catch (_) {
-          // Server memutus koneksi lebih cepat sebelum perintah selesai.
-        }
-        AuditService.instance.log(
-          'Reboot server',
-          'Perintah reboot dikirim ke server.',
-          server: state.serverKey,
-          risk: 'danger',
-        );
-        if (!mounted) return;
-        state.disconnect();
-        Navigator.of(context).pushReplacementNamed('/connect');
-        return;
-    }
-  }
-
-  Future<bool?> _confirm(String title, String body,
-      {bool destructive = false}) async {
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(L10n.t('common.cancel'))),
-          FilledButton(
-            style: destructive
-                ? FilledButton.styleFrom(backgroundColor: Palette.rose)
-                : null,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(destructive
-                ? L10n.t('dash.restartConfirm')
-                : L10n.t('common.run')),
           ),
         ],
       ),

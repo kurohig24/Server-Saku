@@ -1,3 +1,6 @@
+1.8.4 (29)
+- Hilangkan button aksi cepat di dock; rapikan dock + tombol.
+
 1.8.3 (28)
 - Hilangkan grup "Layanan & web app" + "Web app" di Setelan.
 - Preset Firewall berwarna + teks tampil.

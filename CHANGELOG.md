@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.4 (29) — 2026-12-03
+
+- Hilangkan **button aksi cepat** di dock; rapikan dock + tombol.
+
 ## 1.8.3 (28) — 2026-12-03
 
 - Hilangkan **Layanan & web app** + **Web app** di Setelan.
