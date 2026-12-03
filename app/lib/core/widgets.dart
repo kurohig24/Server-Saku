@@ -551,3 +551,71 @@ class GridTexture extends CustomPainter {
   bool shouldRepaint(covariant GridTexture old) =>
       old.color != color || old.size != size;
 }
+
+/// Placeholder shimmer ringan untuk skeleton loader.
+class Skeleton extends StatelessWidget {
+  final double width;
+  final double height;
+  final double radius;
+
+  const Skeleton({
+    super.key,
+    this.width = double.infinity,
+    this.height = 14,
+    this.radius = 8,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.55, end: 1.0),
+      duration: const Duration(milliseconds: 800),
+      builder: (context, value, _) {
+        return Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: context.surfaceAlt.withValues(alpha: value),
+            borderRadius: BorderRadius.circular(radius),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Kartu skeleton yang mimikri `SoftCard`.
+class SkeletonCard extends StatelessWidget {
+  final int lines;
+  final EdgeInsetsGeometry padding;
+
+  const SkeletonCard({
+    super.key,
+    this.lines = 3,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SoftCard(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Skeleton(width: 40, height: 40, radius: 13),
+              const SizedBox(width: 12),
+              Expanded(child: Skeleton(width: 120, height: 14, radius: 6)),
+              const Skeleton(width: 56, height: 18, radius: 999),
+            ],
+          ),
+          for (var i = 0; i < lines; i++) ...[
+            const SizedBox(height: 10),
+            Skeleton(width: i.isEven ? 220 : 160, height: 12, radius: 6),
+          ],
+        ],
+      ),
+    );
+  }
+}

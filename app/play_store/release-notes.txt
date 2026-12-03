@@ -1,3 +1,9 @@
+1.8.0 (25)
+- Skeleton loader (shimmer) untuk loading lebih nyaman.
+- Konfirmasi konsisten untuk aksi berisiko + pengaman SSH (tidak kunci port 22).
+- Haptic + snackbar konsisten; aksesibilitas (Semantics) + responsif (Wrap).
+- Firewall: preset aman (SSH-only, Web, Web+SMTP), reset aman tetap buka SSH, filter & hitung aturan.
+
 1.7.2 (24)
 - Perbaikan layout tombol Firewall "Nonaktifkan" yang terpotong di panel keamanan; tombol kini wrap otomatis.
 - Perbaikan teks versi di Setelan tidak lagi hardcoded; mengikuti pubspec.yaml + build number. 

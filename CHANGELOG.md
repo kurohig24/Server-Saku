@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 (25) — 2026-12-03
+
+- **Skeleton loader** — shimmer `Skeleton`/`SkeletonCard` saat data memuat.
+- **Konfirmasi konsisten** — `confirmRisk` untuk aksi berisiko + **pengaman SSH** (tidak kunci port 22).
+- **Haptic + feedback** — `snack` konsisten; **aksesibilitas** (Semantics) + **responsif** (Wrap).
+- **Firewall** — **preset aman** (SSH-only, Web, Web+SMTP); **reset aman** tetap buka SSH + enable; **filter & jumlah aturan**.
+
 ## 1.7.2 (24) — 2026-12-03
 
 - **Firewall layout** — tombol "Nonaktifkan" tidak lagi terpotong; tombol wrap otomatis & lebih pendek.

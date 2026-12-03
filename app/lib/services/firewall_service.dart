@@ -113,14 +113,34 @@ class FirewallService {
   Future<String> _ufw(String op) => ssh.runSudo('ufw $op');
 
   Future<String> allow({required int port, required String protocol}) =>
-      _ufw('allow ${port}/${protocol}');
+      _ufw('allow $port/$protocol');
 
   Future<String> deny({required int port, required String protocol}) =>
-      _ufw('deny ${port}/${protocol}');
+      _ufw('deny $port/$protocol');
 
   Future<String> enable() => ssh.runSudo('ufw enable');
 
   Future<String> disable() => ssh.runSudo('ufw disable');
 
   Future<String> reset() => ssh.runSudo('ufw reset');
+
+  /// Reset aman: semua aturan dihapus, tapi **port SSH tetap dibuka** + firewall
+  /// diaktifkan lagi agar user tidak keluar dari akses SSH.
+  Future<String> resetSafe({int sshPort = 22}) async {
+    await ssh.runSudo('ufw reset');
+    await ssh.runSudo('ufw allow $sshPort');
+    await ssh.runSudo('ufw allow OpenSSH');
+    await ssh.runSudo('ufw enable');
+    return 'reset-safe';
+  }
+
+  /// Terapkan kumpulan aturan UFW (mis. preset). Sempat aman: allow SSH disertakan
+  /// oleh pemanggil, bukan di sini.
+  Future<String> applyRules(List<String> rules) async {
+    for (final r in rules) {
+      if (r.trim().isEmpty) continue;
+      await ssh.runSudo('ufw ${r.trim()}');
+    }
+    return 'applied';
+  }
 }

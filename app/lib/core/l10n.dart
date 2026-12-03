@@ -223,6 +223,23 @@ abstract final class L10n {
     'firewall.enable': ('Aktifkan firewall', 'Enable firewall'),
     'firewall.disable': ('Nonaktifkan firewall', 'Disable firewall'),
     'firewall.disableShort': ('Nonaktifkan', 'Disable'),
+    'firewall.disableConfirm': (
+      'Nonaktifkan firewall? Port terbuka akan bisa diakses langsung.',
+      'Disable firewall? Open ports will be reachable directly.'),
+    'firewall.sshGuardTitle': ('Pengaman SSH', 'SSH guard'),
+    'firewall.sshGuardBody': (
+      'Menolak port 22 bisa membuat kamu keluar dari akses SSH. Lanjutkan?',
+      'Denying port 22 can cut your SSH access. Continue?'),
+    'firewall.presets': ('Preset aman', 'Safe presets'),
+    'firewall.presetsSub': ('Selalu sertakan izin SSH.', 'Always includes SSH allow.'),
+    'firewall.presetApplyTitle': ('Terapkan preset?', 'Apply preset?'),
+    'firewall.presetSshOnly': ('SSH saja', 'SSH only'),
+    'firewall.presetWeb': ('Web server', 'Web server'),
+    'firewall.presetWebSmtp': ('Web + SMTP', 'Web + SMTP'),
+    'firewall.filter': ('Cari aturan…', 'Filter rules…'),
+    'firewall.rulesCount': (
+      '{n} aturan • {shown} ditampilkan',
+      '{n} rules • {shown} shown'),
     'firewall.enableShort': ('Aktifkan', 'Enable'),
     'firewall.reset': ('Reset firewall', 'Reset firewall'),
     'firewall.resetConfirm': (
