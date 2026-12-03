@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 (23) — 2026-12-03
+
+- **Firewall UI** — panel keamanan kini interaktif: status UFW, daftar aturan, tambah aturan (allow/deny port), aktifkan/nonaktifkan firewall, reset.
+
 ## 1.7.0 (22) — 2026-12-02
 
 - **SSH Key login** — perbaikan di halaman login: auth pakai Ed25519 Keystore, password opsional, validasi key ada, audit log login.

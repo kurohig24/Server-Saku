@@ -1,3 +1,6 @@
+1.7.1 (23)
+- Firewall UI: panel keamanan kini bisa atur firewall via SSH (UFW): lihat status, daftar aturan, izinkan/tolak port, aktifkan/nonaktifkan, reset.
+
 1.7.0 (22)
 - SSH Key login di halaman login dibetulkan: pakai key Ed25519, password opsional, validasi key ada, audit log login.
 - Permission/role mengikuti SSH user/root: tampil di Control Panel (root/sudo/canSudo/docker), dan role dideteksi dari server.

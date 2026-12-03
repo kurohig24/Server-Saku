@@ -6,6 +6,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/ops_models.dart';
+import '../services/firewall_service.dart';
 import '../services/monitor_services.dart';
 import '../state/app_state.dart';
 
@@ -164,15 +165,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              _StatusCard(
-                title: 'Firewall',
-                icon: Icons.local_fire_department_rounded,
-                active: report.firewallActive,
-                detail: report.firewallDetail.isEmpty
-                    ? 'Tidak ada data.'
-                    : report.firewallDetail,
-                activeLabel: report.firewallActive ? 'Aktif' : 'Tidak aktif',
-              ),
+              _FirewallPanel(),
               const SizedBox(height: 12),
               _StatusCard(
                 title: 'Fail2ban',
@@ -361,6 +354,435 @@ class _SecurityScreenState extends State<SecurityScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Panel firewall interaktif: status UFW, daftar aturan, tambah aturan,
+/// aktif/nonaktifkan, dan reset.
+class _FirewallPanel extends StatefulWidget {
+  const _FirewallPanel();
+
+  @override
+  State<_FirewallPanel> createState() => _FirewallPanelState();
+}
+
+class _FirewallPanelState extends State<_FirewallPanel> {
+  FirewallStatus? _status;
+  bool _loading = true;
+  bool _busy = false;
+  final TextEditingController _portCtrl = TextEditingController();
+  final TextEditingController _protoCtrl = TextEditingController(text: 'tcp');
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _portCtrl.dispose();
+    _protoCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _loading = true);
+    await _load();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _load() async {
+    final status =
+        await FirewallService(context.read<AppState>().ssh).check();
+    if (!mounted) return;
+    setState(() => _status = status);
+  }
+
+  Future<void> _runOp(Future<String> Function() op) async {
+    setState(() => _busy = true);
+    try {
+      await op();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('firewall.done'))),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('common.failed', {'error': 'koneksi'}))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    await _load();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _confirmReset() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(L10n.t('firewall.reset')),
+        content: Text(L10n.t('firewall.resetConfirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(L10n.t('common.cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Palette.rose),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(L10n.t('common.run')),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await _runOp(() => FirewallService(context.read<AppState>().ssh).reset());
+    }
+  }
+
+  Future<void> _applyAllow() async {
+    final port = int.tryParse(_portCtrl.text.trim());
+    final proto = _protoCtrl.text.trim().toLowerCase();
+    if (port == null || port < 1 || port > 65535) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('firewall.invalid'))),
+      );
+      return;
+    }
+    final protocol = proto.isEmpty ? 'tcp' : proto;
+    await _runOp(
+      () => FirewallService(context.read<AppState>().ssh).allow(
+            port: port,
+            protocol: protocol,
+          ),
+    );
+  }
+
+  Future<void> _applyDeny() async {
+    final port = int.tryParse(_portCtrl.text.trim());
+    final proto = _protoCtrl.text.trim().toLowerCase();
+    if (port == null || port < 1 || port > 65535) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t('firewall.invalid'))),
+      );
+      return;
+    }
+    final protocol = proto.isEmpty ? 'tcp' : proto;
+    await _runOp(
+      () => FirewallService(context.read<AppState>().ssh).deny(
+            port: port,
+            protocol: protocol,
+          ),
+    );
+  }
+
+  Color get _statusColor {
+    final status = _status;
+    if (status == null) return Palette.inkSoft;
+    if (status.backend == 'ufw') return status.active ? Palette.pine : Palette.rose;
+    if (status.backend == 'firewalld') {
+      return status.active ? Palette.pine : Palette.rose;
+    }
+    return Palette.inkSoft;
+  }
+
+  String get _backendLabel {
+    final status = _status;
+    if (status == null) return '';
+    switch (status.backend) {
+      case 'ufw':
+        return L10n.t('firewall.backendUfw');
+      case 'firewalld':
+        return L10n.t('firewall.backendFirewalld');
+      default:
+        return L10n.t('firewall.backendMissing');
+    }
+  }
+
+  String get _activeLabel {
+    final status = _status;
+    if (status == null) return '';
+    switch (status.backend) {
+      case 'none':
+        return L10n.t('firewall.disabled');
+      case 'ufw':
+        return status.active ? L10n.t('common.active') : L10n.t('firewall.inactive');
+      case 'firewalld':
+        return status.active ? L10n.t('common.active') : L10n.t('firewall.inactive');
+      default:
+        return '';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_loading)
+          SoftCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Text(L10n.t('common.loading')),
+                ),
+              ],
+            ),
+          )
+        else if (_status == null)
+          SoftCard(
+            padding: const EdgeInsets.all(16),
+            child: Text(L10n.t('common.empty')),
+          )
+        else ...[
+          SoftCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconBadge(
+                      icon: Icons.local_fire_department_rounded,
+                      color: _statusColor,
+                      size: 40,
+                      radius: 13,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L10n.t('firewall.title'),
+                            style: context.theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$_backendLabel • ${L10n.t('firewall.installed')} firewall',
+                            style: context.theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _statusColor.withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        _activeLabel,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: _statusColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _status!.detail,
+                  maxLines: 8,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 10.5,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _busy ? null : () => _refresh(),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(L10n.t('common.refresh')),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Palette.tangerine,
+                      ),
+                    ),
+                    if (_status!.backend == 'ufw') ...[
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        onPressed: _busy ? null : () async {
+                          await _runOp(
+                            () => FirewallService(context.read<AppState>().ssh).enable(),
+                          );
+                        },
+                        icon: const Icon(Icons.lock_rounded),
+                        label: Text(L10n.t('firewall.enable')),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Palette.pine,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        onPressed: _busy ? null : () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: Text(L10n.t('firewall.disable')),
+                              content: const Text(
+                                  'Nonaktifkan firewall? Port terbuka akan bisa diakses langsung.'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: Text(L10n.t('common.cancel')),
+                                ),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: Palette.rose),
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: Text(L10n.t('common.run')),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok == true) {
+                            await _runOp(
+                              () => FirewallService(context.read<AppState>().ssh).disable(),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.lock_open_rounded),
+                        label: Text(L10n.t('firewall.disable')),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Palette.rose,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          SectionHeader(
+            title: L10n.t('firewall.rules'),
+            subtitle: 'Aturan yang sedang berlaku.',
+          ),
+          const SizedBox(height: 8),
+          SoftCard(
+            padding: const EdgeInsets.all(14),
+            child: _status!.rules.isEmpty
+                ? Text(
+                    L10n.t('firewall.empty'),
+                    style: context.theme.textTheme.bodySmall,
+                  )
+                : Column(
+                    children: [
+                      for (final rule in _status!.rules)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                rule.action == 'allow'
+                                    ? Icons.check_circle_rounded
+                                    : Icons.block_rounded,
+                                size: 15,
+                                color: rule.action == 'allow'
+                                    ? Palette.pine
+                                    : Palette.rose,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${rule.port}/${rule.protocol} • ${rule.action.toUpperCase()}',
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 18),
+          SectionHeader(
+            title: L10n.t('firewall.add'),
+            subtitle: L10n.t('firewall.addSub'),
+          ),
+          const SizedBox(height: 8),
+          SoftCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _portCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Port',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _protoCtrl,
+                  keyboardType: TextInputType.text,
+                  decoration: InputDecoration(
+                    labelText: 'Protocol (tcp/udp)',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _busy ? null : _applyAllow,
+                        child: Text(L10n.t('firewall.allow')),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _busy ? null : _applyDeny,
+                        style: FilledButton.styleFrom(backgroundColor: Palette.rose),
+                        child: Text(L10n.t('firewall.deny')),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (_status!.backend == 'ufw') ...[
+            const SizedBox(height: 18),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _busy ? null : _confirmReset,
+                child: Text(L10n.t('firewall.reset')),
+              ),
+            ),
+          ],
+        ],
+      ],
     );
   }
 }
