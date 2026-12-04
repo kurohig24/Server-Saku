@@ -1,3 +1,7 @@
+1.9.0 (30)
+- AI Ops Room: visualisasi agen OpenCode (2.5D isometrik) yang mengikuti fase AI; render di device, eksekusi di VPS.
+- Tombol Install OpenCode di Setelan → Control Panel: pasang otomatis di VPS, jalankan serve, verifikasi model, catat audit.
+
 1.8.4 (29)
 - Hilangkan button aksi cepat di dock; rapikan dock + tombol.
 

@@ -11,6 +11,7 @@ import '../data/models.dart';
 import '../services/app_version.dart';
 import '../services/config_transfer.dart';
 import '../services/key_service.dart';
+import '../services/opencode_api.dart';
 import '../services/pin_service.dart';
 import '../services/update_service.dart';
 import '../services/platform_service.dart';
@@ -33,12 +34,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _query = '';
   String _version = '';
   String _buildNumber = '';
+  bool _opencodeBusy = false;
 
   @override
   void initState() {
     super.initState();
     _loadKey();
     _loadVersion();
+  }
+
+  Future<void> _installOpenCode() async {
+    if (_opencodeBusy) return;
+    final state = context.read<AppState>();
+    if (!state.isConnected) {
+      snack(context, L10n.t('common.failed', {'error': 'Tidak ada server terhubung'}));
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    setState(() => _opencodeBusy = true);
+    try {
+      final api = OpenCodeApi(state.ssh, reconnect: state.reconnect);
+      final result = await api.installAndConfigure();
+      if (!mounted) return;
+      await state.audit.log(
+        'opencode.install',
+        result,
+        server: state.serverKey,
+        risk: 'warn',
+      );
+      if (!mounted) return;
+      snack(context, result);
+    } catch (e) {
+      if (!mounted) return;
+      snack(context, L10n.t('common.failed', {'error': '$e'}));
+    } finally {
+      if (mounted) setState(() => _opencodeBusy = false);
+    }
   }
 
   Future<void> _loadVersion() async {
@@ -591,6 +622,23 @@ Future<void> _editServerNote() async {
             color: Palette.tangerineDeep,
             keywords: 'audit log',
             onTap: () => Navigator.of(context).pushNamed('/audit'),
+          ),
+          _SettingsEntry(
+            title: L10n.t('opencode.install'),
+            subtitle: _opencodeBusy
+                ? L10n.t('opencode.installing')
+                : L10n.t('opencode.installSub'),
+            icon: Icons.auto_awesome_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'opencode install pasang ai chatbot server',
+            trailing: _opencodeBusy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : null,
+            onTap: _opencodeBusy ? null : _installOpenCode,
           ),
           _SettingsEntry(
             title: L10n.t('update.check'),

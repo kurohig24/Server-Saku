@@ -74,12 +74,13 @@ class OpenCodeApi {
 
   Future<void> prepare() async {
     final bin = await _bin;
+    await ssh.run('mkdir -p ~/.opencode');
     var portText = await ssh.run(
       "ss -tulpn 2>/dev/null | grep -i opencode | grep -oE '127\\.0\\.0\\.1:[0-9]+' | head -1 | cut -d: -f2",
     );
     if (int.tryParse(portText.trim()) == null) {
       await ssh.run(
-        'nohup $bin serve --service >/root/.opencode/serve.log 2>&1 &',
+        'nohup $bin serve --service >~/.opencode/serve.log 2>&1 &',
       );
       for (var i = 0; i < 8; i++) {
         await Future.delayed(const Duration(seconds: 1));
@@ -100,10 +101,43 @@ class OpenCodeApi {
     } catch (_) {}
     await Future<void>.delayed(const Duration(milliseconds: 800));
     await ssh.run(
-      'nohup $bin serve --service >/root/.opencode/serve.log 2>&1 &',
+      'nohup $bin serve --service >~/.opencode/serve.log 2>&1 &',
     );
     await Future<void>.delayed(const Duration(milliseconds: 1800));
     await prepare();
+  }
+
+  /// Pasang OpenCode di VPS bila belum ada, jalankan `opencode serve`, lalu
+  /// verifikasi API. Dipakai tombol "Install OpenCode" di Setelan.
+  Future<String> installAndConfigure() async {
+    const findCmd = 'command -v opencode 2>/dev/null || '
+        '{ test -x "\$HOME/.opencode/bin/opencode" && '
+        'echo "\$HOME/.opencode/bin/opencode"; } || true';
+    final found = await ssh.run(findCmd, includeStderr: true);
+    var bin = found.trim();
+    if (bin.isEmpty) {
+      final out = await ssh.runLong(
+        'if command -v curl >/dev/null 2>&1; then '
+        'curl -fsSL https://opencode.ai/install | bash 2>&1; '
+        'elif command -v npm >/dev/null 2>&1; then '
+        'npm i -g opencode-ai 2>&1; '
+        'else echo "curl/npm tidak tersedia"; fi',
+        timeout: const Duration(minutes: 5),
+      );
+      final after = await ssh.run(findCmd, includeStderr: true);
+      bin = after.trim();
+      if (bin.isEmpty) {
+        throw StateError(
+          'Gagal memasang OpenCode. Periksa koneksi internet VPS. Output: ${out.trim()}',
+        );
+      }
+    }
+    _binary = bin;
+    await ssh.run('mkdir -p ~/.opencode');
+    await restartServer();
+    final decoded = _decode(await _api('GET', '/api/model'));
+    final models = (decoded['data'] as List?)?.length ?? 0;
+    return 'OpenCode siap. $models model tersedia.';
   }
 
   Future<String> _api(String method, String path, {Object? body}) async {

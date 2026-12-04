@@ -12,6 +12,7 @@ import '../services/discovery_service.dart';
 import '../services/monitor_services.dart';
 import '../services/multi_server_service.dart';
 import '../services/notification_service.dart';
+import '../services/opencode_api.dart';
 import '../services/permissions_service.dart';
 import '../services/platform_service.dart';
 import '../services/remote_file_service.dart';
@@ -61,6 +62,9 @@ class AppState extends ChangeNotifier {
   ReleaseInfo? latestRelease;
   bool updateAvailable = false;
   ServerPermissions permissions = const ServerPermissions.unknown();
+
+  /// Fase AI terakhir yang dipancarkan `OpenCodeApi.chat`, dipakai AI Ops Room.
+  final ValueNotifier<AiPhaseEvent?> aiPhase = ValueNotifier(null);
   bool ready = false;
   bool connecting = false;
   String? lastError;
@@ -558,6 +562,7 @@ class AppState extends ChangeNotifier {
     files.resetHome();
     ssh.disconnect();
     permissions = const ServerPermissions.unknown();
+    aiPhase.value = null;
     notifyListeners();
   }
 

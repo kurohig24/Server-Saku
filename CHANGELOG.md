@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 (30) — 2026-12-04
+
+- **AI Ops Room** — ruangan agen 2.5D isometrik, gerak mengikuti `AiPhaseEvent` OpenCode; dirender di device, eksekusi tetap di VPS.
+- **Install OpenCode** — tombol di Setelan → Control Panel: pasang otomatis via SSH, jalankan `opencode serve`, verifikasi `/api/model`, audit log.
+
 ## 1.8.4 (29) — 2026-12-03
 
 - Hilangkan **button aksi cepat** di dock; rapikan dock + tombol.
