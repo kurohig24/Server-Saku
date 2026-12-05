@@ -12,7 +12,7 @@ class _Destination {
   final String label;
 }
 
-/// Dock bawah mengambang: enam tujuan utama + setelan.
+/// Dock bawah mengambang: lima tujuan utama + setelan.
 class AppDock extends StatelessWidget {
   const AppDock({
     super.key,
@@ -35,8 +35,6 @@ class AppDock extends StatelessWidget {
       _Destination(Icons.folder_outlined, Icons.folder_rounded, L10n.t('nav.files')),
       _Destination(Icons.auto_awesome_outlined, Icons.auto_awesome_rounded,
           L10n.t('nav.ai')),
-      _Destination(Icons.apartment_outlined, Icons.apartment_rounded,
-          L10n.t('nav.opsRoom')),
     ];
 
     return SafeArea(

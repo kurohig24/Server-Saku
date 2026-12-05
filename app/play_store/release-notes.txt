@@ -1,3 +1,7 @@
+1.9.1 (31)
+- Eksperimen kantor 3D Claw3D dihapus; tab AI kembali langsung membuka chatbot.
+- Tombol Install OpenCode tetap ada di Setelan → Control Panel untuk pemasangan chatbot otomatis di VPS.
+
 1.9.0 (30)
 - AI Ops Room: visualisasi agen OpenCode (2.5D isometrik) yang mengikuti fase AI; render di device, eksekusi di VPS.
 - Tombol Install OpenCode di Setelan → Control Panel: pasang otomatis di VPS, jalankan serve, verifikasi model, catat audit.

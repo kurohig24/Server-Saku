@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1 (31) — 2026-12-05
+
+- **Chatbot-only** — eksperimen kantor 3D Claw3D dihapus (layar, service, adapter, route, entri Setelan); tab AI kembali langsung membuka chatbot.
+- **Install OpenCode** — tombol di Setelan → Control Panel tetap dipertahankan agar chatbot bisa dipasang & dihubungkan otomatis di VPS.
+
 ## 1.9.0 (30) — 2026-12-04
 
 - **AI Ops Room** — ruangan agen 2.5D isometrik, gerak mengikuti `AiPhaseEvent` OpenCode; dirender di device, eksekusi tetap di VPS.

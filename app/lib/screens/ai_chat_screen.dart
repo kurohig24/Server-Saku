@@ -2043,7 +2043,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
         },
         onPhase: (event) {
           if (!mounted) return;
-          context.read<AppState>().aiPhase.value = event;
           setState(() => assistant.addPhaseEvent(event));
         },
       );

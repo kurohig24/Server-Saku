@@ -24,7 +24,6 @@ import 'screens/file_browser_screen.dart';
 import 'screens/docker_screen.dart';
 import 'screens/logs_screen.dart';
 import 'screens/notifications_screen.dart';
-import 'screens/ops_room_screen.dart';
 import 'screens/ops_screen.dart';
 import 'screens/pin_lock_screen.dart';
 import 'screens/processes_screen.dart';
@@ -122,7 +121,6 @@ class AppView extends StatelessWidget {
             '/connect': (_) => const ConnectScreen(),
             '/home': (_) => const MainShell(),
             '/ai': (_) => const MainShell(initialIndex: 4),
-            '/opsRoom': (_) => const MainShell(initialIndex: 5),
             '/files': (_) => const MainShell(initialIndex: 3),
             '/services': (_) => const MainShell(initialIndex: 1),
             '/terminal': (_) => const TerminalScreen(),
@@ -326,7 +324,6 @@ class _MainShellState extends State<MainShell> {
     WebAppsScreen(),
     FileBrowserScreen(),
     AiChatScreen(),
-    OpsRoomScreen(),
   ];
 
   @override
@@ -367,7 +364,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  DateTime? _lastBackAt;
+DateTime? _lastBackAt;
 
   void _handleSystemBack() {
     final now = DateTime.now();
