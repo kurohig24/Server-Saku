@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.11.0 (33) — 2026-12-07
+
+- **App Store 2.0** — katalog diperluas dari 15 menjadi **33 aplikasi** dalam 9 kategori: Web, Database, Runtime, DevOps, Keamanan, Monitoring, Backup, Jaringan, dan Utilitas.
+- Aplikasi baru: phpMyAdmin, Composer, Python 3, Go, OpenJDK 17, Docker Compose, rclone, restic, ncdu, btop, smartmontools, ClamAV, Lynis, WireGuard, Cockpit, jq, tmux, dan Build Essential.
+- Pencarian dan filter kategori, serta filter **Terpasang** dan **Ada update** dengan jumlah aplikasi.
+- Kartu aplikasi menampilkan versi terpasang, status service systemd, dan badge update.
+- **Detail aplikasi** — deskripsi, paket apt/dnf, versi, status service, dokumentasi resmi, catatan pasca-pasang, salin nama paket, serta aksi pasang/update/copot.
+- **Update tool custom** — WP-CLI dan Composer kini bisa diperbarui dari aplikasi.
+- **Segarkan indeks repo** (`apt-get update` / `dnf makecache`) sebelum mengecek update.
+- **Copot + hapus konfigurasi** (purge) untuk apt, terpisah dari copot biasa.
+- **Pre-install check** — mendeteksi konflik Nginx vs Apache sebelum pemasangan.
+- **Post-install** — service systemd diaktifkan otomatis bila tersedia; PostgreSQL di RHEL/Rocky/Alma dijalankan `postgresql-setup --initdb`.
+- Perbaikan metadata paket: UFW hanya untuk apt, EPEL untuk phpMyAdmin/Certbot/Lynis, catatan MariaDB/Redis/Docker/Fail2ban.
+- Status terpasang, versi, dan service diambil dalam satu perintah SSH agar katalog besar tetap ringan; pengecekan update dibatasi dan tahan gagal.
+
 ## 1.10.0 (32) — 2026-12-07
 
 - **Nginx Site Manager** — daftar vhost standar (`sites-available`, `sites-enabled`, `conf.d`), aktif/nonaktif, hapus, tambah reverse proxy + WebSocket, reload dengan `nginx -t`. Vhost panel tetap read-only.

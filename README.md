@@ -36,6 +36,7 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Discovery otomatis** — mendeteksi layanan systemd dan web app (Nginx, dll.) dari server.
 - **File manager SFTP** — jelajah, cari seluruh VPS, editor teks remote dengan deteksi konflik, chown, buat folder/file, copy/move/unduh batch, rename, chmod, dan hapus.
 - **Server Tools** — log viewer (systemd/file kustom, filter, live tail, ekspor), panel Docker (container, image, compose, stats, shell), dan process manager (cari, sortir, kill aman).
+- **App Store 2.0** — 33 paket server dalam 9 kategori, pencarian, filter terpasang/update, versi terpasang & status service, detail aplikasi + dokumentasi, update WP-CLI/Composer, segarkan indeks repo, deteksi konflik, dan copot dengan opsi hapus konfigurasi.
 - **VPS Doctor** — satu ketukan untuk memeriksa load, memori, swap, disk & inode, service gagal, update, reboot, container tidak sehat, NTP, OOM, dan error journal, dengan skor 0–100.
 - **SSL & domain monitor** — masa berlaku sertifikat, status HTTP, redirect, HSTS, dan issuer per domain; domain disimpan per server dan dicek otomatis di latar belakang.
 - **Panel keamanan** — firewall, fail2ban, kebijakan SSH root/password, login gagal 24 jam, login terakhir, port terbuka, update tertunda, dan skor risiko.
@@ -50,6 +51,7 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Widget & Quick Settings tile** — status server terakhir di home screen, tile status di panel Quick Settings, dan tombol pasang tile otomatis di Android 13+.
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
+- **Baru di 1.11.0** — App Store 2.0: 33 aplikasi, kategori, filter, versi & status service, detail aplikasi, update tool custom, purge, dan pre-install check.
 - **Baru di 1.6.8** — Bubble AI Assistant fase tidak lagi menampilkan indikator menulis/fase lama setelah proses selesai.
 - **Baru di 1.6.7** — Bubble AI Assistant fase selalu bisa dibuka (log proses) saat ada aktivitas; ikon fase di log proses kini bisa diklik untuk membuka detail fase.
 - **Baru di 1.6.5** — Bubble AI Assistant bisa diklik untuk membuka Log proses (fase + detail aktivitas, live).

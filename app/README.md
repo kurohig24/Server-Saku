@@ -24,8 +24,12 @@ membulat, grid halus, dan mode gelap.
   dengan proteksi PID kritis).
 - **Cron scheduler** — lihat, tambah, aktif/nonaktifkan, dan hapus cron job
   crontab user SSH dengan preset jadwal atau ekspresi kustom.
-- **App Store** — pasang paket server populer (Nginx, MariaDB, PostgreSQL,
-  Redis, Docker, WP-CLI, fail2ban, dll.) lewat apt/dnf dengan konfirmasi sudo.
+- **App Store 2.0** — 33 paket server dalam 9 kategori (web, database,
+  runtime, DevOps, keamanan, monitoring, backup, jaringan, utilitas). Cari,
+  filter terpasang/update, lihat versi terpasang & status service, detail
+  aplikasi + dokumentasi, segarkan indeks repo, update tool custom (WP-CLI,
+  Composer), serta copot dengan opsi hapus konfigurasi. Mendukung apt dan dnf
+  dengan pengecekan konflik (Nginx vs Apache) dan post-install service enable.
 - **Database manager** — kelola MySQL/MariaDB dan PostgreSQL: daftar database
   + ukuran, user, buat database/user baru, dan hapus database.
 - **WP Toolkit** — deteksi instalasi WordPress, cek versi & update plugin/tema,

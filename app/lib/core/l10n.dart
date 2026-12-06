@@ -1051,6 +1051,78 @@ abstract final class L10n {
     'store.updatedCount': ('{count} paket diperbarui.', '{count} packages updated.'),
     'store.updates': ('{count} update', '{count} updates'),
 
+    // App Store 2.0
+    'store.cat.web': ('Web', 'Web'),
+    'store.cat.database': ('Database', 'Database'),
+    'store.cat.runtime': ('Runtime', 'Runtime'),
+    'store.cat.devops': ('DevOps', 'DevOps'),
+    'store.cat.security': ('Keamanan', 'Security'),
+    'store.cat.monitoring': ('Monitoring', 'Monitoring'),
+    'store.cat.backup': ('Backup', 'Backup'),
+    'store.cat.network': ('Jaringan', 'Network'),
+    'store.cat.utilities': ('Utilitas', 'Utilities'),
+    'store.viewAll': ('Semua', 'All'),
+    'store.viewInstalled': ('Terpasang', 'Installed'),
+    'store.viewUpdates': ('Ada update', 'Updates'),
+    'store.count': ('{count} aplikasi', '{count} apps'),
+    'store.details': ('Detail aplikasi', 'App details'),
+    'store.packageApt': ('Paket apt', 'apt package'),
+    'store.packageDnf': ('Paket dnf', 'dnf package'),
+    'store.packageManager': ('Package manager', 'Package manager'),
+    'store.serviceActive': ('Service aktif', 'Service active'),
+    'store.serviceInactive': ('Service mati', 'Service inactive'),
+    'store.notAvailable': ('Tidak tersedia', 'Not available'),
+    'store.notAvailableBody': (
+      '{name} belum tersedia untuk package manager {manager}.',
+      '{name} is not available for {manager}.',
+    ),
+    'store.refreshRepo': ('Segarkan repo', 'Refresh repos'),
+    'store.refreshRepoTitle': (
+      'Segarkan indeks paket?',
+      'Refresh package index?',
+    ),
+    'store.refreshRepoBody': (
+      'Indeks apt/dnf akan diperbarui agar status update lebih akurat.',
+      'The apt/dnf index will be refreshed so update status is accurate.',
+    ),
+    'store.refreshingRepo': (
+      'Menyegarkan indeks paket…',
+      'Refreshing package index…',
+    ),
+    'store.repoRefreshed': (
+      'Indeks paket diperbarui.',
+      'Package index refreshed.',
+    ),
+    'store.updatingTitle': ('Memperbarui paket', 'Updating packages'),
+    'store.uninstallingTitle': ('Mencopot paket', 'Uninstalling packages'),
+    'store.purgingTitle': (
+      'Mencopot & menghapus konfigurasi',
+      'Removing package and config',
+    ),
+    'store.purge': ('Copot + hapus config', 'Remove + delete config'),
+    'store.purgeTitle': (
+      'Copot {name} dan hapus konfigurasi?',
+      'Remove {name} and delete config?',
+    ),
+    'store.purgeBody': (
+      'Paket {pkg} beserta file konfigurasinya akan dihapus. Data aplikasi bisa ikut hilang.',
+      'Package {pkg} and its configuration files will be removed. App data may be lost.',
+    ),
+    'store.purgedOk': (
+      '{name} dicopot dan konfigurasinya dihapus.',
+      '{name} removed and config deleted.',
+    ),
+    'store.docs': ('Dokumentasi', 'Documentation'),
+    'store.updateCustom': ('Perbarui tool', 'Update tool'),
+    'store.conflictTitle': ('Konflik aplikasi', 'App conflict'),
+    'store.conflictBody': (
+      '{name} biasanya tidak berjalan bersama {conflicts}. Copot atau hentikan dulu aplikasi tersebut.',
+      '{name} usually does not run alongside {conflicts}. Remove or stop it first.',
+    ),
+    'store.available': ('Tersedia', 'Available'),
+    'store.versionValue': ('Versi {version}', 'Version {version}'),
+
+
     // Tema lanjutan
     'settings.accent': ('Warna aksen', 'Accent color'),
     'settings.accentSub': ('Timpa warna aksen preset tema.', 'Override the theme accent color.'),
