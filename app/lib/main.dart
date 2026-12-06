@@ -92,20 +92,25 @@ class AppView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final customAccent = state.customAccent != null
+        ? Color(state.customAccent!)
+        : state.dynamicColor && state.accentColor != null
+            ? Color(state.accentColor!)
+            : null;
     Widget app() => MaterialApp(
           title: 'Server Saku',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(
             Brightness.light,
-            seedColor: state.dynamicColor && state.accentColor != null
-                ? Color(state.accentColor!)
-                : null,
+            preset: AppThemes.byId(state.themeId),
+            fontId: state.fontPair,
+            seedColor: customAccent,
           ),
           darkTheme: buildTheme(
             Brightness.dark,
-            seedColor: state.dynamicColor && state.accentColor != null
-                ? Color(state.accentColor!)
-                : null,
+            preset: AppThemes.byId(state.themeId),
+            fontId: state.fontPair,
+            seedColor: customAccent,
           ),
           themeMode: state.dark ? ThemeMode.dark : ThemeMode.light,
           locale: L10n.locale,
@@ -357,7 +362,16 @@ class _MainShellState extends State<MainShell> {
             ? null
             : AppDock(
                 index: _index,
-                onDestination: (index) => setState(() => _index = index),
+                onDestination: (index) {
+                  setState(() => _index = index);
+                  // Saat tab Web dibuka, langsung pindai supaya domain baru
+                  // muncul tanpa menunggu siklus watcher.
+                  if (index == 2) {
+                    context
+                        .read<AppState>()
+                        .refreshWebApps(showSpinner: true);
+                  }
+                },
                 onSettings: () => Navigator.of(context).pushNamed('/settings'),
               ),
       ),

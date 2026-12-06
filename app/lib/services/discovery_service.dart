@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../data/models.dart';
 import 'ssh_service.dart';
 
@@ -19,6 +21,25 @@ class DiscoveryService {
   static const _opencodeStart =
       "pgrep -f 'opencode serve' >/dev/null || nohup /root/.opencode/bin/opencode serve --service >/root/.opencode/serve.log 2>&1 &";
   static const _opencodeStop = "pkill -f 'opencode serve' || true";
+
+  /// Port yang listen di VPS (web app lokal dibuka lewat tunnel SSH).
+  static const _portsScan =
+      'ss -tulpn 2>/dev/null | grep LISTEN | head -120';
+
+  /// Kumpulkan domain dari sumber yang umum dipakai VPS/panel:
+  /// Nginx (aaPanel, CyberPanel, CloudPanel), Apache, LiteSpeed,
+  /// Caddy, dan sertifikat Let's Encrypt.
+  static const _domainScan = r'''
+{
+  nginx -T 2>/dev/null | sed -n 's/^[[:space:]]*server_name[[:space:]]*//p' | sed 's/;$//' | tr ' ' '\n' | sed 's/^/nginx:/'
+  grep -RhoE --include='*.conf' '^[[:space:]]*server_name[[:space:]]+[^;]+' /etc/nginx /www/server/panel/vhost/nginx /www/server/nginx/conf /usr/local/nginx/conf 2>/dev/null | sed -E 's/^[[:space:]]*server_name[[:space:]]+//' | tr ' ' '\n' | sed 's/^/nginx:/'
+  grep -RhoE '^[[:space:]]*(ServerName|ServerAlias)[[:space:]]+[^[:space:]]+' /etc/apache2/sites-enabled /etc/apache2/conf-enabled /etc/httpd/conf /etc/httpd/conf.d 2>/dev/null | awk '{print "apache:" $2}'
+  grep -RhoE '^[[:space:]]*vhDomain[[:space:]]+[^[:space:]]+' /usr/local/lsws/conf 2>/dev/null | awk '{print "litespeed:" $2}'
+  grep -RhoE '^[[:space:]]*hostname:[[:space:]]*[^[:space:]]+' /etc/cloudflared ~/.cloudflared 2>/dev/null | awk '{print "cloudflared:" $2}'
+  grep -RhoE '^[[:space:]]*domains[[:space:]]*=.*' /etc/letsencrypt/renewal 2>/dev/null | sed -E 's/^[^=]*=[[:space:]]*//' | tr ',' '\n' | tr -d ' ' | sed 's/^/certbot:/'
+  awk '/^[[:space:]]*[A-Za-z0-9*][^[:space:]{]*\.[A-Za-z]{2,}.*\{/ {gsub(/,/," "); for (i=1;i<=NF;i++) if ($i ~ /\./) print "caddy:" $i}' /etc/caddy/Caddyfile 2>/dev/null
+} 2>/dev/null | grep -v ':$' | sort -u | head -160
+''';
 
   static const _ignoreUnits = {
     'acpid.service', 'apport.service', 'blk-availability.service',
@@ -48,8 +69,8 @@ class DiscoveryService {
   Future<DiscoveredSetup> discover() async {
     final results = await Future.wait([
       _run('''systemctl list-units --type=service --state=running --no-pager --plain 2>/dev/null | awk '{print \$1}' | grep '\\.service\$' | head -80'''),
-      _run('''ss -tulpn 2>/dev/null | grep LISTEN | head -80'''),
-      _run('''nginx -T 2>/dev/null | sed -n 's/^[[:space:]]*server_name[[:space:]]*//p' | sed 's/;\$//' | tr ' ' '\\n' | grep -v '^\$' | sort -u | head -40'''),
+      _run(_portsScan),
+      _run(_domainScan),
       _run('''ps -eo comm=,args= --sort=-%cpu 2>/dev/null | head -50'''),
     ]);
 
@@ -62,6 +83,21 @@ class DiscoveryService {
       rawSummary: '${services.length} layanan • ${webApps.length} web app',
     );
   }
+
+  /// Pemindaian ringan khusus web app + domain. Dipakai watcher realtime
+  /// supaya tidak ikut memindai systemd/proses setiap beberapa detik.
+  Future<List<WebAppDef>> discoverWebApps() async {
+    final results = await Future.wait([
+      _run(_portsScan),
+      _run(_domainScan),
+    ]);
+    return _webAppsFromPortsAndDomains(results[0], results[1]);
+  }
+
+  /// Parser murni (tanpa SSH) supaya bisa diuji unit test.
+  @visibleForTesting
+  static List<WebAppDef> parseWebApps(String portsRaw, String domainsRaw) =>
+      _webAppsFromPortsAndDomains(portsRaw, domainsRaw);
 
   Future<String> _run(String command) async {
     try {
@@ -107,51 +143,113 @@ class DiscoveryService {
     return result.take(20).toList();
   }
 
-  List<WebAppDef> _webAppsFromPortsAndDomains(String portsRaw, String domainsRaw) {
+  /// Port infrastruktur yang tidak perlu tampil sebagai web app.
+  static const _skipPorts = {
+    22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995,
+    3306, 5432, 6379, 11211, 27017,
+  };
+
+  static final _ipv4 = RegExp(r'^\d{1,3}(\.\d{1,3}){3}$');
+  static final _domainRe = RegExp(
+    r'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$',
+  );
+
+  static List<WebAppDef> _webAppsFromPortsAndDomains(
+      String portsRaw, String domainsRaw) {
     final apps = <WebAppDef>[];
     final seen = <String>{};
 
+    // Domain → sumber dengan prioritas terbaik (Nginx > panel > certbot).
+    final domainSources = <String, String>{};
     for (final raw in domainsRaw.split('\n')) {
-      final domain = raw.trim();
-      if (domain.isEmpty || domain == '_' || domain.contains('localhost')) continue;
-      if (!domain.contains('.')) continue;
+      final line = raw.trim();
+      if (line.isEmpty) continue;
+      final colon = line.indexOf(':');
+      final source = colon > 0 ? line.substring(0, colon) : 'server';
+      var domain =
+          (colon > 0 ? line.substring(colon + 1) : line).trim().toLowerCase();
+      if (domain.endsWith('.')) {
+        domain = domain.substring(0, domain.length - 1);
+      }
+      if (domain.startsWith('*.')) domain = domain.substring(2);
+      if (!_isDomain(domain)) continue;
+      final previous = domainSources[domain];
+      if (previous == null ||
+          _sourcePriority(source) < _sourcePriority(previous)) {
+        domainSources[domain] = source;
+      }
+    }
+
+    for (final entry in domainSources.entries) {
+      final domain = entry.key;
       if (seen.contains(domain)) continue;
       seen.add(domain);
       apps.add(WebAppDef(
         name: _prettyDomain(domain),
-        description: 'Terdeteksi dari konfigurasi Nginx',
+        description: '',
         iconKey: 'globe',
         url: 'https://$domain',
+        sourceKey: entry.value,
       ));
     }
 
     for (final line in portsRaw.split('\n')) {
       final parts = line.trim().split(RegExp(r'\s+'));
-      if (parts.length < 7 || !parts.contains('LISTEN')) continue;
-      final address = parts[3];
-      final user = parts[6];
+      if (parts.length < 6 || !parts.contains('LISTEN')) continue;
+      // Kolom `ss -tulpn`: netid state recv-q send-q LOCAL peer [process].
+      final address = parts[4];
+      final user = parts.length >= 7 ? parts[6] : '';
       final m = RegExp(r'^(\S+):(\d+)$').firstMatch(address);
-      final proc = RegExp(r'\("([^"]+)"').firstMatch(user);
-      if (m == null || proc == null) continue;
+      if (m == null) continue;
       final host = m.group(1)!;
       final port = int.tryParse(m.group(2)!) ?? 0;
-      if (port == 22 || port == 80 || port == 443 || port == 53 || port < 1024) continue;
-      if (!host.startsWith('127.0.0.1') && !host.startsWith('[::1]')) continue;
-      final processName = proc.group(1)!;
+      if (port < 1024 || _skipPorts.contains(port)) continue;
+      if (!_isLocalBind(host)) continue;
+      // Tanpa root, `ss` tidak selalu menampilkan nama proses.
+      final processName =
+          RegExp(r'\("([^"]+)"').firstMatch(user)?.group(1) ?? 'port';
       if (seen.contains('port:$port')) continue;
       seen.add('port:$port');
       apps.add(WebAppDef(
         name: '${_prettyName(processName)} :$port',
-        description: 'Port lokal • dibuka lewat tunnel SSH',
-        iconKey: _iconFor(processName),
+        description: '',
+        iconKey: processName == 'port' ? 'globe' : _iconFor(processName),
         url: '',
         remoteHost: '127.0.0.1',
         remotePort: port,
+        sourceKey: 'port',
       ));
     }
 
-    return apps.take(16).toList();
+    return apps.take(32).toList();
   }
+
+  static bool _isDomain(String domain) {
+    if (domain.isEmpty || domain == '_') return false;
+    if (domain.contains('localhost')) return false;
+    if (!domain.contains('.') || domain.length > 253) return false;
+    if (_ipv4.hasMatch(domain)) return false;
+    return _domainRe.hasMatch(domain);
+  }
+
+  /// Alamat bind yang tetap bisa dijangkau lewat `127.0.0.1` dari VPS.
+  static bool _isLocalBind(String host) {
+    if (host == '*' || host == '::' || host == '[::]' || host == '0.0.0.0') {
+      return true;
+    }
+    final cleaned = host.replaceAll('[', '').replaceAll(']', '');
+    return cleaned == '::1' || cleaned.startsWith('127.');
+  }
+
+  static int _sourcePriority(String source) => switch (source) {
+        'nginx' => 0,
+        'litespeed' => 1,
+        'apache' => 2,
+        'cloudflared' => 3,
+        'caddy' => 4,
+        'certbot' => 5,
+        _ => 6,
+      };
 
   static String _prettyName(String value) {
     final cleaned = value.replaceAll(RegExp(r'\.service$'), '').replaceAll('@', ' ');

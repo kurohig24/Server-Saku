@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.0 (32) — 2026-12-07
+
+- **Nginx Site Manager** — daftar vhost standar (`sites-available`, `sites-enabled`, `conf.d`), aktif/nonaktif, hapus, tambah reverse proxy + WebSocket, reload dengan `nginx -t`. Vhost panel tetap read-only.
+- **Database lanjutan** — ekspor `.sql` ke folder Documents, impor `.sql` via SFTP, query console dengan konfirmasi untuk statement yang menulis data, kelola grant/revoke, buat/hapus user, ganti password.
+- **App Store lanjutan** — deteksi paket yang bisa di-update, update satuan atau semua, uninstall, log instalasi realtime dari server.
+- **WP Toolkit lanjutan** — daftar plugin/tema + update satuan, maintenance mode, buat situs WordPress baru lengkap dengan database dan vhost Nginx opsional.
+- **Tema & font** — warna aksen kustom, 6 pasangan font, pratinjau tema full-screen sebelum diterapkan.
+- **Animasi** — transisi halaman fade, kartu mengecil saat ditekan, skeleton shimmer.
+
 ## 1.9.1 (31) — 2026-12-05
 
 - **Chatbot-only** — eksperimen kantor 3D Claw3D dihapus (layar, service, adapter, route, entri Setelan); tab AI kembali langsung membuka chatbot.

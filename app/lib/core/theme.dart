@@ -177,7 +177,110 @@ abstract final class AppThemes {
     gradient: [Color(0xFF6C8FE0), Color(0xFF4C6FBF), Color(0xFF2D4A8A)],
   );
 
-  static const all = [saku, ocean, forest, sunset, lavender, midnight];
+  static const kali = AppThemePreset(
+    id: 'kali',
+    seed: Color(0xFF3FA9D9),
+    accentDeep: Color(0xFF1E6F94),
+    lightBackground: Color(0xFFEAF1F5),
+    lightSurface: Color(0xFFF5F9FC),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF070B0E),
+    darkSurface: Color(0xFF0F151A),
+    darkSurfaceAlt: Color(0xFF182129),
+    lightLine: Color(0xFFCBD9E2),
+    darkLine: Color(0xFF263440),
+    gradient: [Color(0xFF59C7F0), Color(0xFF2A87B3), Color(0xFF12506E)],
+  );
+
+  static const aapanel = AppThemePreset(
+    id: 'aapanel',
+    seed: Color(0xFF2AA84A),
+    accentDeep: Color(0xFF1B7A33),
+    lightBackground: Color(0xFFEDF7EF),
+    lightSurface: Color(0xFFF6FCF7),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF07130B),
+    darkSurface: Color(0xFF0E2114),
+    darkSurfaceAlt: Color(0xFF16301D),
+    lightLine: Color(0xFFCDE6D3),
+    darkLine: Color(0xFF24422C),
+    gradient: [Color(0xFF57C96F), Color(0xFF2AA84A), Color(0xFF186B2C)],
+  );
+
+  static const naruto = AppThemePreset(
+    id: 'naruto',
+    seed: Color(0xFFF08A24),
+    accentDeep: Color(0xFFB85C0E),
+    lightBackground: Color(0xFFFFF3E4),
+    lightSurface: Color(0xFFFFF9F1),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF0B1220),
+    darkSurface: Color(0xFF111B2E),
+    darkSurfaceAlt: Color(0xFF1A2740),
+    lightLine: Color(0xFFF2D8B8),
+    darkLine: Color(0xFF2C3D5C),
+    gradient: [Color(0xFFFFC24D), Color(0xFFF08A24), Color(0xFFB85C0E)],
+  );
+
+  static const onePiece = AppThemePreset(
+    id: 'onepiece',
+    seed: Color(0xFFD64545),
+    accentDeep: Color(0xFF9E2F3A),
+    lightBackground: Color(0xFFFFF3E6),
+    lightSurface: Color(0xFFFFFAF3),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF081824),
+    darkSurface: Color(0xFF0E2433),
+    darkSurfaceAlt: Color(0xFF153144),
+    lightLine: Color(0xFFF0D9BF),
+    darkLine: Color(0xFF24465C),
+    gradient: [Color(0xFFF4C542), Color(0xFFD64545), Color(0xFF8E2A33)],
+  );
+
+  static const blackClover = AppThemePreset(
+    id: 'blackclover',
+    seed: Color(0xFF2E9E63),
+    accentDeep: Color(0xFF1C6E44),
+    lightBackground: Color(0xFFEEF6F1),
+    lightSurface: Color(0xFFF7FCF9),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF050A07),
+    darkSurface: Color(0xFF0C1710),
+    darkSurfaceAlt: Color(0xFF142419),
+    lightLine: Color(0xFFCFE4D7),
+    darkLine: Color(0xFF223A2A),
+    gradient: [Color(0xFFD9B44A), Color(0xFF2E9E63), Color(0xFF144C2F)],
+  );
+
+  static const waifu = AppThemePreset(
+    id: 'waifu',
+    seed: Color(0xFFE86FA6),
+    accentDeep: Color(0xFFB34A82),
+    lightBackground: Color(0xFFFFF0F6),
+    lightSurface: Color(0xFFFFF8FB),
+    lightSurfaceAlt: Colors.white,
+    darkBackground: Color(0xFF1B1016),
+    darkSurface: Color(0xFF271821),
+    darkSurfaceAlt: Color(0xFF37222E),
+    lightLine: Color(0xFFF3D3E2),
+    darkLine: Color(0xFF4A3040),
+    gradient: [Color(0xFFFFB3D1), Color(0xFFE86FA6), Color(0xFFB34A82)],
+  );
+
+  static const all = [
+    saku,
+    ocean,
+    forest,
+    sunset,
+    lavender,
+    midnight,
+    kali,
+    aapanel,
+    naruto,
+    onePiece,
+    blackClover,
+    waifu,
+  ];
 
   static AppThemePreset byId(String? id) => all.firstWhere(
         (theme) => theme.id == id,
@@ -185,6 +288,38 @@ abstract final class AppThemes {
       );
 
   static String normalize(String? id) => byId(id).id;
+}
+
+abstract final class AppFonts {
+  static const all = [
+    'saku',
+    'modern',
+    'tech',
+    'soft',
+    'editorial',
+    'rounded',
+  ];
+
+  static TextStyle display(String? id) => switch (id) {
+        'modern' => GoogleFonts.outfit(),
+        'tech' => GoogleFonts.spaceGrotesk(),
+        'soft' => GoogleFonts.nunito(),
+        'editorial' => GoogleFonts.playfairDisplay(),
+        'rounded' => GoogleFonts.rubik(),
+        _ => GoogleFonts.baloo2(),
+      };
+
+  static TextStyle body(String? id) => switch (id) {
+        'modern' => GoogleFonts.inter(),
+        'tech' => GoogleFonts.inter(),
+        'soft' => GoogleFonts.nunito(),
+        'editorial' => GoogleFonts.lora(),
+        'rounded' => GoogleFonts.rubik(),
+        _ => GoogleFonts.plusJakartaSans(),
+      };
+
+  static String normalize(String? id) =>
+      all.contains(id) ? id! : 'saku';
 }
 
 extension AppThemeX on BuildContext {
@@ -219,11 +354,12 @@ ThemeData buildTheme(
   Brightness brightness, {
   Color? seedColor,
   AppThemePreset? preset,
+  String fontId = 'saku',
 }) {
   final dark = brightness == Brightness.dark;
   final design = preset ?? Palette.themePreset;
-  final display = GoogleFonts.baloo2();
-  final body = GoogleFonts.plusJakartaSans();
+  final display = AppFonts.display(fontId);
+  final body = AppFonts.body(fontId);
   final seed = seedColor ?? design.seed;
   final baseScheme = ColorScheme.fromSeed(
     seedColor: seed,
@@ -249,6 +385,16 @@ ThemeData buildTheme(
     scaffoldBackgroundColor: background,
     colorScheme: scheme,
     splashFactory: InkSparkle.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+      },
+    ),
     visualDensity: VisualDensity.standard,
     textTheme: TextTheme(
       displayLarge: display.copyWith(
@@ -396,9 +542,19 @@ ThemeData buildTheme(
     ),
     chipTheme: ChipThemeData(
       backgroundColor: dark ? design.darkSurfaceAlt : design.lightSurfaceAlt,
+      selectedColor: primary.withValues(alpha: dark ? 0.30 : 0.16),
       side: BorderSide(color: line),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: body.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+      labelStyle: body.copyWith(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: dark ? Palette.cream : Palette.ink,
+      ),
+      secondaryLabelStyle: body.copyWith(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: dark ? Palette.cream : Palette.ink,
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),

@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'l10n.dart';
 import 'theme.dart';
 
-class SoftCard extends StatelessWidget {
+class SoftCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color? color;
@@ -29,34 +29,45 @@ class SoftCard extends StatelessWidget {
   });
 
   @override
+  State<SoftCard> createState() => _SoftCardState();
+}
+
+class _SoftCardState extends State<SoftCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
-      padding: padding,
+      padding: widget.padding,
       decoration: BoxDecoration(
-        color: gradient == null
-            ? (color ?? context.surfaceAlt)
+        color: widget.gradient == null
+            ? (widget.color ?? context.surfaceAlt)
             : null,
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(radius),
+        gradient: widget.gradient,
+        borderRadius: BorderRadius.circular(widget.radius),
         border: Border.all(
-          color: borderColor ?? context.border,
-          width: borderWidth,
+          color: widget.borderColor ?? context.border,
+          width: widget.borderWidth,
         ),
-        boxShadow: shadow ? context.softShadow : null,
+        boxShadow: widget.shadow ? context.softShadow : null,
       ),
-      child: child,
+      child: widget.child,
     );
-    if (onTap == null) return card;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap!();
-        },
-        borderRadius: BorderRadius.circular(radius),
+    if (widget.onTap == null) return card;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onTap!();
+      },
+      child: AnimatedScale(
+        scale: _pressed ? 0.975 : 1,
+        duration: const Duration(milliseconds: 130),
+        curve: Curves.easeOut,
         child: card,
       ),
     );
@@ -553,7 +564,7 @@ class GridTexture extends CustomPainter {
 }
 
 /// Placeholder shimmer ringan untuk skeleton loader.
-class Skeleton extends StatelessWidget {
+class Skeleton extends StatefulWidget {
   final double width;
   final double height;
   final double radius;
@@ -566,17 +577,38 @@ class Skeleton extends StatelessWidget {
   });
 
   @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  late final Animation<double> _alpha = Tween<double>(
+    begin: 0.45,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.55, end: 1.0),
-      duration: const Duration(milliseconds: 800),
-      builder: (context, value, _) {
+    return AnimatedBuilder(
+      animation: _alpha,
+      builder: (context, _) {
         return Container(
-          width: width,
-          height: height,
+          width: widget.width,
+          height: widget.height,
           decoration: BoxDecoration(
-            color: context.surfaceAlt.withValues(alpha: value),
-            borderRadius: BorderRadius.circular(radius),
+            color: context.surfaceAlt.withValues(alpha: _alpha.value),
+            borderRadius: BorderRadius.circular(widget.radius),
           ),
         );
       },

@@ -22,6 +22,14 @@ membulat, grid halus, dan mode gelap.
   filter level, live tail, export), panel Docker (container, image, compose,
   stats, shell), dan process manager (cari, sortir, auto-refresh, SIGTERM/SIGKILL
   dengan proteksi PID kritis).
+- **Cron scheduler** — lihat, tambah, aktif/nonaktifkan, dan hapus cron job
+  crontab user SSH dengan preset jadwal atau ekspresi kustom.
+- **App Store** — pasang paket server populer (Nginx, MariaDB, PostgreSQL,
+  Redis, Docker, WP-CLI, fail2ban, dll.) lewat apt/dnf dengan konfirmasi sudo.
+- **Database manager** — kelola MySQL/MariaDB dan PostgreSQL: daftar database
+  + ukuran, user, buat database/user baru, dan hapus database.
+- **WP Toolkit** — deteksi instalasi WordPress, cek versi & update plugin/tema,
+  pasang WP-CLI, dan perbarui core + plugin + tema + skema database sekali tap.
 - **VPS Doctor** — satu tombol untuk memeriksa load, memori, swap, disk & inode,
   service gagal, update tertunda, kebutuhan reboot, container tidak sehat, NTP,
   OOM, dan error journal. Hasil diberi skor 0–100.
@@ -61,7 +69,8 @@ membulat, grid halus, dan mode gelap.
   jam tenang yang bisa diatur.
 - **UI** — tema cream–tangerine yang dimodernkan: kartu lembut, gradien,
   sudut besar, Plus Jakarta Sans + Baloo 2, dock mengambang, ikon launcher
-  kucing oren, dan mode gelap.
+  kucing oren, dan mode gelap. Tersedia 12 preset tema, termasuk Kali Linux,
+  AA Panel, Naruto, One Piece, Black Clover, dan Waifu.
 
 ## Build
 

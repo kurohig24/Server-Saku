@@ -18,6 +18,7 @@ import '../services/platform_service.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
 import 'settings/server_settings_screen.dart';
+import 'theme_preview_screen.dart';
 import '../core/confirm.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -248,7 +249,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: Column(
+            child: SingleChildScrollView(
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -274,13 +276,149 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _ThemeTile(
                         preset: preset,
                         selected: preset.id == current,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ThemePreviewScreen(themeId: preset.id),
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static const _accentOptions = <Color>[
+    Palette.tangerine,
+    Color(0xFF2C7DA0),
+    Palette.pine,
+    Palette.rose,
+    Palette.lavender,
+    Palette.mint,
+    Color(0xFFE86FA6),
+    Color(0xFFF4C542),
+    Color(0xFF4C6FBF),
+    Color(0xFF2AA84A),
+    Color(0xFF8E6CEF),
+    Color(0xFF00A6A6),
+  ];
+
+  Future<void> _pickAccent() async {
+    final state = context.read<AppState>();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final current = state.customAccent;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.t('settings.accent'),
+                  style: ctx.theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  L10n.t('settings.accentSub'),
+                  style: ctx.theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    _AccentDot(
+                      color: state.dark ? Palette.cream : Palette.ink,
+                      label: L10n.t('theme.followPreset'),
+                      selected: current == null,
+                      onTap: () async {
+                        await state.setCustomAccent(null);
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      },
+                    ),
+                    for (final color in _accentOptions)
+                      _AccentDot(
+                        color: color,
+                        label: _hex(color),
+                        selected: current == color.toARGB32(),
                         onTap: () async {
-                          await state.setTheme(preset.id);
+                          await state.setCustomAccent(color.toARGB32());
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
                       ),
                   ],
                 ),
+                const SizedBox(height: 14),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static String _hex(Color color) =>
+      '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
+
+  Future<void> _pickFont() async {
+    final state = context.read<AppState>();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.t('settings.font'),
+                  style: ctx.theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  L10n.t('settings.fontSub'),
+                  style: ctx.theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                for (final id in AppFonts.all)
+                  RadioListTile<String>(
+                    value: id,
+                    groupValue: state.fontPair,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      L10n.t('font.$id'),
+                      style: AppFonts.display(id).copyWith(fontSize: 15),
+                    ),
+                    subtitle: Text(
+                      'The quick brown fox · 1234567890',
+                      style: AppFonts.body(id).copyWith(
+                        fontSize: 11.5,
+                        color: ctx.theme.textTheme.bodySmall?.color,
+                      ),
+                    ),
+                    onChanged: (value) async {
+                      if (value == null) return;
+                      await state.setFontPair(value);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                  ),
               ],
             ),
           ),
@@ -477,6 +615,24 @@ Future<void> _editServerNote() async {
             color: Palette.lavender,
             keywords: 'tema theme warna palet palette warna latar',
             onTap: _pickTheme,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.accent'),
+            subtitle: state.customAccent == null
+                ? L10n.t('theme.followPreset')
+                : _hex(Color(state.customAccent!)),
+            icon: Icons.color_lens_rounded,
+            color: Palette.rose,
+            keywords: 'aksen accent warna utama custom',
+            onTap: _pickAccent,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.font'),
+            subtitle: L10n.t('font.${state.fontPair}'),
+            icon: Icons.text_fields_rounded,
+            color: Palette.lavender,
+            keywords: 'font huruf tipografi typography',
+            onTap: _pickFont,
           ),
           _SettingsEntry(
             title: L10n.t('settings.dark'),
@@ -1145,6 +1301,63 @@ class _ThemeTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AccentDot extends StatelessWidget {
+  const _AccentDot({
+    required this.color,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? context.text : context.border,
+                width: selected ? 3 : 1,
+              ),
+            ),
+            child: selected
+                ? Icon(
+                    Icons.check_rounded,
+                    size: 22,
+                    color: color.computeLuminance() > 0.6
+                        ? Palette.ink
+                        : Colors.white,
+                  )
+                : null,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              color: selected ? context.text : context.textSoft,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -14,6 +14,8 @@ class AppStore {
   static const _webAppsKey = 'webapp_defs';
   static const _themeKey = 'dark_mode';
   static const _themePresetKey = 'theme_preset';
+  static const _customAccentKey = 'custom_accent';
+  static const _fontPairKey = 'font_pair';
   static const _dynamicColorKey = 'dynamic_color';
   static const _languageKey = 'app_language';
   static const _widgetHostKey = 'widget_host';
@@ -153,6 +155,30 @@ class AppStore {
   Future<void> saveThemePreset(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_themePresetKey, value);
+  }
+
+  Future<int?> loadCustomAccent() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_customAccentKey);
+  }
+
+  Future<void> saveCustomAccent(int? value) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (value == null) {
+      await prefs.remove(_customAccentKey);
+    } else {
+      await prefs.setInt(_customAccentKey, value);
+    }
+  }
+
+  Future<String> loadFontPair() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_fontPairKey) ?? 'saku';
+  }
+
+  Future<void> saveFontPair(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_fontPairKey, value);
   }
 
   Future<bool> loadDynamicColor() async {
@@ -363,6 +389,8 @@ class AppStore {
       'settings': {
         'dark': await loadDarkMode(),
         'themePreset': await loadThemePreset(),
+        'customAccent': await loadCustomAccent(),
+        'fontPair': await loadFontPair(),
         'dynamicColor': await loadDynamicColor(),
         'language': await loadLanguage(),
       },
@@ -415,6 +443,12 @@ class AppStore {
       if (settings['dark'] is bool) await saveDarkMode(settings['dark'] as bool);
       if (settings['themePreset'] is String) {
         await saveThemePreset(settings['themePreset'] as String);
+      }
+      if (settings['customAccent'] is int) {
+        await saveCustomAccent(settings['customAccent'] as int);
+      }
+      if (settings['fontPair'] is String) {
+        await saveFontPair(settings['fontPair'] as String);
       }
       if (settings['dynamicColor'] is bool) {
         await saveDynamicColor(settings['dynamicColor'] as bool);

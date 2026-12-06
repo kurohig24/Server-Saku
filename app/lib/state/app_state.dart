@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/l10n.dart';
@@ -20,7 +21,7 @@ import '../services/ssh_service.dart';
 import '../services/transfer_service.dart';
 import '../services/update_service.dart';
 
-class AppState extends ChangeNotifier {
+class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final ssh = SshService();
   final store = AppStore();
   final audit = AuditService.instance;
@@ -36,6 +37,8 @@ class AppState extends ChangeNotifier {
   List<WebAppDef> webApps = List.unmodifiable(defaultWebApps);
   bool dark = false;
   String themeId = 'saku';
+  int? customAccent;
+  String fontPair = 'saku';
   bool dynamicColor = true;
   int? accentColor;
   String language = 'id';
@@ -72,8 +75,17 @@ class AppState extends ChangeNotifier {
   Timer? _alertTimer;
   Map<String, String> _lastStatuses = {};
 
+  /// Watcher web app/domain: pindai ringan tiap 20 detik saat terhubung
+  /// dan aplikasi di foreground supaya entri baru muncul tanpa manual.
+  static const webAppsRefreshInterval = Duration(seconds: 20);
+  Timer? _webAppsTimer;
+  bool _webAppsScanning = false;
+  DateTime? lastWebAppsScan;
+  bool webAppsRefreshing = false;
+
   AppState() {
     ssh.onReconnect = reconnect;
+    WidgetsBinding.instance.addObserver(this);
   }
 
   bool get isConnected => ssh.isConnected;
@@ -106,6 +118,16 @@ class AppState extends ChangeNotifier {
       themeId = 'saku';
     }
     Palette.themePreset = AppThemes.byId(themeId);
+    try {
+      customAccent = await store.loadCustomAccent();
+    } catch (_) {
+      customAccent = null;
+    }
+    try {
+      fontPair = AppFonts.normalize(await store.loadFontPair());
+    } catch (_) {
+      fontPair = 'saku';
+    }
     try {
       dynamicColor = await store.loadDynamicColor();
     } catch (_) {
@@ -217,6 +239,8 @@ class AppState extends ChangeNotifier {
         await store.saveDiscovery(serverKey!, services, webApps);
       }
       _startAlerts();
+      _startWebAppsWatch();
+      unawaited(refreshWebApps());
       await PlatformService.startBackground();
       await refreshWidget();
     } catch (e) {
@@ -442,7 +466,80 @@ class AppState extends ChangeNotifier {
     if (found.services.isNotEmpty) services = found.services;
     if (found.webApps.isNotEmpty) webApps = found.webApps;
     await store.saveDiscovery(serverKey!, services, webApps);
+    lastWebAppsScan = DateTime.now();
+    _startWebAppsWatch();
     notifyListeners();
+  }
+
+  /// Pindai ulang web app & domain tanpa memindai layanan systemd.
+  /// Dipanggil otomatis oleh watcher (20 dtk) dan oleh tarik-untuk-refresh.
+  Future<void> refreshWebApps({bool showSpinner = false}) async {
+    if (!isConnected || serverKey == null || _webAppsScanning) return;
+    _webAppsScanning = true;
+    if (showSpinner) {
+      webAppsRefreshing = true;
+      notifyListeners();
+    }
+    var changed = false;
+    try {
+      final found = await discovery.discoverWebApps();
+      if (found.isNotEmpty && !_sameWebApps(found, webApps)) {
+        webApps = List.unmodifiable(found);
+        await store.saveDiscovery(serverKey!, services, webApps);
+        changed = true;
+      }
+    } catch (_) {
+      // Koneksi bisa putus sesaat; pertahankan daftar terakhir yang valid.
+    } finally {
+      _webAppsScanning = false;
+      webAppsRefreshing = false;
+      lastWebAppsScan = DateTime.now();
+      if (changed || showSpinner) notifyListeners();
+    }
+  }
+
+  static bool _sameWebApps(List<WebAppDef> a, List<WebAppDef> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].name != b[i].name ||
+          a[i].url != b[i].url ||
+          a[i].description != b[i].description ||
+          a[i].iconKey != b[i].iconKey ||
+          a[i].remoteHost != b[i].remoteHost ||
+          a[i].remotePort != b[i].remotePort ||
+          a[i].sourceKey != b[i].sourceKey) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void _startWebAppsWatch() {
+    _webAppsTimer?.cancel();
+    if (!isConnected) return;
+    _webAppsTimer = Timer.periodic(
+      webAppsRefreshInterval,
+      (_) => refreshWebApps(),
+    );
+  }
+
+  void _stopWebAppsWatch() {
+    _webAppsTimer?.cancel();
+    _webAppsTimer = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (isConnected) {
+        _startWebAppsWatch();
+        unawaited(refreshWebApps());
+      }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _stopWebAppsWatch();
+    }
   }
 
   void _startAlerts() {
@@ -554,6 +651,7 @@ class AppState extends ChangeNotifier {
   void disconnect() {
     _alertTimer?.cancel();
     _alertTimer = null;
+    _stopWebAppsWatch();
     markWidgetOffline();
     PlatformService.stopBackground();
     files.resetHome();
@@ -578,6 +676,18 @@ class AppState extends ChangeNotifier {
     themeId = AppThemes.normalize(id);
     Palette.themePreset = AppThemes.byId(themeId);
     await store.saveThemePreset(themeId);
+    notifyListeners();
+  }
+
+  Future<void> setCustomAccent(int? value) async {
+    customAccent = value;
+    await store.saveCustomAccent(value);
+    notifyListeners();
+  }
+
+  Future<void> setFontPair(String id) async {
+    fontPair = AppFonts.normalize(id);
+    await store.saveFontPair(fontPair);
     notifyListeners();
   }
 
@@ -632,6 +742,8 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _alertTimer?.cancel();
+    _stopWebAppsWatch();
+    WidgetsBinding.instance.removeObserver(this);
     ssh.disconnect();
     super.dispose();
   }

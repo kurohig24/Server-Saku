@@ -16,6 +16,11 @@ import 'security_screen.dart';
 import 'ssl_monitor_screen.dart';
 import 'transfers_screen.dart';
 import 'audit_log_screen.dart';
+import 'app_store_screen.dart';
+import 'cron_screen.dart';
+import 'database_screen.dart';
+import 'nginx_sites_screen.dart';
+import 'wp_toolkit_screen.dart';
 
 class OpsScreen extends StatefulWidget {
   const OpsScreen({super.key});
@@ -166,6 +171,59 @@ class _OpsScreenState extends State<OpsScreen> {
               badge: L10n.t('proc.autoRefresh'),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ProcessesScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.storefront_rounded,
+              color: Palette.mint,
+              title: L10n.t('store.title'),
+              subtitle: L10n.t('store.subtitle'),
+              badge: L10n.t('ops.open'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AppStoreScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.schedule_rounded,
+              color: Palette.lavender,
+              title: L10n.t('cron.title'),
+              subtitle: L10n.t('cron.subtitle'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CronScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.storage_rounded,
+              color: Palette.sky,
+              title: L10n.t('db.title'),
+              subtitle: L10n.t('db.subtitle'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DatabaseScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.wordpress_rounded,
+              color: Palette.pine,
+              title: L10n.t('wp.title'),
+              subtitle: L10n.t('wp.subtitle'),
+              badge: 'wp-cli',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WpToolkitScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.dns_rounded,
+              color: Palette.pine,
+              title: L10n.t('nginx.title'),
+              subtitle: L10n.t('nginx.subtitle'),
+              badge: 'vhost',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const NginxSitesScreen()),
               ),
             ),
             const SizedBox(height: 12),

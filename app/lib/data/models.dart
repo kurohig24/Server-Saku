@@ -156,6 +156,10 @@ class WebAppDef {
   final String remoteHost;
   final int? remotePort;
 
+  /// Sumber deteksi: `nginx`, `apache`, `litespeed`, `caddy`, `certbot`,
+  /// `port`, atau kosong untuk entri manual. Dipakai UI untuk label sumber.
+  final String sourceKey;
+
   const WebAppDef({
     required this.name,
     required this.description,
@@ -163,6 +167,7 @@ class WebAppDef {
     required this.url,
     this.remoteHost = '127.0.0.1',
     this.remotePort,
+    this.sourceKey = '',
   });
 
   bool get isTunneled => remotePort != null && remotePort! > 0;
@@ -174,6 +179,7 @@ class WebAppDef {
         'url': url,
         'remoteHost': remoteHost,
         'remotePort': remotePort,
+        'sourceKey': sourceKey,
       };
 
   factory WebAppDef.fromJson(Map<String, dynamic> json) => WebAppDef(
@@ -183,6 +189,7 @@ class WebAppDef {
         url: json['url'] as String? ?? '',
         remoteHost: json['remoteHost'] as String? ?? '127.0.0.1',
         remotePort: (json['remotePort'] as num?)?.toInt(),
+        sourceKey: json['sourceKey'] as String? ?? '',
       );
 }
 
