@@ -19,6 +19,7 @@ import 'audit_log_screen.dart';
 import 'app_store_screen.dart';
 import 'cron_screen.dart';
 import 'database_screen.dart';
+import 'fleet_screen.dart';
 import 'nginx_sites_screen.dart';
 import 'runbook_screen.dart';
 import 'wp_toolkit_screen.dart';
@@ -205,6 +206,18 @@ class _OpsScreenState extends State<OpsScreen> {
               badge: 'baru',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const RunbookScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.hub_rounded,
+              color: Palette.sky,
+              title: 'Perintah multi-server',
+              subtitle:
+                  'Jalankan satu perintah di beberapa VPS sekaligus dan lihat hasil tiap server.',
+              badge: 'baru',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FleetScreen()),
               ),
             ),
             const SizedBox(height: 12),
