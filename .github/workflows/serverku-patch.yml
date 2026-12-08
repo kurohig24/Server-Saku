@@ -1,0 +1,55 @@
+name: Serverku Patch and Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Terapkan patch Serverku
+        run: python3 tools/serverku_patch.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Install dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build debug APK
+        working-directory: app
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: serverku-debug-apk
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Simpan hasil patch ke repo (hanya jika build sukses)
+        run: |
+          git config user.name "serverku-bot"
+          git config user.email "serverku-bot@users.noreply.github.com"
+          git add app/lib app/android/app/src tools
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk disimpan"
+          else
+            git commit -m "feat: Serverku - perbaikan tata letak, default bersih, metrik lebih akurat, ganti nama"
+            git push
+          fi
