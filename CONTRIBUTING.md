@@ -21,7 +21,7 @@ flutter build apk --debug
 
 - **Jangan pernah commit** kredensial VPS, `android/key.properties`, `*.jks`, token API, atau file `.env`.
 - Tambahkan string baru ke `lib/core/l10n.dart` dalam bahasa Indonesia **dan** Inggris.
-- Ikuti gaya neobrutalis yang ada: border hitam 2.5px, hard shadow, warna dari `lib/core/theme.dart`.
+- Ikuti gaya UI yang ada sejak v1.5.0: kartu lembut (radius besar, shadow halus, gradien), palet warna dan preset tema dari `lib/core/theme.dart` (`Palette` / `AppThemes`).
 - Untuk perubahan UI, sertakan screenshot sebelum/sesudah di PR.
 - Perubahan pada koneksi SSH/SFTP harus diuji dengan server nyata dan disertakan alasan teknisnya.
 
