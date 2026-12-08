@@ -1,10 +1,8 @@
 name: Flutter CI
 
+# Build otomatis dimatikan sementara selama pengembangan.
+# Jalan manual saja: tab Actions > Flutter CI > Run workflow.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
