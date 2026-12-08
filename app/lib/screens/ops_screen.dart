@@ -20,6 +20,7 @@ import 'app_store_screen.dart';
 import 'cron_screen.dart';
 import 'database_screen.dart';
 import 'nginx_sites_screen.dart';
+import 'runbook_screen.dart';
 import 'wp_toolkit_screen.dart';
 
 class OpsScreen extends StatefulWidget {
@@ -192,6 +193,18 @@ class _OpsScreenState extends State<OpsScreen> {
               subtitle: L10n.t('cron.subtitle'),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const CronScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.playlist_play_rounded,
+              color: Palette.tangerine,
+              title: 'Runbook',
+              subtitle:
+                  'Simpan urutan perintah (deploy, update, perawatan) dan jalankan sekali ketuk.',
+              badge: 'baru',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const RunbookScreen()),
               ),
             ),
             const SizedBox(height: 12),
