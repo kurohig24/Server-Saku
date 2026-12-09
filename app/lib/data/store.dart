@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
 import 'ops_models.dart';
+import 'playbook_models.dart';
 
 /// Password dan profile disimpan di Android Keystore, bukan SharedPreferences.
 class AppStore {
@@ -41,6 +42,9 @@ class AppStore {
   static const _alertSslKey = 'alert_ssl';
   static const _auditKey = 'audit_log';
   static const _domainsPrefix = 'monitor_domains_';
+  static const _playbooksKey = 'playbooks_custom';
+  static const _alertSnoozesKey = 'alert_snoozes';
+  static const _mutedServicesKey = 'alert_muted_services';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -60,6 +64,16 @@ class AppStore {
       _secure.write(key: _profileKey, value: jsonEncode(profile.toJson()));
 
   Future<void> clearProfile() => _secure.delete(key: _profileKey);
+
+  /// Rahasia tambahan (token push, password restic) tetap di Keystore.
+  Future<void> saveSecret(String key, String value) =>
+      _secure.write(key: 'saku_secret_$key', value: value);
+
+  Future<String?> readSecret(String key) =>
+      _secure.read(key: 'saku_secret_$key');
+
+  Future<void> deleteSecret(String key) =>
+      _secure.delete(key: 'saku_secret_$key');
 
   Future<List<ServerProfile>> loadProfiles() async {
     final raw = await _secure.read(key: _profilesKey);
@@ -310,6 +324,80 @@ class AppStore {
   Future<void> clearAlerts() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_alertsKey);
+  }
+
+  // ── Actionable alerts ────────────────────────────────────────────────────
+
+  /// Waktu berakhir snooze per jenis alert (`cpu`, `disk`, `service:nginx`).
+  Future<Map<String, DateTime>> loadAlertSnoozes() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_alertSnoozesKey);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final now = DateTime.now();
+      final result = <String, DateTime>{};
+      for (final entry in map.entries) {
+        final time = DateTime.tryParse('${entry.value}');
+        if (time != null && time.isAfter(now)) result[entry.key] = time;
+      }
+      return result;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> saveAlertSnoozes(Map<String, DateTime> snoozes) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (snoozes.isEmpty) {
+      await prefs.remove(_alertSnoozesKey);
+      return;
+    }
+    await prefs.setString(
+      _alertSnoozesKey,
+      jsonEncode({
+        for (final entry in snoozes.entries)
+          entry.key: entry.value.toIso8601String(),
+      }),
+    );
+  }
+
+  Future<Set<String>> loadMutedServices() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_mutedServicesKey);
+    return raw == null ? <String>{} : raw.toSet();
+  }
+
+  Future<void> saveMutedServices(Set<String> units) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (units.isEmpty) {
+      await prefs.remove(_mutedServicesKey);
+      return;
+    }
+    await prefs.setStringList(_mutedServicesKey, units.toList()..sort());
+  }
+
+  // ── Playbooks ─────────────────────────────────────────────────────────────
+
+  Future<List<Playbook>> loadPlaybooks() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_playbooksKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List<dynamic>)
+          .map((e) => Playbook.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> savePlaybooks(List<Playbook> playbooks) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _playbooksKey,
+      jsonEncode(playbooks.map((e) => e.toJson()).toList()),
+    );
   }
 
   Future<List<HealthPoint>> loadHealth(String serverKey) async {

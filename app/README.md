@@ -22,6 +22,19 @@ membulat, grid halus, dan mode gelap.
   filter level, live tail, export), panel Docker (container, image, compose,
   stats, shell), dan process manager (cari, sortir, auto-refresh, SIGTERM/SIGKILL
   dengan proteksi PID kritis).
+- **Playbooks / runbook** — jalankan beberapa langkah sekaligus: perintah shell,
+  restart layanan, cek exit code, tunggu, dan minta persetujuan. Ada template
+  cek kesehatan, reload Nginx, bersihkan disk, dan deploy Laravel; bisa
+  diduplikasi, diberi variabel, dipratinjau, dan berhenti otomatis saat gagal.
+  Setiap eksekusi masuk audit log.
+- **Disk Rescue** — pindai pemakaian root, journal, cache APT/DNF, Docker,
+  log lama, file temp, trash, dan file besar. Setiap kandidat punya estimasi
+  ruang kembali, pratinjau perintah, konfirmasi PIN, dan hasil before/after.
+  Tidak ada penghapusan otomatis tanpa persetujuan.
+- **Alert yang bisa ditindak** — notifikasi layanan mati punya tombol Restart,
+  Lihat log, dan Snooze; alert disk membuka Disk Rescue. Riwayat notifikasi
+  menyediakan aksi cepat, snooze per jenis alert, dan bisukan layanan. Restart
+  dan aksi destruktif meminta PIN bila diaktifkan.
 - **Cron scheduler** — lihat, tambah, aktif/nonaktifkan, dan hapus cron job
   crontab user SSH dengan preset jadwal atau ekspresi kustom.
 - **App Store 2.0** — 33 paket server dalam 9 kategori (web, database,
@@ -30,6 +43,26 @@ membulat, grid halus, dan mode gelap.
   aplikasi + dokumentasi, segarkan indeks repo, update tool custom (WP-CLI,
   Composer), serta copot dengan opsi hapus konfigurasi. Mendukung apt dan dnf
   dengan pengecekan konflik (Nginx vs Apache) dan post-install service enable.
+- **Kelola aplikasi (App Control Center)** — setiap aplikasi terpasang punya
+  tombol **Kelola**: status service systemd (PID, memori, uptime), start/stop/
+  restart/reload/autostart, log journalctl, daftar port & listener, info runtime,
+  aksi cepat per aplikasi (tes Nginx, ping MySQL/Redis, status jail Fail2ban,
+  scan ClamAV, health disk SMART, status WireGuard, analitik trafik Nginx),
+  preset Terminal sekali ketuk, dan Web UI lokal (phpMyAdmin, Cockpit) lewat
+  tunnel SSH tanpa membuka port ke internet.
+- **Hermes Agent** — agen NousResearch sebagai pilihan kedua di samping
+  OpenCode. Tombol AI membuka popup pilih agen; Hermes bisa dipasang otomatis
+  dari Setelan → AI Agents, diatur model/provider/API key-nya, dijalankan
+  doctor, dan diajak chat streaming dengan resume sesi. API key disimpan di
+  `~/.hermes/.env` (600), mode `--yolo` tetap opt-in dengan konfirmasi.
+- **Backup Center** — backup terenkripsi restic (repo lokal atau remote
+  rclone), snapshot + restore, retensi 7/4/6, jadwal cron harian, dan log
+  backup. Password repo disimpan di Keystore + `/etc/serversaku/restic.env`
+  (600).
+- **SSL Otomatis** — daftar domain Nginx, terbitkan Let's Encrypt via Certbot
+  dengan redirect HTTPS, uji & jalankan renew, dan status certbot.timer.
+- **Push alert eksternal** — kirim alert CPU, disk, memori, layanan, dan SSL
+  ke ntfy, Telegram, atau webhook; token disimpan di Android Keystore.
 - **Database manager** — kelola MySQL/MariaDB dan PostgreSQL: daftar database
   + ukuran, user, buat database/user baru, dan hapus database.
 - **WP Toolkit** — deteksi instalasi WordPress, cek versi & update plugin/tema,
@@ -44,8 +77,8 @@ membulat, grid halus, dan mode gelap.
   login gagal 24 jam, login terakhir, port terbuka, update tertunda, dan skor
   risiko.
 - **Monitoring latar belakang** — interval 1–60 menit, ambang CPU/disk/memori
-  yang bisa diatur, alert SSL, jam tenang, dan notifikasi uji lewat foreground
-  service yang sudah ada.
+  yang bisa diatur, alert SSL, jam tenang, snooze per alert, bisukan layanan,
+  dan notifikasi uji lewat foreground service yang sudah ada.
 - **Antrean transfer SFTP** — unggah/unduh berurutan dengan progres, jeda,
   lanjutkan dari offset, retry, batal, dan layar antrean khusus.
 - **Archive manager** — lihat isi arsip, ekstrak `.zip/.tar/.tar.gz/.tar.bz2/
@@ -65,6 +98,7 @@ membulat, grid halus, dan mode gelap.
   token demi token, lampiran file dari HP (upload via SFTP), unduh hasil ke HP,
   dan riwayat per server. Sejak 1.5.0: kartu usulan perintah dengan klasifikasi
   risiko, approval sebelum eksekusi, quick prompts, dan salin perintah/output.
+  Sejak 1.13.0 agen kedua (Hermes) bisa dipilih dari popup yang sama.
 - **Widget & Quick Settings tile** — status server di layar utama, tile status di
   panel Quick Settings, dan tombol “Pasang tile sekarang” (Android 13+).
 - **Update sistem & ganti password SSH** — dari menu Setelan.

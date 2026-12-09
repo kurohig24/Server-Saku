@@ -36,6 +36,9 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Discovery otomatis** — mendeteksi layanan systemd dan web app (Nginx, dll.) dari server.
 - **File manager SFTP** — jelajah, cari seluruh VPS, editor teks remote dengan deteksi konflik, chown, buat folder/file, copy/move/unduh batch, rename, chmod, dan hapus.
 - **Server Tools** — log viewer (systemd/file kustom, filter, live tail, ekspor), panel Docker (container, image, compose, stats, shell), dan process manager (cari, sortir, kill aman).
+- **Playbooks / runbook** — jalankan beberapa langkah sekaligus (perintah, restart layanan, cek exit code, tunggu, minta persetujuan), dengan template cek kesehatan, reload Nginx, bersihkan disk, dan deploy Laravel. Variabel otomatis di-quote, ada pratinjau, berhenti saat gagal, dan setiap eksekusi masuk audit log.
+- **Disk Rescue** — pindai root disk, journal, cache APT/DNF, Docker, log lama, file temp, trash, dan file besar; lihat estimasi ruang kembali, pratinjau perintah, konfirmasi PIN, serta hasil before/after. Tidak ada penghapusan tanpa persetujuan.
+- **Alert yang bisa ditindak** — notifikasi layanan mati punya tombol restart, lihat log, dan snooze; alert disk membuka Disk Rescue. Riwayat notifikasi menyediakan aksi cepat, snooze per jenis alert, dan bisukan layanan.
 - **App Store 2.0** — 33 paket server dalam 9 kategori, pencarian, filter terpasang/update, versi terpasang & status service, detail aplikasi + dokumentasi, update WP-CLI/Composer, segarkan indeks repo, deteksi konflik, dan copot dengan opsi hapus konfigurasi.
 - **VPS Doctor** — satu ketukan untuk memeriksa load, memori, swap, disk & inode, service gagal, update, reboot, container tidak sehat, NTP, OOM, dan error journal, dengan skor 0–100.
 - **SSL & domain monitor** — masa berlaku sertifikat, status HTTP, redirect, HSTS, dan issuer per domain; domain disimpan per server dan dicek otomatis di latar belakang.
@@ -47,11 +50,13 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Asisten AI** — terhubung ke OpenCode di server sendiri; streaming + stop, sesi tersimpan, lampiran file, preview hasil, serta Copilot dengan kartu perintah berlabel risiko dan approval.
 - **Multi-server** — ringkasan semua profil, dikelompokkan per grup, dengan grafik kesehatan.
 - **Terminal SSH** — multi-tab, tombol ekstra, ukuran font, salin/paste, reconnect, dan sesi `tmux` sekali ketuk.
-- **Notifikasi & foreground service** — peringatan layanan mati, CPU/memori/disk tinggi, sertifikat SSL hampir kedaluwarsa, ambang dan interval yang bisa diatur, serta riwayat alert.
+- **Notifikasi & foreground service** — peringatan layanan mati, CPU/memori/disk tinggi, sertifikat SSL hampir kedaluwarsa, ambang dan interval yang bisa diatur, aksi cepat dari notifikasi, snooze, bisukan layanan, serta riwayat alert.
 - **Widget & Quick Settings tile** — status server terakhir di home screen, tile status di panel Quick Settings, dan tombol pasang tile otomatis di Android 13+.
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
-- **Baru di 1.11.0** — App Store 2.0: 33 aplikasi, kategori, filter, versi & status service, detail aplikasi, update tool custom, purge, dan pre-install check.
+- **Baru di 1.14.0** — Playbooks/runbook dengan template dan variabel, aksi alert langsung dari notifikasi, dan Disk Rescue dengan pemindaian ruang + pembersihan teraudit.
+- **1.13.0** — App Control Center, agen AI kedua (Hermes), pusat backup, auto-install SSL, push alert per kanal, dan tunnel web.
+- **1.11.0** — App Store 2.0: 33 aplikasi, kategori, filter, versi & status service, detail aplikasi, update tool custom, purge, dan pre-install check.
 - **Baru di 1.6.8** — Bubble AI Assistant fase tidak lagi menampilkan indikator menulis/fase lama setelah proses selesai.
 - **Baru di 1.6.7** — Bubble AI Assistant fase selalu bisa dibuka (log proses) saat ada aktivitas; ikon fase di log proses kini bisa diklik untuk membuka detail fase.
 - **Baru di 1.6.5** — Bubble AI Assistant bisa diklik untuk membuka Log proses (fase + detail aktivitas, live).

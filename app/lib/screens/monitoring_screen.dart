@@ -157,6 +157,39 @@ class MonitoringScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (state.mutedServices.isNotEmpty ||
+              state.alertSnoozes.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            SectionHeader(
+              title: 'Alert dibisukan',
+              subtitle: 'Aktifkan lagi kapan saja. Snooze berakhir otomatis.',
+            ),
+            const SizedBox(height: 8),
+            SoftCard(
+              padding: const EdgeInsets.all(14),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final unit in state.mutedServices)
+                    _DismissChip(
+                      label: unit,
+                      icon: Icons.notifications_off_rounded,
+                      color: Palette.rose,
+                      onDeleted: () => state.unmuteService(unit),
+                    ),
+                  for (final entry in state.alertSnoozes.entries)
+                    _DismissChip(
+                      label:
+                          '${entry.key} • ${_clock(entry.value)}',
+                      icon: Icons.snooze_rounded,
+                      color: Palette.tangerineDeep,
+                      onDeleted: () => state.clearAlertSnooze(entry.key),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () async {
@@ -191,6 +224,36 @@ class MonitoringScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+String _clock(DateTime time) =>
+    '${time.hour.toString().padLeft(2, '0')}:'
+    '${time.minute.toString().padLeft(2, '0')}';
+
+class _DismissChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onDeleted;
+
+  const _DismissChip({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onDeleted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InputChip(
+      avatar: Icon(icon, size: 15, color: color),
+      label: Text(label, style: const TextStyle(fontSize: 11)),
+      deleteIcon: const Icon(Icons.close_rounded, size: 15),
+      onDeleted: onDeleted,
+      side: BorderSide(color: color.withValues(alpha: 0.35)),
+      backgroundColor: color.withValues(alpha: 0.10),
     );
   }
 }

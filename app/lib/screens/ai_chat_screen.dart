@@ -18,6 +18,8 @@ import '../services/remote_file_service.dart';
 import '../services/tts_service.dart';
 import '../state/app_state.dart';
 import '../core/confirm.dart';
+import 'ai_agent_sheet.dart';
+import 'hermes_chat_screen.dart';
 
 const _presetKeys = ['default', 'sysadmin', 'short', 'steps'];
 
@@ -2628,6 +2630,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
       appBar: AppBar(
         title: Text(L10n.t('ai.title')),
         actions: [
+          IconButton(
+            tooltip: L10n.t('agent.switch'),
+            onPressed: () async {
+              final agent = await chooseAiAgent(context, force: true);
+              if (!mounted || agent != AiAgent.hermes) return;
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const HermesChatScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.swap_horiz_rounded),
+          ),
           IconButton(
             tooltip: L10n.t('ai.newChat'),
             onPressed: _newChat,

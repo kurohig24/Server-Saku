@@ -17,7 +17,11 @@ import '../state/app_state.dart';
 import '../core/confirm.dart';
 
 class LogsScreen extends StatefulWidget {
-  const LogsScreen({super.key});
+  /// Unit systemd yang langsung dipilih, mis. dari tombol "Lihat log" pada
+  /// alert layanan.
+  final String? initialUnit;
+
+  const LogsScreen({super.key, this.initialUnit});
 
   @override
   State<LogsScreen> createState() => _LogsScreenState();
@@ -46,7 +50,16 @@ class _LogsScreenState extends State<LogsScreen> {
     final state = context.read<AppState>();
     _service = LogService(state.ssh);
     _sources = LogSource.fromServices(state.services);
-    _source = _sources.first;
+    final wanted = widget.initialUnit;
+    _source = wanted == null
+        ? _sources.first
+        : _sources.firstWhere(
+            (source) =>
+                source.target == wanted ||
+                source.id == 'unit:$wanted' ||
+                source.id == 'cmd:$wanted',
+            orElse: () => _sources.first,
+          );
     _loadSnapshot();
   }
 

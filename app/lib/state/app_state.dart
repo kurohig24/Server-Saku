@@ -50,6 +50,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool alertMemory = true;
   int quietStart = 22;
   int quietEnd = 7;
+  Map<String, DateTime> alertSnoozes = {};
+  Set<String> mutedServices = {};
   int backupHour = 2;
   int backupMinute = 30;
   bool monitorEnabled = true;
@@ -168,6 +170,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       diskThreshold = monitorPrefs['disk'] as int? ?? 85;
       memThreshold = monitorPrefs['memory'] as int? ?? 90;
       alertSsl = monitorPrefs['alertSsl'] as bool? ?? true;
+      alertSnoozes = await store.loadAlertSnoozes();
+      mutedServices = await store.loadMutedServices();
       final backup = await store.loadBackupTime();
       backupHour = backup.hour;
       backupMinute = backup.minute;
@@ -369,12 +373,89 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// Apakah alert dengan kunci ini sedang dibisukan sementara.
+  bool isAlertSnoozed(String key) {
+    final until = alertSnoozes[key];
+    if (until == null) return false;
+    if (until.isAfter(DateTime.now())) return true;
+    // Bersihkan entri yang sudah kedaluwarsa tanpa menunggu interaksi UI.
+    alertSnoozes = Map.of(alertSnoozes)..remove(key);
+    unawaited(store.saveAlertSnoozes(alertSnoozes));
+    return false;
+  }
+
+  Future<void> snoozeAlert(
+    String key, {
+    Duration duration = const Duration(hours: 1),
+  }) async {
+    alertSnoozes = Map.of(alertSnoozes)
+      ..[key] = DateTime.now().add(duration);
+    await store.saveAlertSnoozes(alertSnoozes);
+    await audit.log(
+      'Tunda alert',
+      '$key dibisukan sampai ${_clock(alertSnoozes[key]!)}.',
+      server: serverKey,
+      risk: 'safe',
+    );
+    notifyListeners();
+  }
+
+  Future<void> clearAlertSnooze(String key) async {
+    alertSnoozes = Map.of(alertSnoozes)..remove(key);
+    await store.saveAlertSnoozes(alertSnoozes);
+    notifyListeners();
+  }
+
+  Future<void> muteService(String unit) async {
+    if (unit.trim().isEmpty) return;
+    mutedServices = {...mutedServices, unit.trim()};
+    await store.saveMutedServices(mutedServices);
+    await audit.log(
+      'Bisukan layanan',
+      'Alert untuk $unit tidak akan dikirim.',
+      server: serverKey,
+      risk: 'safe',
+    );
+    notifyListeners();
+  }
+
+  Future<void> unmuteService(String unit) async {
+    mutedServices = {...mutedServices}..remove(unit);
+    await store.saveMutedServices(mutedServices);
+    notifyListeners();
+  }
+
+  /// Restart layanan dari aksi notifikasi atau layar layanan. Layanan custom
+  /// memakai perintah restart-nya sendiri, bukan systemctl.
+  Future<String> restartService(String unit) async {
+    ServiceDef? service;
+    for (final candidate in services) {
+      if (candidate.unit == unit) {
+        service = candidate;
+        break;
+      }
+    }
+    final custom = service?.restartCommand.trim() ?? '';
+    final output = service != null && service.isCustom && custom.isNotEmpty
+        ? await ssh.run(custom, includeStderr: true)
+        : await ssh.systemctl('restart', unit);
+    await audit.log(
+      'Restart layanan',
+      unit,
+      server: serverKey,
+      risk: 'warn',
+    );
+    notifyListeners();
+    return output.isEmpty ? 'Perintah restart dijalankan.' : output;
+  }
+
   Future<void> sendTestNotification() async {
     await NotificationService.show(
       9100,
       'Server Saku aktif',
       'Notifikasi uji coba berhasil. Monitoring latar belakang siap.',
       server: serverKey,
+      kind: 'test',
     );
   }
 
@@ -555,12 +636,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         for (final entry in statuses.entries) {
           final previous = _lastStatuses[entry.key];
           if (previous == 'active' && entry.value != 'active') {
-            if (alertService && !quiet) {
+            if (alertService &&
+                !quiet &&
+                !mutedServices.contains(entry.key) &&
+                !isAlertSnoozed('service:${entry.key}')) {
               await NotificationService.show(
                 entry.key.hashCode,
                 'Layanan berhenti',
                 '${entry.key} sekarang ${entry.value}.',
                 server: serverKey,
+                kind: 'service',
+                unit: entry.key,
               );
               audit.log(
                 'Layanan berhenti',
@@ -580,31 +666,43 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
             DateTime.now().difference(last).inMinutes >= widgetIntervalMinutes) {
           await refreshWidget(metrics: metrics);
         }
-        if (alertCpu && !quiet && metrics.cpuPercent >= cpuThreshold) {
+        if (alertCpu &&
+            !quiet &&
+            metrics.cpuPercent >= cpuThreshold &&
+            !isAlertSnoozed('cpu')) {
           await NotificationService.show(
             9001,
             'CPU tinggi',
             'Penggunaan CPU ${metrics.cpuPercent.toStringAsFixed(0)}% '
                 '(ambang $cpuThreshold%).',
             server: serverKey,
+            kind: 'cpu',
           );
         }
-        if (alertDisk && !quiet && metrics.diskPercent >= diskThreshold) {
+        if (alertDisk &&
+            !quiet &&
+            metrics.diskPercent >= diskThreshold &&
+            !isAlertSnoozed('disk')) {
           await NotificationService.show(
             9002,
             'Disk hampir penuh',
             'Penyimpanan ${metrics.diskPercent.toStringAsFixed(0)}% '
                 '(ambang $diskThreshold%).',
             server: serverKey,
+            kind: 'disk',
           );
         }
-        if (alertMemory && !quiet && metrics.memPercent >= memThreshold) {
+        if (alertMemory &&
+            !quiet &&
+            metrics.memPercent >= memThreshold &&
+            !isAlertSnoozed('memory')) {
           await NotificationService.show(
             9003,
             'Memori hampir penuh',
             'Pemakaian memori ${metrics.memPercent.toStringAsFixed(0)}% '
                 '(ambang $memThreshold%).',
             server: serverKey,
+            kind: 'memory',
           );
         }
         await _checkSslAlerts(quiet);
@@ -614,7 +712,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Cek sertifikat domain tersimpan maksimal setiap 6 jam.
   Future<void> _checkSslAlerts(bool quiet) async {
-    if (!alertSsl || quiet) return;
+    if (!alertSsl || quiet || isAlertSnoozed('ssl')) return;
     final key = serverKey;
     if (key == null) return;
     final last = _lastSslCheck;
@@ -635,6 +733,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
             'Sertifikat SSL segera kedaluwarsa',
             '${check.label}: $days hari lagi.',
             server: key,
+            kind: 'ssl',
           );
         } else if (days <= 30) {
           await NotificationService.show(
@@ -642,6 +741,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
             'Sertifikat SSL perlu diperpanjang',
             '${check.label}: $days hari lagi.',
             server: key,
+            kind: 'ssl',
           );
         }
       }

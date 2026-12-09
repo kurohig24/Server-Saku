@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.14.0 (35) — 2026-12-09
+
+- **Playbooks / runbook** — jalankan beberapa langkah berurutan: perintah shell, restart/reload layanan systemd, cek exit code, tunggu, dan langkah persetujuan manual.
+- Template bawaan: cek kesehatan cepat, uji + reload Nginx, bersihkan disk aman, dan deploy Laravel. Template bisa diduplikasi lalu diubah.
+- **Variabel** — `{{path}}`, `{{branch}}`, dan variabel lain diisi saat dijalankan dan di-quote otomatis sebelum masuk perintah.
+- **Pratinjau (dry-run)** sebelum eksekusi, berhenti otomatis di langkah pertama yang gagal, tombol hentikan setelah langkah berjalan, dan output live.
+- Playbook kustom bisa dibuat, diedit, diurutkan ulang, dan dihapus dari Ops → Playbooks; langkah berisiko meminta konfirmasi + PIN. Semua eksekusi dicatat di audit log.
+- **Alert yang bisa ditindak** — notifikasi layanan mati menampilkan tombol Restart, Lihat log, dan Snooze (hingga 3 aksi di Android).
+- Riwayat notifikasi punya aksi cepat lengkap: restart layanan, buka log unit terkait, buka Disk Rescue, cek SSL, snooze 1 jam, dan bisukan layanan.
+- **Snooze & mute** disimpan di perangkat; layanan yang dibisukan dilewati saat pengecekan alert. Restart layanan custom memakai perintah restart milik layanan tersebut.
+- **Disk Rescue** — pindai pemakaian root, journal systemd, cache APT/DNF, Docker reclaimable, log rotasi, file temp lama, trash, dan file besar (maks. 20 hasil).
+- Setiap kandidat menampilkan estimasi ruang yang bisa kembali, pratinjau perintah, dan status aman/hati-hati. Perintah pembersihan memakai daftar tetap yang teraudit; file besar hanya dihapus per pilihan eksplisit.
+- Konfirmasi PIN untuk pembersihan destruktif, progres pembersihan, dan ringkasan ruang sebelum/sesudah.
+- Tes baru untuk runner playbook, substitusi variabel, serialisasi, parser Disk Rescue, dan pemetaan aksi alert (total 63 tes).
+
+## 1.13.0 (34) — 2026-12-08
+
+- **App Control Center** — setiap aplikasi terpasang punya tombol Kelola: status service systemd (PID, memori, uptime), start/stop/restart/reload/autostart, log journalctl, port & listener, info runtime, aksi cepat per aplikasi, preset Terminal, dan Web UI lokal lewat tunnel SSH.
+- **Hermes Agent** — agen NousResearch sebagai pilihan kedua di samping OpenCode, dengan pemasangan otomatis, pengaturan model/provider/API key, doctor, dan chat streaming yang bisa dilanjutkan.
+- **Backup Center** — backup terenkripsi restic (lokal atau remote rclone), snapshot + restore, retensi 7/4/6, jadwal cron, dan log backup.
+- **SSL Otomatis** — terbitkan Let's Encrypt via Certbot untuk domain Nginx, redirect HTTPS, uji & renew, dan status certbot.timer.
+- **Push alert eksternal** — kirim alert CPU, disk, memori, layanan, dan SSL ke ntfy, Telegram, atau webhook; token disimpan di Android Keystore.
+- **Tunnel web** — buka Web UI lokal (phpMyAdmin, Cockpit) lewat tunnel SSH tanpa membuka port ke internet.
+
 ## 1.11.0 (33) — 2026-12-07
 
 - **App Store 2.0** — katalog diperluas dari 15 menjadi **33 aplikasi** dalam 9 kategori: Web, Database, Runtime, DevOps, Keamanan, Monitoring, Backup, Jaringan, dan Utilitas.

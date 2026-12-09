@@ -270,6 +270,28 @@ IconData iconFor(String key) {
       return Icons.code_rounded;
     case 'chart':
       return Icons.show_chart_rounded;
+    case 'check':
+      return Icons.fact_check_rounded;
+    case 'pulse':
+      return Icons.monitor_heart_rounded;
+    case 'info':
+      return Icons.info_outline_rounded;
+    case 'trash':
+      return Icons.delete_sweep_rounded;
+    case 'refresh':
+      return Icons.refresh_rounded;
+    case 'network':
+      return Icons.lan_rounded;
+    case 'folder':
+      return Icons.folder_rounded;
+    case 'backup':
+      return Icons.backup_rounded;
+    case 'lock':
+      return Icons.lock_rounded;
+    case 'bolt':
+      return Icons.bolt_rounded;
+    case 'disk':
+      return Icons.disc_full_rounded;
     default:
       return Icons.dns_rounded;
   }
@@ -483,11 +505,20 @@ class AlertItem {
   final DateTime time;
   final String? server;
 
+  /// Jenis alert: service, metrics, disk, ssl, test, general.
+  /// Dipakai untuk memilih aksi cepat di riwayat notifikasi.
+  final String kind;
+
+  /// Unit systemd yang bisa di-restart langsung dari alert layanan.
+  final String? unit;
+
   const AlertItem({
     required this.title,
     required this.body,
     required this.time,
     this.server,
+    this.kind = 'general',
+    this.unit,
   });
 
   Map<String, dynamic> toJson() => {
@@ -495,6 +526,8 @@ class AlertItem {
         'body': body,
         'time': time.toIso8601String(),
         'server': server,
+        'kind': kind,
+        'unit': unit,
       };
 
   factory AlertItem.fromJson(Map<String, dynamic> json) => AlertItem(
@@ -502,7 +535,34 @@ class AlertItem {
         body: json['body'] as String? ?? '',
         time: DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
         server: json['server'] as String?,
+        kind: json['kind'] as String? ?? 'general',
+        unit: json['unit'] as String?,
       );
+}
+
+/// Aksi yang dipilih dari tombol notifikasi atau riwayat alert.
+class NotificationActionIntent {
+  final String action;
+  final String? unit;
+  final String? server;
+  final String? title;
+  final String? body;
+
+  /// Jenis alert: service, disk, ssl, cpu, memory, test, general.
+  final String? kind;
+
+  /// Kunci snooze yang dipakai AppState (`service:nginx`, `disk`, dst).
+  final String? snoozeKey;
+
+  const NotificationActionIntent({
+    required this.action,
+    this.unit,
+    this.server,
+    this.title,
+    this.body,
+    this.kind,
+    this.snoozeKey,
+  });
 }
 
 const defaultWebApps = <WebAppDef>[

@@ -10,6 +10,7 @@ import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/app_store_service.dart';
 import '../state/app_state.dart';
+import 'app_control_screen.dart';
 
 enum _ViewFilter { all, installed, updates }
 
@@ -370,6 +371,12 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
   String? _note(StoreApp app) =>
       L10n.current == AppLanguage.en ? app.noteEn : app.note;
 
+  void _openManage(StoreApp app) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => AppControlScreen(app: app)),
+    );
+  }
+
   Future<void> _showDetails(StoreApp app) async {
     final installed = _statuses[app.id] == true;
     final updatable = _updatable.contains(app.id);
@@ -518,6 +525,15 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
                         onPressed: available ? () => act('install') : null,
                         icon: const Icon(Icons.download_rounded, size: 18),
                         label: Text(L10n.t('store.install')),
+                      ),
+                    if (installed)
+                      FilledButton.icon(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          _openManage(app);
+                        },
+                        icon: const Icon(Icons.tune_rounded, size: 18),
+                        label: Text(L10n.t('store.manage')),
                       ),
                     if (installed && (updatable || app.customUpdate != null))
                       FilledButton.icon(
@@ -794,6 +810,7 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
                   serviceActive: _services[app.id],
                   description: _description(app),
                   onDetails: () => _showDetails(app),
+                  onManage: () => _openManage(app),
                   onInstall: () => _perform(app, 'install'),
                   onUpdate: () => _perform(app, 'update'),
                   onUninstall: () => _perform(app, 'uninstall'),
@@ -844,6 +861,7 @@ class _StoreCard extends StatelessWidget {
     required this.serviceActive,
     required this.description,
     required this.onDetails,
+    required this.onManage,
     required this.onInstall,
     required this.onUpdate,
     required this.onUninstall,
@@ -861,6 +879,7 @@ class _StoreCard extends StatelessWidget {
   final bool? serviceActive;
   final String description;
   final VoidCallback onDetails;
+  final VoidCallback onManage;
   final VoidCallback onInstall;
   final VoidCallback onUpdate;
   final VoidCallback onUninstall;
@@ -1023,6 +1042,11 @@ class _StoreCard extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                IconButton(
+                  tooltip: L10n.t('store.manage'),
+                  onPressed: enabled ? onManage : null,
+                  icon: const Icon(Icons.tune_rounded, size: 20),
+                ),
                 if (updatable)
                   FilledButton.tonal(
                     onPressed: enabled ? onUpdate : null,
@@ -1033,6 +1057,7 @@ class _StoreCard extends StatelessWidget {
                   tooltip: L10n.t('common.more'),
                   onSelected: (value) {
                     if (value == 'details') onDetails();
+                    if (value == 'manage') onManage();
                     if (value == 'update') onUpdate();
                     if (value == 'uninstall') onUninstall();
                     if (value == 'purge') onPurge();
@@ -1041,6 +1066,10 @@ class _StoreCard extends StatelessWidget {
                     PopupMenuItem(
                       value: 'details',
                       child: Text(L10n.t('store.details')),
+                    ),
+                    PopupMenuItem(
+                      value: 'manage',
+                      child: Text(L10n.t('store.manage')),
                     ),
                     if (updatable || app.isCustom)
                       PopupMenuItem(

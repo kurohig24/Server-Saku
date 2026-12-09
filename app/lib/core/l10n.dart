@@ -1327,6 +1327,285 @@ abstract final class L10n {
     'notif.clear': ('Bersihkan riwayat', 'Clear history'),
     'notif.cleared': ('Riwayat dibersihkan.', 'History cleared.'),
 
+    // Kelola aplikasi (App Control Center)
+    'store.manage': ('Kelola', 'Manage'),
+    'appctl.confirmBody': (
+      'Tindakan ini mengubah layanan di VPS. Pastikan kamu tahu risikonya.',
+      'This changes a service on the VPS. Make sure you know the risk.'),
+    'appctl.start': ('Mulai', 'Start'),
+    'appctl.stop': ('Stop', 'Stop'),
+    'appctl.restart': ('Restart', 'Restart'),
+    'appctl.reload': ('Reload', 'Reload'),
+    'appctl.enableBoot': ('Autostart', 'Autostart'),
+    'appctl.disableBoot': ('Nonaktif boot', 'Disable boot'),
+    'appctl.logs': ('Log', 'Logs'),
+    'appctl.logsNoUnit': ('Aplikasi ini tidak punya service systemd.',
+        'This app has no systemd service.'),
+    'appctl.logsHint': (
+      'Ketuk Muat ulang untuk membaca journalctl service ini.',
+      'Tap Refresh to read this service journalctl.'),
+    'appctl.quickActions': ('Aksi cepat', 'Quick actions'),
+    'appctl.quickActionsSub': (
+      'Perintah umum yang aman untuk aplikasi ini.',
+      'Common safe commands for this app.'),
+    'appctl.info': ('Informasi runtime', 'Runtime info'),
+    'appctl.infoSub': ('Diambil langsung dari VPS.', 'Fetched live from the VPS.'),
+    'appctl.ports': ('Port & listener', 'Ports & listeners'),
+    'appctl.portsSub': ('Socket yang mendengarkan di VPS.',
+        'Sockets listening on the VPS.'),
+    'appctl.terminalPresets': ('Preset terminal', 'Terminal presets'),
+    'appctl.terminalPresetsSub': (
+      'Siapkan perintah di Terminal. Kamu tetap bisa mengedit sebelum Enter.',
+      'Pre-fill a command in Terminal. You can still edit it before Enter.'),
+    'appctl.openTerminal': ('Buka Terminal', 'Open Terminal'),
+    'appctl.serviceControl': ('Kontrol service', 'Service control'),
+    'appctl.installed': ('Terpasang & siap', 'Installed & ready'),
+    'appctl.notInstalled': ('Belum terpasang', 'Not installed'),
+    'appctl.notInstalledShort': ('Belum terpasang', 'Not installed'),
+    'appctl.notInstalledBody': (
+      'Pasang aplikasi ini dari App Store untuk membuka kontrol service, log, '
+          'dan Web UI.',
+      'Install this app from the App Store to unlock service control, logs and '
+          'the Web UI.'),
+    'appctl.openWeb': ('Buka Web UI', 'Open Web UI'),
+    'appctl.selfSignedNote': (
+      'Web UI ini memakai HTTPS dengan sertifikat self-signed. Terima '
+          'peringatan browser bila diminta.',
+      'This Web UI uses HTTPS with a self-signed certificate. Accept the '
+          'browser warning if prompted.'),
+    'appctl.tunnelNote': (
+      'Dibuka lewat tunnel SSH ke localhost VPS. Tidak ada port yang dibuka '
+          'ke internet.',
+      'Opened through an SSH tunnel to the VPS localhost. No port is exposed '
+          'to the internet.'),
+    'appctl.openSsl': ('Kelola SSL', 'Manage SSL'),
+    'appctl.openBackup': ('Buka Backup Center', 'Open Backup Center'),
+    'appctl.openDatabase': ('Buka Database Manager', 'Open Database Manager'),
+
+    // Pemilih agen AI
+    'agent.chooseTitle': ('Pilih agen AI', 'Choose an AI agent'),
+    'agent.chooseBody': (
+      'OpenCode ringan dan cepat untuk chat server. Hermes lebih kuat untuk '
+          'tugas multi-langkah dengan banyak tool.',
+      'OpenCode is light and fast for server chat. Hermes is stronger for '
+          'multi-step tasks with many tools.'),
+    'agent.opencode': ('OpenCode', 'OpenCode'),
+    'agent.opencodeSub': (
+      'Chat server, baca file, jalankan perintah, dan buat file output.',
+      'Server chat, read files, run commands and create output files.'),
+    'agent.hermes': ('Hermes', 'Hermes'),
+    'agent.hermesSub': (
+      'Agen NousResearch dengan tool lengkap, memori sesi, dan instalasi '
+          'lebih berat.',
+      'NousResearch agent with rich tools, session memory and a heavier '
+          'install.'),
+    'agent.switch': ('Ganti agen', 'Switch agent'),
+    'agent.remember': ('Ingat pilihan ini', 'Remember this choice'),
+    'agent.remembered': ('Pilihan agen disimpan.', 'Agent choice saved.'),
+    'agent.current': ('Agen aktif: {name}', 'Active agent: {name}'),
+
+    // Hermes
+    'hermes.welcome': (
+      'Hermes siap dengan model {model}. Tanyakan apa pun tentang server ini.',
+      'Hermes is ready with {model}. Ask anything about this server.'),
+    'hermes.needConfig': (
+      'Hermes terpasang tapi model belum diatur. Ketuk banner di atas untuk '
+          'memilih provider dan model.',
+      'Hermes is installed but no model is configured. Tap the banner above to '
+          'choose a provider and model.'),
+    'hermes.needConfigShort': ('Model belum diatur — ketuk untuk mengatur',
+        'No model yet — tap to configure'),
+    'hermes.installing': ('Memasang Hermes…', 'Installing Hermes…'),
+    'hermes.installerWaiting': (
+      'Menunggu installer. Proses ini bisa 5–15 menit dan mengunduh Python, '
+          'Node, ripgrep, dan FFmpeg.',
+      'Waiting for the installer. This can take 5–15 minutes and downloads '
+          'Python, Node, ripgrep and FFmpeg.'),
+    'hermes.configure': ('Atur Hermes', 'Configure Hermes'),
+    'hermes.configureSub': (
+      'Isi provider dan model. API key disimpan di ~/.hermes/.env dengan izin '
+          '600 dan tidak pernah ditampilkan lagi.',
+      'Enter a provider and model. The API key is stored in ~/.hermes/.env '
+          'with 600 permissions and never shown again.'),
+    'hermes.provider': ('Provider', 'Provider'),
+    'hermes.model': ('Model', 'Model'),
+    'hermes.envKey': ('Variabel API key', 'API key variable'),
+    'hermes.apiKey': ('API key (opsional)', 'API key (optional)'),
+    'hermes.apiKeyHelp': (
+      'Kosongkan bila sudah login lewat `hermes model` atau memakai provider '
+          'OAuth.',
+      'Leave empty if you already logged in via `hermes model` or use an OAuth '
+          'provider.'),
+    'hermes.notInstalled': ('Hermes belum terpasang', 'Hermes is not installed'),
+    'hermes.notInstalledBody': (
+      'Hermes memasang Python, Node, ripgrep, dan FFmpeg. Butuh RAM ±1 GB dan '
+          'disk ±2 GB. Pasang sekarang?',
+      'Hermes installs Python, Node, ripgrep and FFmpeg. It needs ~1 GB RAM and '
+          '~2 GB disk. Install now?'),
+    'hermes.install': ('Pasang Hermes', 'Install Hermes'),
+    'hermes.notInstalledShort': ('Pasang Hermes dulu.', 'Install Hermes first.'),
+    'hermes.settings': ('Setelan Hermes', 'Hermes settings'),
+    'hermes.hint': ('Tanya Hermes…', 'Ask Hermes…'),
+    'hermes.title': ('Hermes Agent', 'Hermes Agent'),
+    'hermes.status': ('Status Hermes', 'Hermes status'),
+    'hermes.version': ('Versi', 'Version'),
+    'hermes.activeModel': ('Model & provider', 'Model & provider'),
+    'hermes.doctor': ('Jalankan doctor', 'Run doctor'),
+    'hermes.doctorDone': ('Doctor selesai.', 'Doctor finished.'),
+    'hermes.reconfigure': ('Ubah model / API key', 'Change model / API key'),
+    'hermes.installLog': ('Log instalasi Hermes', 'Hermes install log'),
+    'hermes.yolo': ('Izinkan tool tanpa konfirmasi', 'Allow tools without approval'),
+    'hermes.yoloSub': (
+      'Mematikan persetujuan perintah. Hanya aktifkan bila kamu mempercayai '
+          'prompt dan server ini.',
+      'Disables command approval. Only enable if you trust the prompt and this '
+          'server.'),
+    'hermes.yoloWarning': (
+      'Mode tanpa konfirmasi membuat Hermes bisa menjalankan perintah apa pun '
+          'di VPS. Lanjutkan?',
+      'Approval-free mode lets Hermes run any command on the VPS. Continue?'),
+    'hermes.session': ('Sesi', 'Session'),
+    'hermes.sessionResume': ('Melanjutkan sesi {id}', 'Resuming session {id}'),
+    'hermes.reset': ('Sesi baru', 'New session'),
+    'hermes.resetDone': ('Sesi Hermes direset.', 'Hermes session reset.'),
+
+    // Setelan AI Agents
+    'settings.group.ai': ('AI Agents', 'AI Agents'),
+    'settings.aiOpenCode': ('OpenCode', 'OpenCode'),
+    'settings.aiOpenCodeSub': (
+      'Chat AI default untuk server ini. Ringan dan cepat.',
+      'Default AI chat for this server. Light and fast.'),
+    'settings.aiHermes': ('Hermes Agent', 'Hermes Agent'),
+    'settings.aiHermesSub': (
+      'Agen NousResearch dengan tool lengkap. Instalasi lebih berat.',
+      'NousResearch agent with rich tools. Heavier install.'),
+    'settings.aiHermesInstalled': ('Hermes terpasang • {version}',
+        'Hermes installed • {version}'),
+    'settings.aiHermesMissing': ('Belum terpasang', 'Not installed'),
+    'settings.aiHermesInstall': ('Pasang otomatis', 'Install automatically'),
+    'settings.aiOpen': ('Buka', 'Open'),
+    'settings.aiPicker': ('Tanyakan pilihan agen saat tombol AI ditekan',
+        'Ask which agent when the AI button is pressed'),
+    'settings.aiPickerSub': (
+      'Matikan untuk langsung membuka agen terakhir.',
+      'Turn off to open the last agent immediately.'),
+    'settings.aiCurrent': ('Agen default', 'Default agent'),
+
+    // Backup Center
+    'backup.title': ('Backup Center', 'Backup Center'),
+    'backup.subtitle': (
+      'Backup terenkripsi dengan restic, salin ke cloud lewat rclone.',
+      'Encrypted backups with restic, copied to cloud with rclone.'),
+    'backup.repo': ('Repositori restic', 'restic repository'),
+    'backup.repoHint': ('/var/backups/saku atau rclone:backup/saku',
+        '/var/backups/saku or rclone:backup/saku'),
+    'backup.paths': ('Path yang dibackup', 'Paths to back up'),
+    'backup.pathsHint': ('/var/www /etc/nginx /home', '/var/www /etc/nginx /home'),
+    'backup.password': ('Password repositori', 'Repository password'),
+    'backup.passwordHelp': (
+      'Disimpan di /etc/serversaku/restic.env dengan izin 600 di VPS.',
+      'Stored in /etc/serversaku/restic.env with 600 permissions on the VPS.'),
+    'backup.save': ('Simpan konfigurasi', 'Save configuration'),
+    'backup.saved': ('Konfigurasi backup disimpan.', 'Backup configuration saved.'),
+    'backup.init': ('Inisialisasi repo', 'Initialize repository'),
+    'backup.initDone': ('Repositori restic siap.', 'restic repository is ready.'),
+    'backup.run': ('Backup sekarang', 'Back up now'),
+    'backup.running': ('Menjalankan backup…', 'Running backup…'),
+    'backup.done': ('Backup selesai.', 'Backup finished.'),
+    'backup.snapshots': ('Snapshot', 'Snapshots'),
+    'backup.noSnapshots': ('Belum ada snapshot.', 'No snapshots yet.'),
+    'backup.restore': ('Restore', 'Restore'),
+    'backup.restoreTitle': ('Restore snapshot', 'Restore snapshot'),
+    'backup.restoreBody': (
+      'Pulihkan {id} ke folder tujuan. File yang ada bisa tertimpa.',
+      'Restore {id} into a target folder. Existing files may be overwritten.'),
+    'backup.target': ('Folder tujuan', 'Target folder'),
+    'backup.forget': ('Bersihkan snapshot lama', 'Prune old snapshots'),
+    'backup.retention': ('Simpan 7 harian • 4 mingguan • 6 bulanan',
+        'Keep 7 daily • 4 weekly • 6 monthly'),
+    'backup.schedule': ('Jadwal otomatis', 'Automatic schedule'),
+    'backup.scheduleSub': (
+      'Cron harian {time} di /etc/cron.d/serversaku-backup.',
+      'Daily cron at {time} in /etc/cron.d/serversaku-backup.'),
+    'backup.scheduleOn': ('Aktifkan jadwal', 'Enable schedule'),
+    'backup.scheduleOff': ('Matikan jadwal', 'Disable schedule'),
+    'backup.scheduleSaved': ('Jadwal backup diperbarui.',
+        'Backup schedule updated.'),
+    'backup.rclone': ('Remote rclone', 'rclone remote'),
+    'backup.rcloneHint': ('remote:nama-folder', 'remote:folder-name'),
+    'backup.copyRemote': ('Salin repo ke rclone', 'Copy repo to rclone'),
+    'backup.notReady': ('Simpan konfigurasi backup dulu.',
+        'Save the backup configuration first.'),
+    'backup.status': ('Status backup', 'Backup status'),
+    'backup.installed': ('restic {version}', 'restic {version}'),
+    'backup.missing': ('restic belum terpasang', 'restic is not installed'),
+    'backup.rcloneMissing': ('rclone belum terpasang', 'rclone is not installed'),
+    'backup.log': ('Log backup', 'Backup log'),
+
+    // SSL otomatis
+    'sslauto.title': ('SSL Otomatis', 'SSL Automation'),
+    'sslauto.subtitle': (
+      'Terbitkan dan perpanjang sertifikat Let\'s Encrypt lewat Certbot.',
+      'Issue and renew Let\'s Encrypt certificates with Certbot.'),
+    'sslauto.domains': ('Domain Nginx', 'Nginx domains'),
+    'sslauto.noDomains': (
+      'Tidak ada server_name di konfigurasi Nginx.',
+      'No server_name found in the Nginx configuration.'),
+    'sslauto.certified': ('HTTPS aktif', 'HTTPS active'),
+    'sslauto.plain': ('Belum HTTPS', 'No HTTPS yet'),
+    'sslauto.expires': ('Kedaluwarsa {date}', 'Expires {date}'),
+    'sslauto.email': ('Email Let\'s Encrypt', 'Let\'s Encrypt email'),
+    'sslauto.emailHelp': (
+      'Dipakai untuk notifikasi kedaluwarsa. Tidak disimpan di perangkat.',
+      'Used for expiry notices. Not stored on this device.'),
+    'sslauto.issue': ('Terbitkan sertifikat', 'Issue certificate'),
+    'sslauto.issueTitle': ('Terbitkan SSL untuk {domain}?',
+        'Issue SSL for {domain}?'),
+    'sslauto.issueBody': (
+      'Certbot akan mengubah konfigurasi Nginx dan mengarahkan HTTP ke HTTPS.',
+      'Certbot will modify the Nginx configuration and redirect HTTP to HTTPS.'),
+    'sslauto.issued': ('Sertifikat untuk {domain} siap.',
+        'Certificate for {domain} is ready.'),
+    'sslauto.renew': ('Perpanjang semua', 'Renew all'),
+    'sslauto.renewDry': ('Uji perpanjangan', 'Renewal dry run'),
+    'sslauto.renewDone': ('Perpanjangan selesai.', 'Renewal finished.'),
+    'sslauto.timer': ('Auto-renew timer', 'Auto-renew timer'),
+    'sslauto.timerOn': ('Certbot timer aktif', 'Certbot timer active'),
+    'sslauto.timerOff': ('Certbot timer tidak aktif', 'Certbot timer inactive'),
+    'sslauto.certbotMissing': ('Certbot belum terpasang. Pasang dari App Store.',
+        'Certbot is not installed. Install it from the App Store.'),
+    'sslauto.log': ('Log Certbot', 'Certbot log'),
+
+    // Push alerts
+    'push.title': ('Push Alert', 'Push Alerts'),
+    'push.subtitle': (
+      'Kirim peringatan CPU, disk, memori, dan SSL ke ntfy, Telegram, atau '
+          'webhook.',
+      'Send CPU, disk, memory and SSL alerts to ntfy, Telegram or a webhook.'),
+    'push.enabled': ('Aktifkan push alert', 'Enable push alerts'),
+    'push.channel': ('Kanal', 'Channel'),
+    'push.ntfy': ('ntfy', 'ntfy'),
+    'push.telegram': ('Telegram', 'Telegram'),
+    'push.webhook': ('Webhook', 'Webhook'),
+    'push.ntfyTopic': ('Topic / URL ntfy', 'ntfy topic / URL'),
+    'push.ntfyHint': ('https://ntfy.sh/server-saku', 'https://ntfy.sh/server-saku'),
+    'push.telegramToken': ('Bot token', 'Bot token'),
+    'push.telegramChat': ('Chat ID', 'Chat ID'),
+    'push.webhookUrl': ('URL webhook', 'Webhook URL'),
+    'push.save': ('Simpan & uji', 'Save & test'),
+    'push.saved': ('Push alert disimpan dan diuji.', 'Push alerts saved and tested.'),
+    'push.test': ('Kirim tes', 'Send test'),
+    'push.testBody': (
+      'Tes dari ServerSaku pada {time}.',
+      'Test from ServerSaku at {time}.'),
+    'push.alertTitle': ('{server}: {kind}', '{server}: {kind}'),
+    'push.alertBody': ('{value} melewati batas {limit}.',
+        '{value} crossed the {limit} threshold.'),
+    'push.secretHelp': (
+      'Token disimpan di Android Keystore, tidak pernah masuk log.',
+      'Tokens are stored in the Android Keystore and never logged.'),
+    'push.notConfigured': ('Isi kanal push dulu.', 'Configure a push channel first.'),
+
     // Tentang
     'about.title': ('Tentang & Donasi', 'About & Donation'),
   };

@@ -14,12 +14,16 @@ import 'logs_screen.dart';
 import 'processes_screen.dart';
 import 'security_screen.dart';
 import 'ssl_monitor_screen.dart';
+import 'ssl_auto_screen.dart';
 import 'transfers_screen.dart';
 import 'audit_log_screen.dart';
 import 'app_store_screen.dart';
+import 'backup_center_screen.dart';
 import 'cron_screen.dart';
 import 'database_screen.dart';
+import 'disk_rescue_screen.dart';
 import 'nginx_sites_screen.dart';
+import 'playbooks_screen.dart';
 import 'wp_toolkit_screen.dart';
 
 class OpsScreen extends StatefulWidget {
@@ -141,6 +145,28 @@ class _OpsScreenState extends State<OpsScreen> {
               const SizedBox(height: 18),
             ],
             _ToolCard(
+              icon: Icons.bolt_rounded,
+              color: Palette.lavender,
+              title: 'Playbooks',
+              subtitle: 'Jalankan beberapa langkah sekaligus dengan pratinjau.',
+              badge: 'runbook',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PlaybooksScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.cleaning_services_rounded,
+              color: Palette.tangerineDeep,
+              title: 'Disk Rescue',
+              subtitle: 'Temukan dan amankan ruang disk yang bisa dibersihkan.',
+              badge: 'disk',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DiskRescueScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
               icon: Icons.receipt_long_rounded,
               color: Palette.sky,
               title: L10n.t('ops.logs'),
@@ -182,6 +208,26 @@ class _OpsScreenState extends State<OpsScreen> {
               badge: L10n.t('ops.open'),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const AppStoreScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.backup_rounded,
+              color: Palette.pine,
+              title: L10n.t('backup.title'),
+              subtitle: L10n.t('backup.subtitle'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const BackupCenterScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.lock_rounded,
+              color: Palette.mint,
+              title: L10n.t('sslauto.title'),
+              subtitle: L10n.t('sslauto.subtitle'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SslAutoScreen()),
               ),
             ),
             const SizedBox(height: 12),

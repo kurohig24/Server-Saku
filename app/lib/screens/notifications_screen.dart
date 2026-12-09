@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../core/confirm.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/notification_service.dart';
-import '../core/confirm.dart';
+import 'alert_actions.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -51,6 +52,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return '${time.day}/${time.month} $clock';
   }
 
+  ({IconData icon, Color color}) _look(AlertItem item) {
+    return switch (item.kind) {
+      'service' => (icon: Icons.power_settings_new_rounded, color: Palette.rose),
+      'disk' => (icon: Icons.storage_rounded, color: Palette.lavender),
+      'ssl' => (icon: Icons.verified_user_rounded, color: Palette.sky),
+      'cpu' => (icon: Icons.speed_rounded, color: Palette.tangerine),
+      'memory' => (icon: Icons.memory_rounded, color: Palette.pine),
+      'test' => (icon: Icons.science_rounded, color: Palette.mint),
+      _ => (icon: Icons.notifications_active_rounded, color: Palette.sky),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -84,52 +97,94 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final item = _items[index];
-                    final isError = item.title.toLowerCase().contains('tinggi') ||
-                        item.title.toLowerCase().contains('penuh') ||
-                        item.title.toLowerCase().contains('berhenti') ||
-                        item.title.toLowerCase().contains('high') ||
-                        item.title.toLowerCase().contains('full') ||
-                        item.title.toLowerCase().contains('stopped');
+                    final look = _look(item);
+                    final actions = alertActionsFor(item);
                     return SoftCard(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                      onTap: () => showAlertActions(context, item),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            backgroundColor: (isError
-                                    ? Palette.rose
-                                    : Palette.pine)
-                                .withValues(alpha: 0.14),
-                            child: Icon(
-                              isError
-                                  ? Icons.warning_amber_rounded
-                                  : Icons.check_circle_outline_rounded,
-                              color: isError ? Palette.rose : Palette.pine,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(item.title,
-                                    style:
-                                        context.theme.textTheme.titleMedium),
-                                const SizedBox(height: 2),
-                                Text(item.body,
-                                    style:
-                                        context.theme.textTheme.bodyMedium),
-                                const SizedBox(height: 6),
-                                Text(
-                                  [
-                                    _time(item.time),
-                                    if (item.server != null) item.server!,
-                                  ].join('  •  '),
-                                  style: context.theme.textTheme.bodySmall,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                backgroundColor:
+                                    look.color.withValues(alpha: 0.14),
+                                child: Icon(look.icon, color: look.color),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.title,
+                                      style: context
+                                          .theme.textTheme.titleMedium,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      item.body,
+                                      style:
+                                          context.theme.textTheme.bodyMedium,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      [
+                                        _time(item.time),
+                                        if (item.server != null) item.server!,
+                                      ].join('  •  '),
+                                      style: context.theme.textTheme.bodySmall,
+                                    ),
+                                  ],
                                 ),
+                              ),
+                              IconButton(
+                                tooltip: 'Aksi cepat',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () =>
+                                    showAlertActions(context, item),
+                                icon: const Icon(Icons.more_horiz_rounded),
+                              ),
+                            ],
+                          ),
+                          if (actions.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 4,
+                              runSpacing: 2,
+                              children: [
+                                for (final action in actions)
+                                  TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      foregroundColor: action.destructive
+                                          ? Palette.rose
+                                          : Palette.pine,
+                                    ),
+                                    onPressed: () async {
+                                      await handleAlertAction(
+                                        context,
+                                        action.id,
+                                        item: item,
+                                      );
+                                      if (mounted) await _load();
+                                    },
+                                    icon: Icon(action.icon, size: 15),
+                                    label: Text(
+                                      action.label,
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  ),
                               ],
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     );

@@ -10,13 +10,20 @@ import 'package:url_launcher/url_launcher.dart';
 import 'core/app_dock.dart';
 import 'core/l10n.dart';
 import 'core/theme.dart';
+import 'data/models.dart';
 import 'screens/about_screen.dart';
+import 'screens/alert_actions.dart';
+import 'screens/ai_agent_sheet.dart';
 import 'screens/ai_chat_screen.dart';
 import 'screens/audit_log_screen.dart';
+import 'screens/backup_center_screen.dart';
 import 'screens/connect_screen.dart';
+import 'screens/disk_rescue_screen.dart';
 import 'screens/doctor_screen.dart';
+import 'screens/hermes_chat_screen.dart';
 import 'screens/monitoring_screen.dart';
 import 'screens/security_screen.dart';
+import 'screens/ssl_auto_screen.dart';
 import 'screens/ssl_monitor_screen.dart';
 import 'screens/transfers_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -26,7 +33,9 @@ import 'screens/logs_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/ops_screen.dart';
 import 'screens/pin_lock_screen.dart';
+import 'screens/playbooks_screen.dart';
 import 'screens/processes_screen.dart';
+import 'screens/push_alerts_screen.dart';
 import 'screens/servers_screen.dart';
 import 'screens/services_screen.dart';
 import 'screens/settings/diagnostics_screen.dart';
@@ -86,18 +95,78 @@ class ServerSakuApp extends StatelessWidget {
 /// MaterialApp dibuat sekali dengan konfigurasi tetap. Mengganti `home` ke
 /// `routes` setelah loading bisa membuat Navigator memegang route lama dan
 /// menyebabkan layar putih (null check pada `widget.home`).
-class AppView extends StatelessWidget {
+class AppView extends StatefulWidget {
   const AppView({super.key});
+
+  @override
+  State<AppView> createState() => _AppViewState();
+}
+
+class _AppViewState extends State<AppView> {
+  NotificationActionIntent? _deferredIntent;
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationService.actionTick.addListener(_onNotificationAction);
+    // Notifikasi yang membuka aplikasi sudah mengisi pendingAction sebelum
+    // runApp; ambil setelah frame pertama.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onNotificationAction();
+    });
+  }
+
+  @override
+  void dispose() {
+    NotificationService.actionTick.removeListener(_onNotificationAction);
+    super.dispose();
+  }
+
+  void _onNotificationAction() {
+    final intent = NotificationService.takePendingAction();
+    if (intent == null) return;
+    _handleIntent(intent);
+  }
+
+  void _handleIntent(NotificationActionIntent intent) {
+    final state = context.read<AppState>();
+    final needsConnection =
+        intent.action == 'restart' ||
+            intent.action == 'logs' ||
+            intent.action == 'diskRescue' ||
+            intent.action == 'ssl';
+    if (needsConnection && !state.isConnected) {
+      // Aksi dari notifikasi saat aplikasi mati: tunggu koneksi siap.
+      _deferredIntent = intent;
+      return;
+    }
+    _deferredIntent = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final navContext = NotificationService.navigatorKey.currentContext;
+      if (navContext == null || !navContext.mounted) return;
+      await handleNotificationIntent(navContext, intent);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    if (_deferredIntent != null && state.isConnected) {
+      final intent = _deferredIntent!;
+      _deferredIntent = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navContext = NotificationService.navigatorKey.currentContext;
+        if (navContext == null || !navContext.mounted) return;
+        handleNotificationIntent(navContext, intent);
+      });
+    }
     final customAccent = state.customAccent != null
         ? Color(state.customAccent!)
         : state.dynamicColor && state.accentColor != null
             ? Color(state.accentColor!)
             : null;
     Widget app() => MaterialApp(
+          navigatorKey: NotificationService.navigatorKey,
           title: 'Server Saku',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(
@@ -133,8 +202,12 @@ class AppView extends StatelessWidget {
             '/ops/logs': (_) => const LogsScreen(),
             '/ops/docker': (_) => const DockerScreen(),
             '/ops/processes': (_) => const ProcessesScreen(),
+            '/ops/playbooks': (_) => const PlaybooksScreen(),
+            '/ops/disk': (_) => const DiskRescueScreen(),
             '/ops/doctor': (_) => const DoctorScreen(),
             '/ops/ssl': (_) => const SslMonitorScreen(),
+            '/ops/ssl-auto': (_) => const SslAutoScreen(),
+            '/ops/backup': (_) => const BackupCenterScreen(),
             '/ops/security': (_) => const SecurityScreen(),
             '/audit': (_) => const AuditLogScreen(),
             '/transfers': (_) => const TransfersScreen(),
@@ -145,6 +218,7 @@ class AppView extends StatelessWidget {
             '/settings': (_) => const SettingsScreen(),
             '/settings/notifications': (_) =>
                 const NotificationsSettingsScreen(),
+            '/settings/push': (_) => const PushAlertsScreen(),
             '/settings/widget': (_) => const WidgetSettingsScreen(),
             '/settings/pin': (_) => const PinSettingsScreen(),
             '/settings/diagnostics': (_) => const DiagnosticsScreen(),
@@ -321,6 +395,9 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _index = widget.initialIndex.clamp(0, 4);
+    if (_index == 4) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pickAgent());
+    }
   }
   bool _updateShown = false;
   static const _pages = [
@@ -363,6 +440,10 @@ class _MainShellState extends State<MainShell> {
             : AppDock(
                 index: _index,
                 onDestination: (index) {
+                  if (index == 4) {
+                    _pickAgent();
+                    return;
+                  }
                   setState(() => _index = index);
                   // Saat tab Web dibuka, langsung pindai supaya domain baru
                   // muncul tanpa menunggu siklus watcher.
@@ -376,6 +457,26 @@ class _MainShellState extends State<MainShell> {
               ),
       ),
     );
+  }
+
+  Future<void> _pickAgent() async {
+    if (!mounted) return;
+    final agent = await chooseAiAgent(context);
+    if (!mounted || agent == null) return;
+    if (agent == AiAgent.hermes) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => HermesChatScreen(
+            onSwitchAgent: () {
+              Navigator.of(context).pop();
+              _pickAgent();
+            },
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() => _index = 4);
   }
 
 DateTime? _lastBackAt;

@@ -11,12 +11,15 @@ import '../data/models.dart';
 import '../services/app_version.dart';
 import '../services/config_transfer.dart';
 import '../services/key_service.dart';
+import '../services/hermes_api.dart';
 import '../services/opencode_api.dart';
 import '../services/pin_service.dart';
 import '../services/update_service.dart';
 import '../services/platform_service.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
+import 'ai_agent_sheet.dart';
+import 'hermes_settings_screen.dart';
 import 'settings/server_settings_screen.dart';
 import 'theme_preview_screen.dart';
 import '../core/confirm.dart';
@@ -36,12 +39,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _version = '';
   String _buildNumber = '';
   bool _opencodeBusy = false;
+  bool _agentAsk = true;
+  HermesStatus? _hermes;
 
   @override
   void initState() {
     super.initState();
     _loadKey();
     _loadVersion();
+    _loadAiAgents();
+  }
+
+  Future<void> _loadAiAgents() async {
+    final ask = await AgentPrefs.ask();
+    if (!mounted) return;
+    setState(() => _agentAsk = ask);
+    final state = context.read<AppState>();
+    if (!state.isConnected) return;
+    final api = HermesApi(state.ssh);
+    final status = await api.status();
+    if (!mounted) return;
+    setState(() => _hermes = status);
+  }
+
+  Future<void> _installHermes() async {
+    final state = context.read<AppState>();
+    if (!state.isConnected) {
+      snack(context, L10n.t('common.failed', {'error': 'Tidak ada server terhubung'}));
+      return;
+    }
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const HermesSettingsScreen()),
+    );
+    if (mounted) _loadAiAgents();
   }
 
   Future<void> _installOpenCode() async {
@@ -780,10 +810,23 @@ Future<void> _editServerNote() async {
             onTap: () => Navigator.of(context).pushNamed('/audit'),
           ),
           _SettingsEntry(
-            title: L10n.t('opencode.install'),
+            title: L10n.t('update.check'),
+            subtitle: UpdateService.currentVersion,
+            icon: Icons.system_update_rounded,
+            color: Palette.sky,
+            keywords: 'update versi update',
+            onTap: _checkUpdate,
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.ai'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.aiOpenCode'),
             subtitle: _opencodeBusy
                 ? L10n.t('opencode.installing')
-                : L10n.t('opencode.installSub'),
+                : L10n.t('settings.aiOpenCodeSub'),
             icon: Icons.auto_awesome_rounded,
             color: Palette.tangerineDeep,
             keywords: 'opencode install pasang ai chatbot server',
@@ -797,12 +840,33 @@ Future<void> _editServerNote() async {
             onTap: _opencodeBusy ? null : _installOpenCode,
           ),
           _SettingsEntry(
-            title: L10n.t('update.check'),
-            subtitle: UpdateService.currentVersion,
-            icon: Icons.system_update_rounded,
+            title: L10n.t('settings.aiHermes'),
+            subtitle: _hermes?.installed == true
+                ? L10n.t('settings.aiHermesInstalled',
+                    {'version': _hermes!.version})
+                : L10n.t('settings.aiHermesMissing'),
+            icon: Icons.smart_toy_rounded,
+            color: Palette.lavender,
+            keywords: 'hermes agent nousresearch install pasang ai',
+            trailing: _hermes?.installed == true
+                ? const Icon(Icons.chevron_right_rounded)
+                : const Icon(Icons.download_rounded),
+            onTap: _installHermes,
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.aiPicker'),
+            subtitle: L10n.t('settings.aiPickerSub'),
+            icon: Icons.swap_horiz_rounded,
             color: Palette.sky,
-            keywords: 'update versi update',
-            onTap: _checkUpdate,
+            keywords: 'agen agent picker pilih opencode hermes',
+            trailing: Switch(
+              value: _agentAsk,
+              onChanged: (value) async {
+                await AgentPrefs.setAsk(value);
+                if (!mounted) return;
+                setState(() => _agentAsk = value);
+              },
+            ),
           ),
         ],
       ),
@@ -825,6 +889,14 @@ Future<void> _editServerNote() async {
             keywords: 'notifikasi alert cpu disk memori jam tenang',
             onTap: () =>
                 Navigator.of(context).pushNamed('/settings/notifications'),
+          ),
+          _SettingsEntry(
+            title: L10n.t('push.title'),
+            subtitle: L10n.t('push.subtitle'),
+            icon: Icons.send_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'push alert ntfy telegram webhook',
+            onTap: () => Navigator.of(context).pushNamed('/settings/push'),
           ),
           _SettingsEntry(
             title: 'Monitoring latar belakang',
