@@ -197,6 +197,7 @@ class _AppViewState extends State<AppView> {
             '/ai': (_) => const MainShell(initialIndex: 4),
             '/files': (_) => const MainShell(initialIndex: 3),
             '/services': (_) => const MainShell(initialIndex: 1),
+            '/web': (_) => const MainShell(initialIndex: 2),
             '/terminal': (_) => const TerminalScreen(),
             '/ops': (_) => const OpsScreen(),
             '/ops/logs': (_) => const LogsScreen(),

@@ -7,8 +7,12 @@ import '../core/confirm.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
+import '../services/ai_context_service.dart';
+import '../services/ai_toolkit.dart';
 import '../services/hermes_api.dart';
 import '../state/app_state.dart';
+import 'ai_prompt_library_sheet.dart';
+import 'ai_chat_screen.dart';
 import 'hermes_settings_screen.dart';
 
 class _HermesMessage {
@@ -27,9 +31,16 @@ class _HermesMessage {
 
 /// Chat dengan Hermes Agent. Dipilih dari popup agen saat menekan tombol AI.
 class HermesChatScreen extends StatefulWidget {
-  const HermesChatScreen({super.key, this.onSwitchAgent});
+  const HermesChatScreen({
+    super.key,
+    this.onSwitchAgent,
+    this.initialContext = '',
+  });
 
   final VoidCallback? onSwitchAgent;
+
+  /// Ringkasan percakapan dari agen sebelumnya (handoff OpenCode → Hermes).
+  final String initialContext;
 
   @override
   State<HermesChatScreen> createState() => _HermesChatScreenState();
@@ -48,12 +59,17 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
   bool _yolo = false;
   String? _sessionId;
   String? _error;
+  String _handoff = '';
+  String _serverKey = '';
 
   @override
   void initState() {
     super.initState();
     final state = context.read<AppState>();
     _api = HermesApi(state.ssh, reconnect: state.reconnect);
+    _serverKey = state.serverKey ??
+        '${state.profile?.host ?? 'unknown'}:${state.profile?.port ?? 22}';
+    _handoff = widget.initialContext.trim();
     _loadStatus();
     _loadYolo();
   }
@@ -320,6 +336,39 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
     return 'OPENROUTER_API_KEY';
   }
 
+  Future<void> _openPromptLibrary() async {
+    final prompt = await showAiPromptLibrary(
+      context,
+      context.read<AppState>().store,
+      serverKey: _serverKey,
+    );
+    if (prompt == null || prompt.trim().isEmpty || !mounted) return;
+    final redacted = AiRedactor.redact(prompt);
+    if (redacted.count > 0 && mounted) {
+      snack(context, L10n.t('ai.redacted', {'count': '${redacted.count}'}));
+    }
+    _controller.text = redacted.text;
+    _controller.selection = TextSelection.collapsed(
+      offset: _controller.text.length,
+    );
+    _focus.requestFocus();
+  }
+
+  Future<void> _hopToOpenCode() async {
+    final summary = AiCompaction.handoff(
+      _messages
+          .where((m) => !m.loading && m.text.trim().isNotEmpty)
+          .map((m) => (isUser: m.isUser, text: m.text))
+          .toList(),
+    );
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AiChatScreen(initialContext: summary),
+      ),
+    );
+  }
+
   Future<void> _send() async {
     final prompt = _controller.text.trim();
     if (prompt.isEmpty || _busy) return;
@@ -343,8 +392,23 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
     });
     _scrollToBottom();
     try {
+      final redaction = AiRedactor.redact(prompt);
+      if (redaction.count > 0 && mounted) {
+        snack(
+          context,
+          L10n.t('ai.redacted', {'count': '${redaction.count}'}),
+        );
+      }
+      final contextText = await AiServerContext.build(context.read<AppState>());
+      final prefixes = [
+        contextText,
+        _handoff,
+      ].where((value) => value.trim().isNotEmpty).toList();
+      final effective = prefixes.isEmpty
+          ? redaction.text
+          : '${prefixes.join('\n\n')}\n\n${redaction.text}';
       final result = await _api.chat(
-        prompt: prompt,
+        prompt: effective,
         sessionId: _sessionId,
         yolo: _yolo,
         onProgress: (partial) {
@@ -372,6 +436,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
         reply
           ..text = result.text
           ..loading = false;
+        _handoff = '';
       });
       final state = context.read<AppState>();
       state.audit.log(
@@ -403,6 +468,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
     setState(() {
       _messages.clear();
       _sessionId = null;
+      _handoff = '';
       _messages.add(_HermesMessage(
         false,
         text: _status.configured
@@ -429,6 +495,16 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
       appBar: AppBar(
         title: const Text('Hermes'),
         actions: [
+          IconButton(
+            tooltip: L10n.t('ai.promptTitle'),
+            onPressed: _openPromptLibrary,
+            icon: const Icon(Icons.library_books_rounded),
+          ),
+          IconButton(
+            tooltip: L10n.t('agent.handoffOpencode'),
+            onPressed: _hopToOpenCode,
+            icon: const Icon(Icons.smart_toy_outlined),
+          ),
           if (widget.onSwitchAgent != null)
             IconButton(
               tooltip: L10n.t('agent.switch'),

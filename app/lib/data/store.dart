@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ai_prompt_models.dart';
 import 'models.dart';
 import 'ops_models.dart';
 import 'playbook_models.dart';
@@ -45,6 +46,9 @@ class AppStore {
   static const _playbooksKey = 'playbooks_custom';
   static const _alertSnoozesKey = 'alert_snoozes';
   static const _mutedServicesKey = 'alert_muted_services';
+  static const _aiPromptsKey = 'ai_prompt_templates';
+  static const _aiGuardrailsKey = 'ai_guardrail_patterns';
+  static const _aiContextKey = 'ai_context_enabled';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -446,6 +450,55 @@ class AppStore {
       '$_chatPrefix$serverKey',
       jsonEncode(sorted.take(40).map((e) => e.toJson()).toList()),
     );
+  }
+
+  /// Template prompt milik pengguna untuk pustaka prompt AI.
+  Future<List<AiPromptTemplate>> loadPromptTemplates() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_aiPromptsKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List<dynamic>)
+          .map((e) => AiPromptTemplate.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> savePromptTemplates(List<AiPromptTemplate> templates) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _aiPromptsKey,
+      jsonEncode(templates.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  /// Pola tambahan (substring, case-insensitive) yang selalu diblokir
+  /// guardrail lokal.
+  Future<List<String>> loadGuardrailPatterns() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getStringList(_aiGuardrailsKey) ?? const [];
+  }
+
+  Future<void> saveGuardrailPatterns(List<String> patterns) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cleaned = patterns
+        .map((e) => e.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
+    await prefs.setStringList(_aiGuardrailsKey, cleaned);
+  }
+
+  Future<bool> loadAiContextEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_aiContextKey) ?? true;
+  }
+
+  Future<void> saveAiContextEnabled(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_aiContextKey, value);
   }
 
   /// Data mentah untuk ekspor terenkripsi.

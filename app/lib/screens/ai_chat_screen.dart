@@ -9,17 +9,23 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../core/l10n.dart';
+import '../core/pin_prompt.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
+import '../services/ai_context_service.dart';
+import '../services/ai_toolkit.dart';
 import '../services/opencode_api.dart';
 import '../services/platform_service.dart';
 import '../services/remote_file_service.dart';
 import '../services/tts_service.dart';
 import '../state/app_state.dart';
 import '../core/confirm.dart';
-import 'ai_agent_sheet.dart';
+import 'ai_prompt_library_sheet.dart';
+import 'ai_rich_cards.dart';
 import 'hermes_chat_screen.dart';
+import 'cron_screen.dart';
+import 'logs_screen.dart';
 
 const _presetKeys = ['default', 'sysadmin', 'short', 'steps'];
 
@@ -276,51 +282,9 @@ class _CommandProposal {
   });
 }
 
-const _highRiskPatterns = [
-  'rm -rf /', 'rm -fr /', 'mkfs', 'dd if=', 'reboot', 'shutdown',
-  'halt', 'init 0', 'chmod -r 777 /', 'chmod -r 777 /etc',
-  'iptables -f', 'ufw disable', 'passwd', 'userdel', 'deluser',
-  'curl ', 'wget ', ':(){', 'fork bomb',
-];
-const _mediumRiskPatterns = [
-  'rm ', 'mv ', 'cp ', 'systemctl stop', 'systemctl restart',
-  'systemctl disable', 'service restart', 'service stop',
-  'apt remove', 'apt purge', 'apt-get remove', 'apt-get purge',
-  'yum remove', 'dnf remove', 'kill ', 'pkill', 'killall',
-  'chown', 'chmod', 'docker rm', 'docker stop', 'docker system prune',
-  'truncate', '> /', 'tee /', 'crontab -r',
-];
+String _detectRisk(String command) => AiCommandGuard.detectRisk(command);
 
-String _detectRisk(String command) {
-  final lower = command.toLowerCase();
-  // curl/wget boleh dipakai untuk baca API; hanya berisiko bila dipipe ke shell.
-  final piped = lower.contains('| sh') || lower.contains('| bash') ||
-      lower.contains('|sh') || lower.contains('|bash');
-  for (final pattern in _highRiskPatterns) {
-    if ((pattern == 'curl ' || pattern == 'wget ') && !piped) continue;
-    if (lower.contains(pattern)) return 'high';
-  }
-  for (final pattern in _mediumRiskPatterns) {
-    if (lower.contains(pattern)) return 'medium';
-  }
-  return 'low';
-}
-
-int _riskRank(String risk) => switch (risk) {
-      'high' => 3,
-      'medium' => 2,
-      _ => 1,
-    };
-
-bool _isBlockedCommand(String command) {
-  final lower = command.toLowerCase().trim();
-  return lower.startsWith('rm -rf /') ||
-      lower.startsWith('rm -fr /') ||
-      lower.contains('mkfs') ||
-      lower.contains('dd if=') ||
-      lower.contains(':(){') ||
-      lower.contains('fork bomb');
-}
+int _riskRank(String risk) => AiCommandGuard.riskRank(risk);
 
 _CommandProposal? _parseCommandProposal(String raw, String language) {
   final lang = language.toLowerCase().trim();
@@ -367,6 +331,67 @@ _CommandProposal? _parseCommandProposal(String raw, String language) {
     }
   }
   return null;
+}
+
+/// Kartu kaya dari blok berpagar khusus. Null berarti bukan blok terstruktur
+/// dan pemanggil harus memakai blok kode biasa.
+Widget? _structuredBlock(
+  String language,
+  String raw, {
+  required bool dark,
+  Future<void> Function(String command)? onRun,
+  Future<AiStepOutcome> Function(AiPlanStep step)? onRunStep,
+  void Function(AiStructuredAction action)? onAction,
+}) {
+  final lang = language.toLowerCase().trim();
+  switch (lang) {
+    case 'serversaku-plan':
+    case 'plan':
+      final plan = parseAiPlan(raw);
+      if (plan == null || onRunStep == null) return null;
+      return AiPlanCard(plan: plan, dark: dark, onRun: onRunStep);
+    case 'serversaku-action':
+    case 'action':
+      final action = parseAiAction(raw);
+      if (action == null) return null;
+      return AiActionCard(
+        action: action,
+        dark: dark,
+        onOpen: () {
+          if (onAction != null) {
+            onAction(action);
+          } else if (onRun != null && action.target.isNotEmpty) {
+            onRun(action.target);
+          }
+        },
+      );
+    case 'serversaku-table':
+    case 'table':
+      final table = parseAiTable(raw);
+      if (table == null) return null;
+      return AiTableCard(data: table, dark: dark);
+    case 'serversaku-diff':
+    case 'diff':
+      final parsed = _parseDiff(raw);
+      return AiDiffCard(path: parsed.$1, diff: parsed.$2, dark: dark);
+    default:
+      return null;
+  }
+}
+
+(String, String) _parseDiff(String raw) {
+  try {
+    final decoded = jsonDecode(raw.trim());
+    if (decoded is Map<String, dynamic>) {
+      final diff = (decoded['diff'] as String? ?? '').trim();
+      if (diff.isNotEmpty) {
+        return ((decoded['path'] as String? ?? '').trim(), diff);
+      }
+    }
+  } catch (_) {
+    // Bukan JSON: anggap seluruh blok sebagai diff mentah.
+  }
+  return ('', raw.trim());
 }
 
 class _CommandCard extends StatelessWidget {
@@ -495,6 +520,8 @@ Widget _assistantMarkdown(
   required bool dark,
   bool copilot = false,
   Future<void> Function(String command)? onRun,
+  Future<AiStepOutcome> Function(AiPlanStep step)? onRunStep,
+  void Function(AiStructuredAction action)? onAction,
 }) {
   final base = TextStyle(
     color: dark ? Palette.cream : Palette.ink,
@@ -526,10 +553,20 @@ Widget _assistantMarkdown(
         language = trimmed.substring(3).trim();
         code.clear();
       } else {
-        final proposal = copilot
+        final structured = _structuredBlock(
+          language,
+          code.join('\n'),
+          dark: dark,
+          onRun: onRun,
+          onRunStep: onRunStep,
+          onAction: onAction,
+        );
+        final proposal = structured == null && copilot
             ? _parseCommandProposal(code.join('\n'), language)
             : null;
-        if (proposal != null && onRun != null) {
+        if (structured != null) {
+          nodes.add(structured);
+        } else if (proposal != null && onRun != null) {
           nodes.add(_CommandCard(
             proposal: proposal,
             dark: dark,
@@ -646,10 +683,20 @@ Widget _assistantMarkdown(
     index++;
   }
   if (inCode) {
-    final proposal = copilot
+    final structured = _structuredBlock(
+      language,
+      code.join('\n'),
+      dark: dark,
+      onRun: onRun,
+      onRunStep: onRunStep,
+      onAction: onAction,
+    );
+    final proposal = structured == null && copilot
         ? _parseCommandProposal(code.join('\n'), language)
         : null;
-    if (proposal != null && onRun != null) {
+    if (structured != null) {
+      nodes.add(structured);
+    } else if (proposal != null && onRun != null) {
       nodes.add(_CommandCard(
         proposal: proposal,
         dark: dark,
@@ -1413,7 +1460,10 @@ class _OutputCard extends StatelessWidget {
 }
 
 class AiChatScreen extends StatefulWidget {
-  const AiChatScreen({super.key});
+  const AiChatScreen({super.key, this.initialContext = ''});
+
+  /// Ringkasan percakapan dari agen sebelumnya (handoff OpenCode ↔ Hermes).
+  final String initialContext;
 
   @override
   State<AiChatScreen> createState() => _AiChatScreenState();
@@ -1445,6 +1495,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
   List<ChatSession> _sessions = [];
   final List<_OutputFile> _outputs = [];
   final Set<String> _downloaded = {};
+  bool _contextEnabled = true;
+  List<String> _guardrails = const [];
+  String _compaction = '';
+  String _handoff = '';
+
+  bool get _canRunStructured => _copilot;
 
   @override
   void initState() {
@@ -1454,12 +1510,25 @@ class _AiChatScreenState extends State<AiChatScreen> {
     _files = _api.files;
     _serverKey = state.serverKey ??
         '${state.profile?.host ?? 'unknown'}:${state.profile?.port ?? 22}';
+    _handoff = widget.initialContext.trim();
     _loadSessions();
     _loadServerNote();
+    _loadAiPrefs();
     _messages.add(_Message(false, text: L10n.t('ai.connecting')));
     // Pastikan folder output ada di file manager sebelum file pertama tiba.
     PlatformService.ensureOutputFolder();
     _init();
+  }
+
+  Future<void> _loadAiPrefs() async {
+    final store = context.read<AppState>().store;
+    final contextEnabled = await store.loadAiContextEnabled();
+    final guardrails = await store.loadGuardrailPatterns();
+    if (!mounted) return;
+    setState(() {
+      _contextEnabled = contextEnabled;
+      _guardrails = guardrails;
+    });
   }
 
   Future<void> _loadSessions() async {
@@ -1491,6 +1560,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       preset: _preset,
       effort: _effort,
       copilot: _copilot,
+      summary: _compaction,
       messages: _messages
           .where((m) => !m.loading && m.text.trim().isNotEmpty)
           .map((m) => ChatMessage(
@@ -1604,6 +1674,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _localSessionId = null;
       _attachedName = null;
       _attachedBytes = null;
+      _compaction = '';
+      _handoff = '';
     });
   }
 
@@ -1619,6 +1691,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _copilot = session.copilot;
       _remoteSessionId = session.remoteId;
       _localSessionId = session.id;
+      _compaction = session.summary;
       _messages
         ..clear()
         ..addAll(session.messages.map((m) => _Message(
@@ -1818,11 +1891,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   String get _effortPrompt => L10n.t('ai.effortPrompt.$_effort');
 
-  String get _copilotPrompt => _copilot ? L10n.t('ai.copilotPrompt') : '';
-
-  String get _notePrompt => _note.trim().isEmpty
-      ? ''
-      : L10n.t('ai.notePrompt', {'note': _note.trim()});
+  String get _copilotPrompt => _copilot
+      ? '${L10n.t('ai.copilotPrompt')}\n${L10n.t('ai.copilotStructured')}'
+      : '';
 
   Future<void> _pickEffort() async {
     final picked = await showModalBottomSheet<String>(
@@ -1880,13 +1951,37 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _toast(L10n.t('common.busy'));
       return;
     }
-    if (_isBlockedCommand(command)) {
-      _toast(L10n.t('ai.commandBlocked'));
+    final blocked = AiCommandGuard.blockReason(
+      command,
+      extraPatterns: _guardrails,
+    );
+    if (blocked != null) {
+      _toast(L10n.t('ai.commandBlockedPattern', {'pattern': blocked}));
+      await context.read<AppState>().audit.log(
+            'AI guardrail: blokir',
+            command,
+            server: _serverKey,
+            risk: 'danger',
+          );
       return;
     }
     final risk = _detectRisk(command);
     final confirmed = await confirmRisk(context, title: L10n.t('ai.commandConfirm'), body: risk == 'low' ? L10n.t('ai.commandConfirmSafe', {'command': command}) : L10n.t('ai.commandConfirmBody', {'command': command}), confirmLabel: L10n.t('ai.commandRun'), destructive: false);
     if (confirmed != true || !mounted) return;
+    if (risk == 'high') {
+      final pinOk = await confirmWithPin(
+        context,
+        title: L10n.t('ai.commandPinTitle'),
+        body: L10n.t('ai.commandPinBody'),
+      );
+      if (!pinOk || !mounted) return;
+    }
+    context.read<AppState>().audit.log(
+          'AI: jalankan perintah',
+          command,
+          server: _serverKey,
+          risk: risk == 'low' ? 'warn' : 'danger',
+        );
     setState(() {
       _busy = true;
       _messages.add(_Message(true, text: '\$ $command'));
@@ -1899,11 +1994,26 @@ class _AiChatScreenState extends State<AiChatScreen> {
     setState(() => _messages.add(result));
     try {
       final output = await _api.runCommand(command);
+      String verification = '';
+      final verify = AiCommandGuard.verificationCommand(command);
+      if (verify != null && verify.trim() != command.trim()) {
+        try {
+          final verifyOutput = await _api.runCommand(verify);
+          final passed =
+              AiCommandGuard.verificationPassed(verify, verifyOutput);
+          verification = '\n\n'
+              '${L10n.t(passed ? 'ai.verifyPassed' : 'ai.verifyFailed')}\n\n'
+              '```text\n$verifyOutput\n```';
+        } catch (e) {
+          verification = '\n\n'
+              '${L10n.t('ai.verifyFailed')}\n\n```text\n$e\n```';
+        }
+      }
       if (!mounted) return;
       setState(() {
         result.loading = false;
         result.text =
-            '${L10n.t('ai.commandDone')}\n\n```text\n$output\n```';
+            '${L10n.t('ai.commandDone')}\n\n```text\n$output\n```$verification';
       });
       _scrollToBottom();
       await _saveSession();
@@ -1917,6 +2027,282 @@ class _AiChatScreenState extends State<AiChatScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Menjalankan satu langkah rencana AI dengan konfirmasi per langkah.
+  Future<AiStepOutcome> _runPlanStep(AiPlanStep step) async {
+    if (!mounted) {
+      return const AiStepOutcome(ok: false, output: 'Widget tidak aktif');
+    }
+    final blocked = AiCommandGuard.blockReason(
+      step.command,
+      extraPatterns: _guardrails,
+    );
+    if (blocked != null) {
+      return AiStepOutcome(
+        ok: false,
+        output: L10n.t('ai.commandBlockedPattern', {'pattern': blocked}),
+      );
+    }
+    final risk = AiCommandGuard.detectRisk(step.command);
+    final confirmed = await confirmRisk(
+      context,
+      title: L10n.t('ai.commandConfirm'),
+      body: risk == 'low'
+          ? L10n.t('ai.commandConfirmSafe', {'command': step.command})
+          : L10n.t('ai.commandConfirmBody', {'command': step.command}),
+      confirmLabel: L10n.t('ai.commandRun'),
+      destructive: false,
+    );
+    if (confirmed != true || !mounted) {
+      return AiStepOutcome(ok: false, output: L10n.t('common.cancel'));
+    }
+    if (risk == 'high') {
+      final pinOk = await confirmWithPin(
+        context,
+        title: L10n.t('ai.commandPinTitle'),
+        body: L10n.t('ai.commandPinBody'),
+      );
+      if (!pinOk || !mounted) {
+        return AiStepOutcome(ok: false, output: L10n.t('common.cancel'));
+      }
+    }
+    context.read<AppState>().audit.log(
+          'AI plan: ${step.label}',
+          step.command,
+          server: _serverKey,
+          risk: risk == 'low' ? 'warn' : 'danger',
+        );
+    try {
+      final output = await _api.runCommand(step.command);
+      final verify = AiCommandGuard.verificationCommand(step.command);
+      if (verify != null && verify.trim() != step.command.trim()) {
+        try {
+          final verifyOutput = await _api.runCommand(verify);
+          final passed =
+              AiCommandGuard.verificationPassed(verify, verifyOutput);
+          return AiStepOutcome(
+            ok: passed,
+            output: '${output.trim()}\n\n'
+                '${L10n.t(passed ? 'ai.verifyPassed' : 'ai.verifyFailed')}'
+                '${verifyOutput.trim().isEmpty ? '' : '\n${verifyOutput.trim()}'}',
+          );
+        } catch (e) {
+          return AiStepOutcome(
+            ok: false,
+            output: '${output.trim()}\n\n${L10n.t('ai.verifyFailed')}: $e',
+          );
+        }
+      }
+      return AiStepOutcome(ok: true, output: output.trim());
+    } catch (e) {
+      return AiStepOutcome(ok: false, output: '$e');
+    }
+  }
+
+  void _openAction(AiStructuredAction action) {
+    final target = action.target.trim();
+    switch (action.kind) {
+      case 'playbook':
+      case 'playbooks':
+        Navigator.of(context).pushNamed('/ops/playbooks');
+      case 'cron':
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CronScreen()),
+        );
+      case 'log':
+      case 'logs':
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => LogsScreen(
+              initialUnit: target.isEmpty ? null : target,
+            ),
+          ),
+        );
+      case 'disk':
+        Navigator.of(context).pushNamed('/ops/disk');
+      case 'services':
+        Navigator.of(context).pushNamed('/services');
+      case 'files':
+        Navigator.of(context).pushNamed('/files');
+      case 'web':
+        Navigator.of(context).pushNamed('/web');
+      case 'terminal':
+        if (target.isNotEmpty) {
+          _runCommand(target);
+        } else {
+          Navigator.of(context).pushNamed('/terminal');
+        }
+      default:
+        snack(
+          context,
+          target.isEmpty ? action.label : '${action.label}: $target',
+        );
+    }
+  }
+
+  Future<void> _maybeCompact() async {
+    if (_messages.length < 32) return;
+    final history = _messages
+        .where((m) => !m.loading && m.text.trim().isNotEmpty)
+        .map((m) => (isUser: m.isUser, text: m.text))
+        .toList();
+    final summary = AiCompaction.summarize(history, keepRecent: 10);
+    if (summary.isEmpty) return;
+    final keep = _messages.sublist(_messages.length - 10);
+    setState(() {
+      _compaction = summary;
+      _messages
+        ..clear()
+        ..addAll(keep);
+      _remoteSessionId = null;
+    });
+    await _saveSession();
+    if (mounted) snack(context, L10n.t('ai.compacted'));
+  }
+
+  Future<void> _openPromptLibrary() async {
+    final prompt = await showAiPromptLibrary(
+      context,
+      context.read<AppState>().store,
+      serverKey: _serverKey,
+    );
+    if (prompt == null || prompt.trim().isEmpty || !mounted) return;
+    final redacted = AiRedactor.redact(prompt);
+    if (redacted.count > 0 && mounted) {
+      snack(context, L10n.t('ai.redacted', {'count': '${redacted.count}'}));
+    }
+    _controller.text = redacted.text;
+    _controller.selection = TextSelection.collapsed(
+      offset: _controller.text.length,
+    );
+    _focus.requestFocus();
+  }
+
+  Future<void> _editGuardrails() async {
+    final state = context.read<AppState>();
+    final loaded = await state.store.loadGuardrailPatterns();
+    if (!mounted) return;
+    final controller = TextEditingController(text: loaded.join('\n'));
+    final saved = await confirmRisk(
+      context,
+      title: L10n.t('ai.guardTitle'),
+      cancelLabel: L10n.t('common.cancel'),
+      confirmLabel: L10n.t('common.save'),
+      destructive: false,
+      bodyWidget: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            L10n.t('ai.guardHint'),
+            style: context.theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            minLines: 4,
+            maxLines: 8,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            decoration: InputDecoration(
+              hintText: 'rm -rf /var/www\nshutdown -h now',
+            ),
+          ),
+        ],
+      ),
+    );
+    if (saved != true || !mounted) return;
+    final patterns = controller.text
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty)
+        .toList();
+    await state.store.saveGuardrailPatterns(patterns);
+    setState(() => _guardrails = patterns);
+    await state.audit.log(
+      'AI guardrail: ubah pola',
+      patterns.isEmpty ? 'kosong' : patterns.join(', '),
+      server: _serverKey,
+      risk: 'warn',
+    );
+    if (mounted) snack(context, L10n.t('common.saved'));
+  }
+
+  Future<void> _toggleContext() async {
+    final state = context.read<AppState>();
+    final next = !_contextEnabled;
+    await state.store.saveAiContextEnabled(next);
+    if (!mounted) return;
+    setState(() => _contextEnabled = next);
+    _toast(
+      L10n.t(next ? 'ai.contextOnHint' : 'ai.contextOffHint'),
+    );
+  }
+
+  Future<void> _askAllServers() async {
+    final controller = TextEditingController();
+    final question = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(L10n.t('ai.crossTitle')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              L10n.t('ai.crossHint'),
+              style: ctx.theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: L10n.t('ai.crossExample'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.t('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(L10n.t('ai.crossAsk')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (question == null || question.isEmpty || !mounted) return;
+    final state = context.read<AppState>();
+    final snapshot = await AiCrossServerContext.build(state);
+    if (!mounted) return;
+    if (snapshot.isEmpty) {
+      snack(context, L10n.t('ai.crossEmpty'));
+      return;
+    }
+    await _sendPrompt('$snapshot\n\n$question');
+  }
+
+  Future<void> _handoffToHermes() async {
+    final summary = AiCompaction.handoff(
+      _messages
+          .where((m) => !m.loading && m.text.trim().isNotEmpty)
+          .map((m) => (isUser: m.isUser, text: m.text))
+          .toList(),
+    );
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => HermesChatScreen(initialContext: summary),
+      ),
+    );
   }
 
   Future<void> _pickFile() async {
@@ -2021,12 +2407,28 @@ class _AiChatScreenState extends State<AiChatScreen> {
         }
       }
       final startedAt = DateTime.now();
+      final redaction = AiRedactor.redact(prompt);
+      if (redaction.count > 0 && mounted) {
+        snack(
+          context,
+          L10n.t('ai.redacted', {'count': '${redaction.count}'}),
+        );
+      }
+      final contextText = _contextEnabled
+          ? await AiServerContext.build(
+              context.read<AppState>(),
+              note: _note,
+            )
+          : '';
       final prefixes = [
         _presetPrompt,
-        _notePrompt,
+        contextText,
+        _compaction,
+        _handoff,
       ].where((value) => value.trim().isNotEmpty).toList();
-      final effective =
-          prefixes.isEmpty ? prompt : '${prefixes.join('\n\n')}\n\n$prompt';
+      final effective = prefixes.isEmpty
+          ? redaction.text
+          : '${prefixes.join('\n\n')}\n\n${redaction.text}';
       final reply = await _api.chat(
         text: effective,
         model: _selected!,
@@ -2058,6 +2460,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
       });
       _scrollToBottom();
       await _saveSession();
+      _handoff = '';
+      await _maybeCompact();
       final outputs = await _collectOutputs(since: startedAt);
       if (!mounted) return;
       setState(() => assistant.outputs = outputs);
@@ -2462,6 +2866,32 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   onTap: _editNote,
                   active: _note.isNotEmpty,
                 ),
+                _bannerChip(
+                  icon: Icons.public_rounded,
+                  label: _contextEnabled
+                      ? L10n.t('ai.contextOn')
+                      : L10n.t('ai.context'),
+                  onTap: _toggleContext,
+                  active: _contextEnabled,
+                ),
+                _bannerChip(
+                  icon: Icons.shield_rounded,
+                  label: _guardrails.isEmpty
+                      ? L10n.t('ai.guard')
+                      : '${L10n.t('ai.guard')} (${_guardrails.length})',
+                  onTap: _editGuardrails,
+                  active: _guardrails.isNotEmpty,
+                ),
+                _bannerChip(
+                  icon: Icons.library_books_rounded,
+                  label: L10n.t('ai.promptTitle'),
+                  onTap: _openPromptLibrary,
+                ),
+                _bannerChip(
+                  icon: Icons.dns_rounded,
+                  label: L10n.t('ai.cross'),
+                  onTap: _askAllServers,
+                ),
                 Text(
                   '${_messages.where((m) => !m.loading).length} ${L10n.t('ai.messages')}',
                   style: TextStyle(
@@ -2632,15 +3062,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         actions: [
           IconButton(
             tooltip: L10n.t('agent.switch'),
-            onPressed: () async {
-              final agent = await chooseAiAgent(context, force: true);
-              if (!mounted || agent != AiAgent.hermes) return;
-              await Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const HermesChatScreen(),
-                ),
-              );
-            },
+            onPressed: _handoffToHermes,
             icon: const Icon(Icons.swap_horiz_rounded),
           ),
           IconButton(
@@ -2866,6 +3288,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   dark: context.isDark,
                                   copilot: _copilot,
                                   onRun: _runCommand,
+                                  onRunStep:
+                                      _canRunStructured ? _runPlanStep : null,
+                                  onAction: _openAction,
                                 ),
                           if (!isUser) _outputPreview(message.outputs),
                         ],

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.15.0 (36) — 2026-12-16
+
+- **Konteks server otomatis + redaksi rahasia** — ringkasan profil, metrik terakhir, layanan, domain, alert, ambang, dan catatan server disisipkan ke prompt. Password, token, bearer, private key, SSH key, dan kredensial URL disamarkan sebelum dikirim ke AI.
+- **Verifikasi otomatis** — setelah perintah dijalankan dari Copilot atau rencana, aplikasi memilih cek yang relevan (`systemctl is-active`, `nginx -t`, `docker inspect`, `test -d`, `ufw status`, `command -v`) dan menandai hasilnya berhasil/perlu dicek.
+- **Guardrail lokal** — pola wajib seperti `rm -rf /`, `mkfs`, `dd if=`, dan fork bomb, ditambah pola milik pengguna. Setiap blokir dicatat di audit log.
+- **Rencana multi-langkah** — kartu rencana dengan progres per langkah, konfirmasi tiap langkah, PIN untuk risiko tinggi, berhenti di kegagalan pertama, dan tombol hentikan.
+- **Kartu aksi terstruktur** — membuka Playbooks, Cron, Logs dengan unit terkait, Disk Rescue, Layanan, File, Terminal, atau Web langsung dari jawaban AI.
+- **Kompaksi sesi** — sesi panjang diringkas otomatis; ringkasan disimpan per sesi dan dipakai sebagai konteks awal.
+- **Tanya lintas VPS** — bandingkan metrik lokal semua profil tersimpan tanpa membuka koneksi SSH tambahan.
+- **Handoff agen** — OpenCode ↔ Hermes membawa ringkasan percakapan saat berganti agen.
+- **Pustaka prompt pribadi** — simpan, ubah, dan hapus prompt dengan variabel `{{server}}`, `{{unit}}`, dan `{{path}}`.
+- **Panel artefak** — diff berwarna dengan label pratinjau dan tabel hasil yang bisa diurutkan per kolom.
+- 17 tes baru untuk guardrail, redaksi, template prompt, kompaksi, parser rencana/aksi/tabel, dan serialisasi ringkasan sesi (total 80 tes).
+
 ## 1.14.0 (35) — 2026-12-09
 
 - **Playbooks / runbook** — jalankan beberapa langkah berurutan: perintah shell, restart/reload layanan systemd, cek exit code, tunggu, dan langkah persetujuan manual.

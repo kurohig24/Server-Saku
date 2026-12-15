@@ -273,6 +273,75 @@ dock mengambang, dan hub **Server Tools** di dashboard.
 - **Tanpa backend baru:** seluruh fitur di atas tetap local-first; tidak ada server tambahan.
 - **Rilis:** setiap fitur masuk changelog, screenshot baru, dan (bila perlu) update README.
 
+## Status implementasi v1.15.0 — 10 fitur Chat AI
+
+Semua fitur local-first, tanpa backend baru, dan diverifikasi dengan
+`flutter analyze` + `flutter test`.
+
+1. **Konteks server otomatis + redaksi rahasia** — `ai_context_service.dart`
+   menyusun ringkasan profil, metrik terakhir, layanan, domain, alert, ambang,
+   dan catatan server; `AiRedactor` menyamarkan password/token, bearer, private
+   key, SSH key, dan kredensial URL sebelum prompt dikirim.
+2. **Verifikasi otomatis** — setelah perintah dijalankan dari Copilot atau
+   rencana, `AiCommandGuard.verificationCommand` memilih cek yang relevan
+   (`systemctl is-active`, `nginx -t`, `docker inspect`, `test -d`, `ufw status`,
+   `command -v`) dan hasilnya ditandai berhasil/perlu dicek.
+3. **Guardrail lokal** — pola wajib (`rm -rf /`, `mkfs`, `dd if=`, fork bomb,
+   …) plus pola tambahan pengguna. Setiap blokir dicatat ke audit log; pola
+   bisa diubah dari chip **Guardrail**.
+4. **Rencana multi-langkah** — blok `serversaku-plan` dirender sebagai kartu
+   dengan progres per langkah, konfirmasi tiap langkah, PIN untuk risiko tinggi,
+   berhenti di kegagalan pertama, dan tombol hentikan.
+5. **Kartu aksi terstruktur** — blok `serversaku-action` membuka Playbooks,
+   Cron, Logs (dengan unit), Disk Rescue, Layanan, File, Terminal, atau Web.
+6. **Kompaksi sesi** — sesi panjang diringkas otomatis; ringkasan disimpan di
+   `ChatSession.summary` dan dipakai sebagai konteks awal saat sesi remote baru.
+7. **Tanya lintas server** — chip **Semua VPS** mengirim ringkasan metrik lokal
+   semua profil tersimpan untuk perbandingan, tanpa membuka SSH tambahan.
+8. **Handoff agen** — tombol ganti agen mengirim ringkasan percakapan; Hermes
+   punya tombol balik ke OpenCode dengan konteks yang sama.
+9. **Pustaka prompt pribadi** — simpan/ubah/hapus prompt, dukung variabel
+   `{{server}}`, `{{unit}}`, `{{path}}`; variabel diisi saat dipakai.
+10. **Panel artefak** — blok `serversaku-diff` menampilkan diff berwarna dengan
+    label "pratinjau saja", sedangkan `serversaku-table` menampilkan tabel yang
+    bisa diurutkan per kolom.
+
+Prioritas berikutnya tetap: playbook terjadwal, resiliensi SSH, snapshot +
+rollback, dan "Jelaskan output ini".
+
+## Usulan lanjutan (dicatat 2026-12-09, setelah v1.14.0)
+
+Tiga kandidat dengan dampak terbesar. Belum dieksekusi; diprioritaskan dalam urutan ini.
+
+1. **Playbook terjadwal + notifikasi hasil** — jadwalkan playbook (cron di server atau
+   WorkManager di perangkat), kirim ringkasan sukses/gagal lewat `NotificationService`,
+   dan simpan hasil ke audit log. Memakai fondasi yang sudah ada: `PlaybookRunner`,
+   layar Cron, notifikasi, dan daftar server. **Acceptance:** jadwal bisa dijeda/dihapus,
+   hasil tidak membocorkan password, dan eksekusi tetap lokal-first tanpa backend baru.
+2. **Resiliensi SSH: auto-reconnect + lanjut operasi panjang** — `ssh_service.dart`
+   sudah retry untuk perintah pendek, tetapi playbook, unggah SFTP, dan live tail bisa
+   putus saat jaringan pindah. Simpan checkpoint per langkah, sambung ulang otomatis, dan
+   tampilkan status "disambungkan kembali" tanpa mengulang aksi yang sudah berhasil.
+   **Acceptance:** tidak ada langkah yang dijalankan dua kali, output lama tetap terbaca.
+3. **Snapshot + rollback otomatis sebelum aksi berisiko** — sebelum playbook/restart/
+   pembersihan, simpan file atau konfigurasi yang terdampak, lalu rollback otomatis bila
+   langkah gagal atau timeout. Melengkapi dry-run, konfirmasi, dan PIN yang sudah ada.
+   **Acceptance:** snapshot terenkripsi di perangkat, daftar file yang disentuh ditampilkan
+   sebelum eksekusi, rollback bisa dibatalkan oleh pengguna, dan semua langkah diaudit.
+
+### Dicatat terpisah (di luar tiga prioritas)
+
+- **"Jelaskan output ini"** — terjemahkan hasil perintah, status layanan, dan metrik
+  menjadi bahasa manusia, lengkap dengan saran langkah berikutnya. Copilot hari ini
+  menyarankan *perintah*; kebalikannya (menjelaskan *hasil*) belum ada dan membantu
+  pengguna pemula. Bisa dimulai dari aturan lokal untuk pola umum (`systemctl
+  is-system-running`, `df`, `journalctl`), lalu opsional memakai agen AI yang sudah
+  terhubung. **Acceptance:** penjelasan tidak mengirim kredensial/host tanpa izin,
+  bisa disalin, dan menampilkan sumber aturan/AI yang dipakai.
+
+Catatan: semua usulan tetap local-first, tanpa backend tambahan, diverifikasi dengan
+`flutter analyze` + `flutter test` + build release (tanpa emulator QA).
+
 ## Ditunda / belum dipilih
 
 SSH key auth, monitoring background, jump host, batch action, audit log, cron manager,

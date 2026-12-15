@@ -668,6 +668,106 @@ abstract final class L10n {
       'Perintah ini terlalu berisiko dan diblokir.',
       'This command is too risky and was blocked.'),
     'ai.commandCopy': ('Salin perintah', 'Copy command'),
+    'ai.commandBlockedPattern': (
+      'Diblokir guardrail: {pattern}',
+      'Blocked by guardrail: {pattern}'),
+    'ai.commandPinTitle': ('PIN diperlukan', 'PIN required'),
+    'ai.commandPinBody': (
+      'Perintah berisiko tinggi. Masukkan PIN untuk melanjutkan.',
+      'High-risk command. Enter your PIN to continue.'),
+    'ai.verifyPassed': (
+      'Verifikasi otomatis: berhasil ✓',
+      'Automatic verification: passed ✓'),
+    'ai.verifyFailed': (
+      'Verifikasi otomatis: perlu dicek ⚠',
+      'Automatic verification: needs a look ⚠'),
+    'ai.redacted': (
+      '{count} rahasia disamarkan sebelum dikirim ke AI.',
+      '{count} secrets redacted before sending to AI.'),
+    'ai.compacted': (
+      'Sesi diringkas agar konteks tetap ringan.',
+      'Session compacted to keep context light.'),
+    'ai.context': ('Konteks', 'Context'),
+    'ai.contextOn': ('Konteks aktif', 'Context on'),
+    'ai.contextOnHint': (
+      'Konteks server disisipkan otomatis ke prompt.',
+      'Server context is injected automatically into prompts.'),
+    'ai.contextOffHint': (
+      'Konteks server tidak disisipkan.',
+      'Server context is not injected.'),
+    'ai.guard': ('Guardrail', 'Guardrails'),
+    'ai.guardTitle': ('Pola guardrail lokal', 'Local guardrail patterns'),
+    'ai.guardHint': (
+      'Satu pola per baris. Perintah yang mengandung pola ini selalu diblokir '
+      'sebelum konfirmasi, dan setiap blokir dicatat di audit.',
+      'One pattern per line. Commands containing these patterns are always '
+      'blocked before confirmation, and every block is written to the audit log.'),
+    'ai.cross': ('Semua VPS', 'All VPS'),
+    'ai.crossTitle': ('Tanya lintas server', 'Ask across servers'),
+    'ai.crossHint': (
+      'Pertanyaan dikirim bersama ringkasan metrik semua VPS tersimpan.',
+      'Your question is sent with a summary of every saved VPS.'),
+    'ai.crossExample': (
+      'VPS mana yang disknya paling penuh dan apa langkah amannya?',
+      'Which VPS has the fullest disk and what is the safe next step?'),
+    'ai.crossAsk': ('Tanya', 'Ask'),
+    'ai.crossEmpty': (
+      'Belum ada profil VPS tersimpan.',
+      'No saved VPS profiles yet.'),
+    'ai.planRun': ('Jalankan rencana', 'Run plan'),
+    'ai.planRunning': ('Menjalankan…', 'Running…'),
+    'ai.planStop': ('Hentikan', 'Stop'),
+    'ai.planDone': ('Semua langkah selesai.', 'All steps finished.'),
+    'ai.planStopped': (
+      'Berhenti di langkah yang gagal. Periksa output sebelum lanjut.',
+      'Stopped at the failed step. Check the output before continuing.'),
+    'ai.actionHint': ('Buka tindakan terkait', 'Open the related action'),
+    'ai.actionTarget': ('Target', 'Target'),
+    'ai.actionOpen': ('Buka', 'Open'),
+    'ai.diffTitle': ('Pratinjau diff', 'Diff preview'),
+    'ai.diffOpen': ('Buka', 'Open'),
+    'ai.diffPreviewOnly': (
+      'Pratinjau saja — belum diterapkan ke server.',
+      'Preview only — not applied to the server.'),
+    'ai.tableTitle': ('Tabel hasil', 'Result table'),
+    'ai.tableRows': ('baris', 'rows'),
+    'ai.promptTitle': ('Prompt saya', 'My prompts'),
+    'ai.promptHint': (
+      'Simpan prompt favorit dan isi variabel seperti {{server}} saat dipakai.',
+      'Save favourite prompts and fill variables such as {{server}} when used.'),
+    'ai.promptNew': ('Prompt baru', 'New prompt'),
+    'ai.promptEdit': ('Ubah prompt', 'Edit prompt'),
+    'ai.promptName': ('Nama', 'Name'),
+    'ai.promptBody': ('Isi prompt', 'Prompt body'),
+    'ai.promptVars': (
+      'Variabel: {{server}}, {{unit}}, {{path}}',
+      'Variables: {{server}}, {{unit}}, {{path}}'),
+    'ai.promptRequired': (
+      'Nama dan isi prompt wajib diisi.',
+      'Name and prompt body are required.'),
+    'ai.promptDelete': ('Hapus prompt?', 'Delete prompt?'),
+    'ai.promptUse': ('Pakai prompt', 'Use prompt'),
+    'ai.promptVarTitle': ('Isi variabel', 'Fill variables'),
+    'ai.promptEmpty': (
+      'Belum ada prompt. Tambahkan satu untuk memulai.',
+      'No prompts yet. Add one to get started.'),
+    'ai.copilotStructured': (
+      'Untuk beberapa langkah, keluarkan blok serversaku-plan berisi JSON '
+      '{"title":"...","steps":[{"label":"...","command":"...","risk":"low",'
+      '"note":"..."}]}. Untuk aksi non-shell, pakai blok serversaku-action '
+      'berisi {"action":"playbook|cron|logs|disk|services|files|terminal",'
+      '"label":"...","target":"..."}. Untuk data, pakai blok serversaku-table '
+      '{"columns":[...],"rows":[[...]]}. Untuk usulan perubahan konfigurasi, '
+      'pakai blok serversaku-diff {"path":"...","diff":"..."} dan jangan '
+      'menyatakan sudah diterapkan.',
+      'For multi-step work, emit a serversaku-plan block with JSON '
+      '{"title":"...","steps":[{"label":"...","command":"...","risk":"low",'
+      '"note":"..."}]}. For non-shell actions, use a serversaku-action block '
+      'with {"action":"playbook|cron|logs|disk|services|files|terminal",'
+      '"label":"...","target":"..."}. For data, use a serversaku-table block '
+      '{"columns":[...],"rows":[[...]]}. For proposed config changes, use a '
+      'serversaku-diff block {"path":"...","diff":"..."} and never claim it '
+      'has been applied.'),
     'ai.quickTitle': ('Coba cepat', 'Quick start'),
     'ai.quick.disk': ('Disk penuh', 'Disk full'),
     'ai.quickPrompt.disk': (
@@ -1400,6 +1500,9 @@ abstract final class L10n {
       'NousResearch agent with rich tools, session memory and a heavier '
           'install.'),
     'agent.switch': ('Ganti agen', 'Switch agent'),
+    'agent.handoffOpencode': (
+      'Lanjutkan di OpenCode',
+      'Continue in OpenCode'),
     'agent.remember': ('Ingat pilihan ini', 'Remember this choice'),
     'agent.remembered': ('Pilihan agen disimpan.', 'Agent choice saved.'),
     'agent.current': ('Agen aktif: {name}', 'Active agent: {name}'),

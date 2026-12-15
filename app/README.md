@@ -98,7 +98,12 @@ membulat, grid halus, dan mode gelap.
   token demi token, lampiran file dari HP (upload via SFTP), unduh hasil ke HP,
   dan riwayat per server. Sejak 1.5.0: kartu usulan perintah dengan klasifikasi
   risiko, approval sebelum eksekusi, quick prompts, dan salin perintah/output.
-  Sejak 1.13.0 agen kedua (Hermes) bisa dipilih dari popup yang sama.
+  Sejak 1.13.0 agen kedua (Hermes) bisa dipilih dari popup yang sama. Sejak
+  1.15.0: konteks server otomatis + redaksi rahasia, guardrail lokal yang bisa
+  ditambah sendiri dan diaudit, verifikasi otomatis setelah perintah, rencana
+  multi-langkah dengan checkpoint, kartu aksi (playbook/cron/log), ringkasan
+  sesi, tanya lintas VPS, handoff OpenCode ↔ Hermes, pustaka prompt pribadi
+  (`{{server}}`, `{{unit}}`), serta panel diff dan tabel hasil.
 - **Widget & Quick Settings tile** — status server di layar utama, tile status di
   panel Quick Settings, dan tombol “Pasang tile sekarang” (Android 13+).
 - **Update sistem & ganti password SSH** — dari menu Setelan.

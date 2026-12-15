@@ -392,6 +392,10 @@ class ChatSession {
   /// Mode asisten usul perintah SSH (AI Command Copilot).
   final bool copilot;
 
+  /// Ringkasan pesan lama setelah sesi dikompaksi. Dipakai sebagai konteks
+  /// awal saat sesi remote baru dimulai.
+  final String summary;
+
   const ChatSession({
     required this.id,
     required this.title,
@@ -402,6 +406,7 @@ class ChatSession {
     this.preset = 'default',
     this.effort = 'medium',
     this.copilot = false,
+    this.summary = '',
   });
 
   ChatSession copyWith({
@@ -413,6 +418,7 @@ class ChatSession {
     String? preset,
     String? effort,
     bool? copilot,
+    String? summary,
   }) =>
       ChatSession(
         id: id,
@@ -424,6 +430,7 @@ class ChatSession {
         preset: preset ?? this.preset,
         effort: effort ?? this.effort,
         copilot: copilot ?? this.copilot,
+        summary: summary ?? this.summary,
       );
 
   Map<String, dynamic> toJson() => {
@@ -436,6 +443,7 @@ class ChatSession {
         'preset': preset,
         'effort': effort,
         'copilot': copilot,
+        'summary': summary,
       };
 
   factory ChatSession.fromJson(Map<String, dynamic> json) => ChatSession(
@@ -451,6 +459,7 @@ class ChatSession {
         preset: json['preset'] as String? ?? 'default',
         effort: json['effort'] as String? ?? 'medium',
         copilot: json['copilot'] as bool? ?? false,
+        summary: json['summary'] as String? ?? '',
       );
 }
 
