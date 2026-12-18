@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_dock.dart';
 import '../core/format.dart';
 import '../core/l10n.dart';
+import '../core/responsive.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
@@ -22,6 +23,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
   Map<String, String> _statuses = {};
   String? _busyUnit;
   bool _loading = true;
+  String? _selectedUnit;
 
   @override
   void initState() {
@@ -38,6 +40,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
       setState(() {
         _statuses = result;
         _loading = false;
+        final units = context.read<AppState>().services.map((s) => s.unit);
+        if (_selectedUnit == null || !units.contains(_selectedUnit)) {
+          _selectedUnit = units.isEmpty ? null : units.first;
+        }
       });
     } catch (_) {
       if (!mounted) return;
@@ -237,7 +243,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 
   Future<void> _showLogs(ServiceDef service) async {
-    final ssh = context.read<AppState>().ssh;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -267,48 +272,19 @@ class _ServicesScreenState extends State<ServicesScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Log ${service.name}',
+                L10n.t('svc.logs'),
                 style: sheetContext.theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 4),
               Text(
-                'journalctl -u ${service.unit}',
+                '${service.name} • ${service.unit}',
                 style: sheetContext.theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 14),
               Expanded(
-                child: FutureBuilder<String>(
-                  future: service.logCommand.isNotEmpty
-                      ? ssh.run(service.logCommand, includeStderr: true)
-                      : ssh.readLog(service.unit),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Text(
-                          L10n.t('common.failed', {
-                            'error': errText(snapshot.error ?? ''),
-                          }),
-                        ),
-                      );
-                    }
-                    final log = snapshot.data?.isEmpty ?? true
-                        ? 'Tidak ada log untuk layanan ini.'
-                        : snapshot.data!;
-                    return SingleChildScrollView(
-                      controller: controller,
-                      child: SelectableText(
-                        log,
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 11.5,
-                          height: 1.45,
-                        ),
-                      ),
-                    );
-                  },
+                child: ServiceLogView(
+                  service: service,
+                  scrollController: controller,
                 ),
               ),
             ],
@@ -322,127 +298,455 @@ class _ServicesScreenState extends State<ServicesScreen> {
   Widget build(BuildContext context) {
     final services = context.watch<AppState>().services;
     return GlassScaffold(
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + appDockInset(context)),
-          children: [
-            PageHeader(
-              eyebrow: 'systemd',
-              icon: Icons.tune_rounded,
-              title: L10n.t('nav.services'),
-              subtitle: L10n.t('svc.subtitle'),
-              actions: [
-                GlassIconButton(
-                  onPressed: _busyUnit == null ? _showAddService : null,
-                  tooltip: L10n.t('svc.add'),
-                  icon: const Icon(Icons.add_rounded),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final expanded = constraints.maxWidth >= SakuBreakpoints.expanded;
+          final selectedUnit =
+              _selectedUnit != null &&
+                  services.any((s) => s.unit == _selectedUnit)
+              ? _selectedUnit
+              : (services.isEmpty ? null : services.first.unit);
+          final list = RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                24,
+                expanded ? 10 : 20,
+                24 + (expanded ? 0 : appDockInset(context)),
+              ),
+              children: [
+                PageHeader(
+                  eyebrow: 'systemd',
+                  icon: Icons.tune_rounded,
+                  title: L10n.t('nav.services'),
+                  subtitle: L10n.t('svc.subtitle'),
+                  actions: [
+                    GlassIconButton(
+                      onPressed: _busyUnit == null ? _showAddService : null,
+                      tooltip: L10n.t('svc.add'),
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 22),
+                if (_loading && services.isNotEmpty)
+                  const Center(child: CircularProgressIndicator())
+                else
+                  for (final service in services)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _ServiceCard(
+                        service: service,
+                        status: _statuses[service.unit] ?? 'unknown',
+                        busy: _busyUnit == service.unit,
+                        selected: expanded && selectedUnit == service.unit,
+                        onSelect: expanded
+                            ? () => setState(() => _selectedUnit = service.unit)
+                            : null,
+                        onAct: (action) => _act(service, action),
+                        onLogs: () => expanded
+                            ? setState(() => _selectedUnit = service.unit)
+                            : _showLogs(service),
+                        onDelete: () => _deleteService(service),
+                      ),
+                    ),
+                if (services.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(40),
+                    child: Center(child: Text(L10n.t('svc.empty'))),
+                  ),
               ],
             ),
-            const SizedBox(height: 22),
-            if (_loading && services.isNotEmpty)
-              const Center(child: CircularProgressIndicator())
-            else
-              for (final service in services)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: SoftCard(
-                    padding: const EdgeInsets.all(16),
+          );
+          if (!expanded) return list;
+          ServiceDef? selected;
+          for (final service in services) {
+            if (service.unit == selectedUnit) {
+              selected = service;
+              break;
+            }
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 5, child: list),
+              Expanded(
+                flex: 6,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 24, 20, 20),
+                  child: selected == null
+                      ? SoftCard(
+                          padding: const EdgeInsets.all(24),
+                          child: Center(
+                            child: Text(
+                              L10n.t('svc.selectHint'),
+                              textAlign: TextAlign.center,
+                              style: context.theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                        )
+                      : _ServiceDetail(
+                          service: selected,
+                          status: _statuses[selected.unit] ?? 'unknown',
+                          busy: _busyUnit == selected.unit,
+                          onAct: (action) => _act(selected!, action),
+                          onDelete: () => _deleteService(selected!),
+                        ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard({
+    required this.service,
+    required this.status,
+    required this.busy,
+    required this.selected,
+    required this.onSelect,
+    required this.onAct,
+    required this.onLogs,
+    required this.onDelete,
+  });
+
+  final ServiceDef service;
+  final String status;
+  final bool busy;
+  final bool selected;
+  final VoidCallback? onSelect;
+  final ValueChanged<String> onAct;
+  final VoidCallback onLogs;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return SoftCard(
+      onTap: onSelect,
+      selected: selected,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: colorFor(
+                  service.iconKey,
+                ).withValues(alpha: 0.16),
+                child: Icon(
+                  iconFor(service.iconKey),
+                  color: colorFor(service.iconKey),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      service.name,
+                      style: context.theme.textTheme.titleMedium,
+                    ),
+                    Text(
+                      '${service.unit} • ${service.description}',
+                      style: context.theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              StatusPill(status),
+              IconButton(
+                tooltip: L10n.t('common.delete'),
+                onPressed: busy ? null : onDelete,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: context.theme.colorScheme.error,
+                ),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                padding: EdgeInsets.zero,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _ActionButton(
+                icon: Icons.play_arrow_rounded,
+                label: 'Start',
+                busy: busy,
+                onTap: () => onAct('start'),
+              ),
+              _ActionButton(
+                icon: Icons.stop_rounded,
+                label: 'Stop',
+                busy: busy,
+                onTap: () => onAct('stop'),
+              ),
+              _ActionButton(
+                icon: Icons.restart_alt_rounded,
+                label: 'Restart',
+                busy: busy,
+                onTap: () => onAct('restart'),
+              ),
+              _ActionButton(
+                icon: Icons.article_rounded,
+                label: 'Log',
+                onTap: onLogs,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceDetail extends StatelessWidget {
+  const _ServiceDetail({
+    required this.service,
+    required this.status,
+    required this.busy,
+    required this.onAct,
+    required this.onDelete,
+  });
+
+  final ServiceDef service;
+  final String status;
+  final bool busy;
+  final ValueChanged<String> onAct;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SoftCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  IconBadge(
+                    icon: iconFor(service.iconKey),
+                    color: colorFor(service.iconKey),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: colorFor(
-                                service.iconKey,
-                              ).withValues(alpha: 0.16),
-                              child: Icon(
-                                iconFor(service.iconKey),
-                                color: colorFor(service.iconKey),
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    service.name,
-                                    style: context.theme.textTheme.titleMedium,
-                                  ),
-                                  Text(
-                                    '${service.unit} • ${service.description}',
-                                    style: context.theme.textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            StatusPill(_statuses[service.unit] ?? 'unknown'),
-                            IconButton(
-                              tooltip: L10n.t('common.delete'),
-                              onPressed: _busyUnit == null
-                                  ? () => _deleteService(service)
-                                  : null,
-                              icon: Icon(
-                                Icons.delete_outline_rounded,
-                                size: 20,
-                                color: context.theme.colorScheme.error,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                              constraints: const BoxConstraints(
-                                minWidth: 34,
-                                minHeight: 34,
-                              ),
-                              padding: EdgeInsets.zero,
-                            ),
-                          ],
+                        Text(
+                          service.name,
+                          style: context.theme.textTheme.titleLarge,
                         ),
-                        const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _ActionButton(
-                              icon: Icons.play_arrow_rounded,
-                              label: 'Start',
-                              busy: _busyUnit == service.unit,
-                              onTap: () => _act(service, 'start'),
-                            ),
-                            _ActionButton(
-                              icon: Icons.stop_rounded,
-                              label: 'Stop',
-                              busy: _busyUnit == service.unit,
-                              onTap: () => _act(service, 'stop'),
-                            ),
-                            _ActionButton(
-                              icon: Icons.restart_alt_rounded,
-                              label: 'Restart',
-                              busy: _busyUnit == service.unit,
-                              onTap: () => _act(service, 'restart'),
-                            ),
-                            _ActionButton(
-                              icon: Icons.article_rounded,
-                              label: 'Log',
-                              onTap: () => _showLogs(service),
-                            ),
-                          ],
+                        Text(
+                          service.unit,
+                          style: context.theme.textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
-                ),
-            if (services.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(40),
-                child: Center(child: Text(L10n.t('svc.empty'))),
+                  StatusPill(status),
+                ],
               ),
+              if (service.description.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  service.description,
+                  style: context.theme.textTheme.bodyMedium,
+                ),
+              ],
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _ActionButton(
+                    icon: Icons.play_arrow_rounded,
+                    label: 'Start',
+                    busy: busy,
+                    onTap: () => onAct('start'),
+                  ),
+                  _ActionButton(
+                    icon: Icons.stop_rounded,
+                    label: 'Stop',
+                    busy: busy,
+                    onTap: () => onAct('stop'),
+                  ),
+                  _ActionButton(
+                    icon: Icons.restart_alt_rounded,
+                    label: 'Restart',
+                    busy: busy,
+                    onTap: () => onAct('restart'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : onDelete,
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: context.theme.colorScheme.error,
+                    ),
+                    label: Text(L10n.t('common.delete')),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: context.theme.colorScheme.error,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: SoftCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        L10n.t('svc.logs'),
+                        style: context.theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: ServiceLogView(
+                    key: ValueKey(service.unit),
+                    service: service,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Penampil log layanan yang bisa dimuat ulang; dipakai di lembar bawah
+/// (ponsel) dan panel detail (tablet/desktop).
+class ServiceLogView extends StatefulWidget {
+  const ServiceLogView({
+    super.key,
+    required this.service,
+    this.scrollController,
+  });
+
+  final ServiceDef service;
+  final ScrollController? scrollController;
+
+  @override
+  State<ServiceLogView> createState() => _ServiceLogViewState();
+}
+
+class _ServiceLogViewState extends State<ServiceLogView> {
+  late Future<String> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ServiceLogView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.service.unit != widget.service.unit) {
+      _future = _load();
+    }
+  }
+
+  Future<String> _load() {
+    final ssh = context.read<AppState>().ssh;
+    final service = widget.service;
+    return service.logCommand.isNotEmpty
+        ? ssh.run(service.logCommand, includeStderr: true)
+        : ssh.readLog(service.unit);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.service.logCommand.isNotEmpty
+                    ? widget.service.logCommand
+                    : 'journalctl -u ${widget.service.unit}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.theme.textTheme.bodySmall,
+              ),
+            ),
+            IconButton(
+              tooltip: L10n.t('svc.refreshLogs'),
+              onPressed: () => setState(() => _future = _load()),
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            ),
           ],
         ),
-      ),
+        Expanded(
+          child: FutureBuilder<String>(
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    L10n.t('common.failed', {
+                      'error': errText(snapshot.error ?? ''),
+                    }),
+                  ),
+                );
+              }
+              final log = snapshot.data?.isEmpty ?? true
+                  ? 'Tidak ada log untuk layanan ini.'
+                  : snapshot.data!;
+              return SingleChildScrollView(
+                controller: widget.scrollController,
+                child: SelectableText(
+                  log,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 11.5,
+                    height: 1.45,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

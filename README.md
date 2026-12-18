@@ -56,9 +56,13 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Terminal SSH** — multi-tab, tombol ekstra, ukuran font, salin/paste, reconnect, dan sesi `tmux` sekali ketuk.
 - **Notifikasi & foreground service** — peringatan layanan mati, CPU/memori/disk tinggi, sertifikat SSL hampir kedaluwarsa, ambang dan interval yang bisa diatur, aksi cepat dari notifikasi, snooze, bisukan layanan, serta riwayat alert.
 - **Widget & Quick Settings tile** — status server terakhir di home screen, tile status di panel Quick Settings, dan tombol pasang tile otomatis di Android 13+.
+- **Peta Arsitektur otomatis** — diagram berlapis Internet → Domain → Nginx → Situs → Upstream/Container → Database; zoom/pan, detail node dengan aksi cepat, dan ekspor PNG.
+- **Responsif tablet & foldable** — rail samping di layar lebar, master-detail server & layanan, pintasan papan ketik (`Ctrl/Cmd+1..5`, `F1`/`Shift+/`, `Esc`), serta semantics/target sentuh 48dp.
+- **Donasi** — tombol Saweria (`saweria.co/serversaku`) dan QRIS di layar Tentang.
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
-- **Baru di 1.16.0** — Website Wizard (statis/PHP/proxy + SSL + log per situs), deploy 12 aplikasi Docker Compose sekali ketuk, cek Domain & DNS tanpa SSH, pengingat perpanjangan VPS/domain/SSL, splash lebih cepat (maks. 6 detik), serta UI glassmorphism hangat.
+- **Baru di 1.17.0** — Peta Arsitektur otomatis yang bisa di-zoom dan diekspor PNG, fondasi responsif tablet/foldable dengan rail samping dan master-detail server & layanan, pintasan papan ketik, aksesibilitas, serta donasi Saweria di layar Tentang.
+- **1.16.0** — Website Wizard (statis/PHP/proxy + SSL + log per situs), deploy 12 aplikasi Docker Compose sekali ketuk, cek Domain & DNS tanpa SSH, pengingat perpanjangan VPS/domain/SSL, splash lebih cepat (maks. 6 detik), serta UI glassmorphism hangat.
 - **1.14.0** — Playbooks/runbook dengan template dan variabel, aksi alert langsung dari notifikasi, dan Disk Rescue dengan pemindaian ruang + pembersihan teraudit.
 - **1.13.0** — App Control Center, agen AI kedua (Hermes), pusat backup, auto-install SSL, push alert per kanal, dan tunnel web.
 - **1.11.0** — App Store 2.0: 33 aplikasi, kategori, filter, versi & status service, detail aplikasi, update tool custom, purge, dan pre-install check.

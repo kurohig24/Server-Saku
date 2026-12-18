@@ -78,6 +78,9 @@ class SoftCard extends StatefulWidget {
   final double borderWidth;
   final double blur;
 
+  /// Menampilkan bingkai aksen saat kartu sedang dipilih (master-detail).
+  final bool selected;
+
   const SoftCard({
     super.key,
     required this.child,
@@ -90,6 +93,7 @@ class SoftCard extends StatefulWidget {
     this.shadow = true,
     this.borderWidth = 1,
     this.blur = 0,
+    this.selected = false,
   });
 
   @override
@@ -106,27 +110,33 @@ class _SoftCardState extends State<SoftCard> {
       radius: widget.radius,
       blur: widget.blur,
       tint: widget.color,
-      borderColor: widget.borderColor,
-      borderWidth: widget.borderWidth,
+      borderColor: widget.selected
+          ? GlassColors.of(context).accent
+          : widget.borderColor,
+      borderWidth: widget.selected ? 1.8 : widget.borderWidth,
       shadow: widget.shadow,
       gradient: widget.gradient,
       shadows: GlassColors.of(context).softShadow,
       child: widget.child,
     );
     if (widget.onTap == null) return card;
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        HapticFeedback.selectionClick();
-        widget.onTap!();
-      },
-      child: AnimatedScale(
-        scale: _pressed ? 0.975 : 1,
-        duration: const Duration(milliseconds: 130),
-        curve: Curves.easeOut,
-        child: card,
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap!();
+        },
+        child: AnimatedScale(
+          scale: _pressed ? 0.975 : 1,
+          duration: const Duration(milliseconds: 130),
+          curve: Curves.easeOut,
+          child: card,
+        ),
       ),
     );
   }

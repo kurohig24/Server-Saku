@@ -122,6 +122,16 @@ membulat, grid halus, dan mode gelap.
 - **Pengingat Perpanjangan** — catat jatuh tempo VPS, domain, dan SSL; notifikasi
   sekali sehari saat masa pengingat tiba, menghormati jam tenang, dengan aksi
   cepat untuk membuka daftar pengingat.
+- **Peta Arsitektur otomatis** — diagram berlapis Internet → Domain → Nginx →
+  Situs → Upstream/Container → Database dari data Nginx, penemuan web app,
+  Docker, dan layanan. Bisa di-zoom/geser, ketuk node untuk detail & aksi
+  cepat, lalu ekspor sebagai PNG.
+- **Responsif tablet & foldable** — dock bawah di ponsel, rail samping di layar
+  lebar, master-detail untuk daftar server (metrik + grafik riwayat) dan
+  layanan (aksi + panel log), serta pintasan papan ketik (`Ctrl/Cmd+1..5`,
+  `F1`/`Shift+/`, `Esc`).
+- **Dukung pengembangan** — donasi lewat tombol Saweria
+  (`saweria.co/serversaku`) atau scan QRIS langsung dari layar Tentang.
 - **UI** — glassmorphism hangat: kartu kaca lembut, gradien, sudut besar,
   Bricolage Grotesque + DM Sans, dock mengambang, ikon launcher kucing oren,
   splash baru yang cepat (maks. 6 detik), dan mode gelap. Tersedia 12 preset

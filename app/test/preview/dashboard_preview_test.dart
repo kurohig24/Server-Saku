@@ -82,7 +82,7 @@ void main() {
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview({super.key, required this.dark});
+  const _Preview({required this.dark});
 
   final bool dark;
 

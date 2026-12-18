@@ -49,7 +49,7 @@ void main() {
                     ),
                     child: SplashView(
                       progress: const AlwaysStoppedAnimation(0.58),
-                      version: '1.16.0',
+                      version: '1.17.0',
                     ),
                   ),
                 ),

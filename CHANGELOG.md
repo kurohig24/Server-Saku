@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.17.0 (38) — 2026-12-19
+
+- **Peta Arsitektur otomatis** — layar baru di Ops memetakan alur Internet → Domain → Nginx → Situs → Upstream/Container → Database dari data `NginxService`, `DiscoveryService`, `DockerService`, dan daftar layanan. Node bisa diketuk untuk detail fakta & aksi cepat (buka Nginx, Docker, Web Apps, DNS, Layanan), peta bisa di-zoom/geser dan di-reset, serta diekspor sebagai PNG lewat `RepaintBoundary`.
+- **Fondasi responsif tablet & foldable** — breakpoint compact `<600`, medium `600–839`, expanded `≥840`; `AppSideRail` menggantikan dock bawah di layar lebar. Daftar server memakai master-detail dengan metrik dan grafik riwayat; daftar layanan memakai master-detail dengan panel log yang bisa dimuat ulang.
+- **Pintasan papan ketik & aksesibilitas** — `Ctrl/Cmd+1..5` berpindah tab, `F1`/`Shift+/` membuka daftar pintasan, `Esc` menutup fokus/dialog; semantics label/selected pada rail dan kartu terpilih serta target tombol 48dp.
+- **Donasi Saweria** — kartu tombol di layar Tentang membuka `https://saweria.co/serversaku` di browser, dengan indikator loading dan pesan gagal; QRIS tetap tersedia.
+- **UI/tema** — tetap glassmorphism hangat, bilingual ID/EN, tanpa dependensi baru dan tanpa paywall.
+- 11 tes baru untuk breakpoint/rail/master-detail, penyusun graf & layout peta, serta tombol Saweria; total **180 tes lulus** dan `flutter analyze` tanpa error/warning.
+
 ## 1.16.0 (37) — 2026-12-18
 
 - **Website Wizard (Nginx)** — buat situs **reverse proxy**, **statis**, atau **PHP-FPM** langsung dari HP. Socket PHP-FPM dideteksi otomatis, document root dan halaman awal dibuat, path socket divalidasi (menolak `..`), dan `fastcgi_pass` memakai prefix `unix:` yang benar.

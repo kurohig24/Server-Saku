@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_dock.dart';
 import '../core/glass.dart';
 import '../core/format.dart';
 import '../core/l10n.dart';
+import '../core/responsive.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
@@ -21,6 +25,18 @@ class _ServersScreenState extends State<ServersScreen> {
   List<ServerProfile> _profiles = [];
   bool _loading = true;
   String? _error;
+  String? _selectedKey;
+  final Map<String, List<HealthPoint>> _history = {};
+  final Set<String> _historyLoading = {};
+
+  String _keyOf(ServerProfile profile) => '${profile.host}:${profile.port}';
+
+  ServerSnapshot? get _selectedSnapshot {
+    for (final snapshot in _snapshots) {
+      if (_keyOf(snapshot.profile) == _selectedKey) return snapshot;
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -62,7 +78,15 @@ class _ServersScreenState extends State<ServersScreen> {
       setState(() {
         _snapshots = snapshots;
         _loading = false;
+        if (_selectedKey == null ||
+            !snapshots.any((s) => _keyOf(s.profile) == _selectedKey)) {
+          _selectedKey = snapshots.isEmpty
+              ? null
+              : _keyOf(snapshots.first.profile);
+        }
       });
+      final selected = _selectedSnapshot;
+      if (selected != null) unawaited(_loadHistory(selected.profile));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -70,6 +94,26 @@ class _ServersScreenState extends State<ServersScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _loadHistory(ServerProfile profile) async {
+    final key = _keyOf(profile);
+    if (_historyLoading.contains(key)) return;
+    _historyLoading.add(key);
+    try {
+      final points = await context.read<AppState>().store.loadHealth(key);
+      if (!mounted) return;
+      setState(() => _history[key] = points);
+    } catch (_) {
+      // Riwayat opsional; kegagalan tidak boleh menggagalkan layar.
+    } finally {
+      _historyLoading.remove(key);
+    }
+  }
+
+  void _selectSnapshot(ServerSnapshot snapshot) {
+    setState(() => _selectedKey = _keyOf(snapshot.profile));
+    unawaited(_loadHistory(snapshot.profile));
   }
 
   double get _avgCpu {
@@ -172,7 +216,6 @@ class _ServersScreenState extends State<ServersScreen> {
       groups.putIfAbsent(snapshot.profile.group, () => []).add(snapshot);
     }
     final online = _snapshots.where((s) => s.online).length;
-
     return GlassScaffold(
       appBar: AppBar(
         actions: [
@@ -183,136 +226,372 @@ class _ServersScreenState extends State<ServersScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _scan,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-          children: [
-            PageHeader(
-              eyebrow: 'multi-server',
-              icon: Icons.dns_rounded,
-              title: L10n.t('multi.title'),
-              subtitle: L10n.t('multi.subtitle'),
-            ),
-            const SizedBox(height: 16),
-            GradientCard(
-              gradient: LinearGradient(
-                colors: context.isDark
-                    ? [const Color(0xFF202B4A), Glass.navy]
-                    : [const Color(0xFF1B2338), Glass.ink],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final expanded = constraints.maxWidth >= SakuBreakpoints.expanded;
+          final list = RefreshIndicator(
+            onRefresh: _scan,
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                expanded ? 10 : 20,
+                40 + (expanded ? 0 : appDockInset(context)),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.dns_rounded, color: Glass.lime, size: 30),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          L10n.current == AppLanguage.id
-                              ? '$online dari ${_snapshots.length} server online'
-                              : '$online of ${_snapshots.length} servers online',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
+              children: [
+                PageHeader(
+                  eyebrow: 'multi-server',
+                  icon: Icons.dns_rounded,
+                  title: L10n.t('multi.title'),
+                  subtitle: L10n.t('multi.subtitle'),
+                ),
+                const SizedBox(height: 16),
+                GradientCard(
+                  gradient: LinearGradient(
+                    colors: context.isDark
+                        ? [const Color(0xFF202B4A), Glass.navy]
+                        : [const Color(0xFF1B2338), Glass.ink],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.dns_rounded,
+                        color: Glass.lime,
+                        size: 30,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              L10n.current == AppLanguage.id
+                                  ? '$online dari ${_snapshots.length} server online'
+                                  : '$online of ${_snapshots.length} servers online',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _loading
+                                  ? L10n.t('multi.scanning')
+                                  : (_profiles.isEmpty
+                                        ? L10n.t('multi.noProfiles')
+                                        : '${_profiles.length} profil'),
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_loading)
+                        const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Glass.lime,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _loading
-                              ? L10n.t('multi.scanning')
-                              : (_profiles.isEmpty
-                                    ? L10n.t('multi.noProfiles')
-                                    : '${_profiles.length} profil'),
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                      ],
+                    ],
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_error!, style: const TextStyle(color: Palette.rose)),
+                ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _AggregateCard(
+                        label: L10n.t('multi.totalCpu'),
+                        value: '${_avgCpu.toStringAsFixed(0)}%',
+                        icon: Icons.memory_rounded,
+                        color: Palette.tangerine,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _AggregateCard(
+                        label: L10n.t('multi.totalMem'),
+                        value: _memTotal > 0
+                            ? '${_gb(_memUsed)} / ${_gb(_memTotal)}'
+                            : '—',
+                        icon: Icons.data_usage_rounded,
+                        color: Palette.pine,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _AggregateCard(
+                        label: L10n.t('multi.totalDisk'),
+                        value: '${_avgDisk.toStringAsFixed(0)}%',
+                        icon: Icons.sd_storage_rounded,
+                        color: const Color(0xFF6C63A8),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                if (_snapshots.isEmpty && !_loading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 30),
+                    child: Center(
+                      child: Text(
+                        L10n.t('multi.noProfiles'),
+                        style: context.theme.textTheme.bodyMedium,
+                      ),
                     ),
                   ),
-                  if (_loading)
-                    const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Glass.lime,
+                for (final entry in groups.entries) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10, top: 6),
+                    child: Text(
+                      L10n.t('multi.group', {'name': entry.key}),
+                      style: context.theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  for (final snapshot in entry.value)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _ServerCard(
+                        snapshot: snapshot,
+                        selected:
+                            expanded &&
+                            _selectedKey == _keyOf(snapshot.profile),
+                        onTap: () => expanded
+                            ? _selectSnapshot(snapshot)
+                            : _showHistory(snapshot.profile),
                       ),
                     ),
                 ],
-              ),
+              ],
             ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Palette.rose)),
+          );
+          if (!expanded) return list;
+          final selected = _selectedSnapshot;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 5, child: list),
+              Expanded(
+                flex: 6,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 16, 20, 20),
+                  child: selected == null
+                      ? SoftCard(
+                          padding: const EdgeInsets.all(24),
+                          child: Center(
+                            child: Text(
+                              L10n.t('multi.selectHint'),
+                              textAlign: TextAlign.center,
+                              style: context.theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                        )
+                      : _ServerDetail(
+                          key: ValueKey(_keyOf(selected.profile)),
+                          snapshot: selected,
+                          history:
+                              _history[_keyOf(selected.profile)] ?? const [],
+                          onRefresh: () => _loadHistory(selected.profile),
+                        ),
+                ),
+              ),
             ],
-            const SizedBox(height: 16),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Panel detail di sisi kanan pada layar tablet/desktop: metrik lengkap,
+/// grafik riwayat, dan tombol untuk memuat ulang riwayat.
+class _ServerDetail extends StatelessWidget {
+  const _ServerDetail({
+    super.key,
+    required this.snapshot,
+    required this.history,
+    required this.onRefresh,
+  });
+
+  final ServerSnapshot snapshot;
+  final List<HealthPoint> history;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final metrics = snapshot.metrics;
+    return SingleChildScrollView(
+      child: SoftCard(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IconBadge(
+                  icon: Icons.dns_rounded,
+                  color: snapshot.online ? Palette.pine : Palette.rose,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        snapshot.profile.name,
+                        style: context.theme.textTheme.titleLarge,
+                      ),
+                      Text(
+                        '${snapshot.profile.username}@${snapshot.profile.address}',
+                        style: context.theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                StatusPill(snapshot.online ? 'active' : 'down'),
+              ],
+            ),
+            if (snapshot.profile.group.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                L10n.t('multi.group', {'name': snapshot.profile.group}),
+                style: context.theme.textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 18),
+            if (metrics != null) ...[
+              _DetailBar(
+                label: L10n.t('dash.cpu'),
+                value: metrics.cpuPercent,
+                color: Palette.tangerine,
+              ),
+              const SizedBox(height: 10),
+              _DetailBar(
+                label: L10n.t('dash.memory'),
+                value: metrics.memPercent,
+                color: Palette.pine,
+              ),
+              const SizedBox(height: 10),
+              _DetailBar(
+                label: L10n.t('dash.storage'),
+                value: metrics.diskPercent,
+                color: const Color(0xFF6C63A8),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '${metrics.hostname} • ${metrics.uptime}',
+                style: context.theme.textTheme.bodySmall,
+              ),
+            ] else
+              Text(
+                snapshot.error ?? L10n.t('multi.never'),
+                style: context.theme.textTheme.bodySmall?.copyWith(
+                  color: Palette.rose,
+                ),
+              ),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Expanded(
-                  child: _AggregateCard(
-                    label: L10n.t('multi.totalCpu'),
-                    value: '${_avgCpu.toStringAsFixed(0)}%',
-                    icon: Icons.memory_rounded,
-                    color: Palette.tangerine,
+                  child: Text(
+                    L10n.t('multi.history'),
+                    style: context.theme.textTheme.titleMedium,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _AggregateCard(
-                    label: L10n.t('multi.totalMem'),
-                    value: _memTotal > 0
-                        ? '${_gb(_memUsed)} / ${_gb(_memTotal)}'
-                        : '—',
-                    icon: Icons.data_usage_rounded,
-                    color: Palette.pine,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _AggregateCard(
-                    label: L10n.t('multi.totalDisk'),
-                    value: '${_avgDisk.toStringAsFixed(0)}%',
-                    icon: Icons.sd_storage_rounded,
-                    color: const Color(0xFF6C63A8),
-                  ),
+                IconButton(
+                  tooltip: L10n.t('common.refresh'),
+                  onPressed: onRefresh,
+                  icon: const Icon(Icons.refresh_rounded),
                 ),
               ],
             ),
-            const SizedBox(height: 22),
-            if (_snapshots.isEmpty && !_loading)
+            const SizedBox(height: 8),
+            if (history.length < 2)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 30),
-                child: Center(
-                  child: Text(
-                    L10n.t('multi.noProfiles'),
-                    style: context.theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ),
-            for (final entry in groups.entries) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10, top: 6),
+                padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Text(
-                  L10n.t('multi.group', {'name': entry.key}),
-                  style: context.theme.textTheme.titleMedium,
+                  L10n.current == AppLanguage.id
+                      ? 'Belum cukup data. Buka dashboard beberapa kali untuk membentuk grafik.'
+                      : 'Not enough data yet. Open the dashboard a few times to build the chart.',
+                  style: context.theme.textTheme.bodyMedium,
                 ),
+              )
+            else
+              SizedBox(
+                height: 190,
+                width: double.infinity,
+                child: CustomPaint(painter: HealthChartPainter(history)),
               ),
-              for (final snapshot in entry.value)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _ServerCard(
-                    snapshot: snapshot,
-                    onTap: () => _showHistory(snapshot.profile),
-                  ),
-                ),
-            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _legend(Palette.tangerine, 'CPU'),
+                _legend(Palette.pine, L10n.t('dash.memory')),
+                _legend(const Color(0xFF6C63A8), L10n.t('dash.storage')),
+              ],
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _legend(Color color, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 5),
+      Text(label, style: const TextStyle(fontSize: 11)),
+    ],
+  );
+}
+
+class _DetailBar extends StatelessWidget {
+  const _DetailBar({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(label, style: context.theme.textTheme.bodySmall),
+            ),
+            Text(
+              '${value.toStringAsFixed(0)}%',
+              style: context.theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        MeterBar(value, color),
+      ],
     );
   }
 }
@@ -356,14 +635,20 @@ class _AggregateCard extends StatelessWidget {
 class _ServerCard extends StatelessWidget {
   final ServerSnapshot snapshot;
   final VoidCallback onTap;
+  final bool selected;
 
-  const _ServerCard({required this.snapshot, required this.onTap});
+  const _ServerCard({
+    required this.snapshot,
+    required this.onTap,
+    this.selected = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final metrics = snapshot.metrics;
     return SoftCard(
       onTap: onTap,
+      selected: selected,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -273,6 +273,28 @@ dock mengambang, dan hub **Server Tools** di dashboard.
 - **Tanpa backend baru:** seluruh fitur di atas tetap local-first; tidak ada server tambahan.
 - **Rilis:** setiap fitur masuk changelog, screenshot baru, dan (bila perlu) update README.
 
+## Status implementasi v1.17.0 — peta arsitektur, responsif tablet, donasi Saweria
+
+Semua fitur local-first dan tetap gratis/open source. Diverifikasi
+`flutter analyze` (tanpa error/warning) dan `flutter test` (180 tes lulus),
+lalu dibangun sebagai release APK/AAB.
+
+1. **Peta Arsitektur otomatis** — layar peta berlapis dari `NginxService`,
+   `DiscoveryService`, `DockerService`, dan daftar layanan; node domain, vhost,
+   upstream/PHP-FPM, port tunnel, container, database; zoom/pan, detail & aksi
+   node, muat ulang, serta ekspor PNG lewat `RepaintBoundary`.
+2. **Fondasi responsif** — breakpoint compact `<600`, medium `600–839`,
+   expanded `≥840`; `AppSideRail` menggantikan dock bawah di layar lebar;
+   master-detail daftar server (metrik + grafik riwayat) dan layanan
+   (aksi + panel log) di tablet/foldable.
+3. **Pintasan papan ketik & aksesibilitas** — `Ctrl/Cmd+1..5` pindah tab,
+   `F1`/`Shift+/` membuka daftar pintasan, `Esc` menutup fokus; semantics
+   tombol/kartu terpilih dan target sentuh 48dp.
+4. **Donasi Saweria** — kartu tombol di layar Tentang membuka
+   `https://saweria.co/serversaku` di browser; QRIS tetap tersedia.
+5. **Verifikasi** — 11 tes baru untuk breakpoint/rail/master-detail, penyusun
+   graf & layout peta, serta tombol Saweria (total 180 tes).
+
 ## Status implementasi v1.16.0 — wizard situs, deploy, DNS, pengingat + splash
 
 Semua fitur local-first, diverifikasi `flutter analyze` (tanpa error/warning) dan

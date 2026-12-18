@@ -2658,7 +2658,94 @@ abstract final class L10n {
       'Deploy ready-made Docker apps with domain & SSL.',
     ),
 
+    // Pintasan papan ketik & aksesibilitas
+    'shortcuts.title': ('Pintasan papan ketik', 'Keyboard shortcuts'),
+    'shortcuts.subtitle': (
+      'Dipakai saat papan ketik eksternal terhubung.',
+      'Available when an external keyboard is connected.',
+    ),
+    'shortcuts.help': ('Buka daftar pintasan', 'Show shortcut list'),
+    'shortcuts.escape': (
+      'Tutup dialog / lepas fokus',
+      'Close dialog / clear focus',
+    ),
+
+    // Master-detail tablet
+    'multi.selectHint': (
+      'Pilih server untuk melihat metrik dan riwayatnya.',
+      'Pick a server to see its metrics and history.',
+    ),
+    'multi.detail': ('Detail server', 'Server detail'),
+    'svc.selectHint': (
+      'Pilih layanan untuk melihat detail dan log.',
+      'Pick a service to see details and logs.',
+    ),
+    'svc.logs': ('Log layanan', 'Service logs'),
+    'svc.refreshLogs': ('Muat ulang log', 'Reload logs'),
+
+    // Peta arsitektur
+    'topo.title': ('Peta Arsitektur', 'Architecture Map'),
+    'topo.subtitle': (
+      'Alur Internet → Domain → Nginx → Situs → Upstream → Database.',
+      'Flow Internet → Domain → Nginx → Site → Upstream → Database.',
+    ),
+    'topo.loading': ('Memetakan server dari SSH…', 'Mapping server over SSH…'),
+    'topo.hint': (
+      'Cubit untuk zoom, geser untuk pan, ketuk node untuk detail.',
+      'Pinch to zoom, drag to pan, tap a node for details.',
+    ),
+    'topo.resetZoom': ('Reset zoom', 'Reset zoom'),
+    'topo.export': ('Ekspor PNG', 'Export PNG'),
+    'topo.exported': ('Peta disimpan: {path}', 'Map saved: {path}'),
+    'topo.exportFailed': ('Gagal ekspor: {error}', 'Export failed: {error}'),
+    'topo.errorTitle': ('Peta belum bisa dimuat', 'Map could not be loaded'),
+    'topo.emptyTitle': (
+      'Belum ada komponen terdeteksi',
+      'No components detected yet',
+    ),
+    'topo.emptyBody': (
+      'Sambungkan ke server lalu muat ulang untuk memetakan domain, Nginx, dan container.',
+      'Connect to a server and refresh to map domains, Nginx, and containers.',
+    ),
+    'topo.facts': ('Detail', 'Details'),
+    'topo.actions': ('Aksi cepat', 'Quick actions'),
+    'topo.nodeHint': ('Ketuk untuk detail', 'Tap for details'),
+    'topo.layer.internet': ('Internet', 'Internet'),
+    'topo.layer.domain': ('Domain', 'Domain'),
+    'topo.layer.proxy': ('Proxy', 'Proxy'),
+    'topo.layer.site': ('Situs', 'Site'),
+    'topo.layer.upstream': ('Upstream', 'Upstream'),
+    'topo.layer.database': ('Database', 'Database'),
+    'topo.status.active': ('Aktif', 'Active'),
+    'topo.status.disabled': ('Nonaktif', 'Disabled'),
+    'topo.status.running': ('Berjalan', 'Running'),
+    'topo.status.stopped': ('Berhenti', 'Stopped'),
+    'topo.action.nginx': ('Buka Nginx', 'Open Nginx'),
+    'topo.action.docker': ('Buka Docker', 'Open Docker'),
+    'topo.action.webApps': ('Buka Web App', 'Open Web Apps'),
+    'topo.action.domain': ('Cek Domain & DNS', 'Check Domain & DNS'),
+    'topo.action.services': ('Buka Layanan', 'Open Services'),
+
     // Tentang
+    'about.support': ('Dukung pengembangan', 'Support development'),
+    'about.supportSub': (
+      'Pilih cara dukungan: Saweria atau QRIS. Terima kasih!',
+      'Choose how to support: Saweria or QRIS. Thank you!',
+    ),
+    'about.saweriaTitle': ('Donasi via Saweria', 'Donate via Saweria'),
+    'about.saweriaSub': (
+      'Buka halaman saweria.co/serversaku di browser.',
+      'Open saweria.co/serversaku in your browser.',
+    ),
+    'about.saweriaFailed': (
+      'Tidak bisa membuka halaman Saweria.',
+      'Could not open the Saweria page.',
+    ),
+    'about.or': ('atau', 'or'),
+    'about.qrisSub': (
+      'Scan QRIS berikut untuk memberi dukungan. Terima kasih!',
+      'Scan the QRIS below to support. Thank you!',
+    ),
     'about.title': ('Tentang & Donasi', 'About & Donation'),
   };
 }

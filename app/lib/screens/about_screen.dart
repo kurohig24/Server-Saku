@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/app_version.dart';
 
+import '../core/confirm.dart';
 import '../core/glass.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
@@ -15,7 +17,9 @@ class AboutScreen extends StatefulWidget {
 }
 
 class _AboutScreenState extends State<AboutScreen> {
+  static const _saweriaUrl = 'https://saweria.co/serversaku';
   bool _qrisExists = false;
+  bool _openingSaweria = false;
   String _version = AppVersion.version;
   String _buildNumber = AppVersion.buildNumber;
 
@@ -43,6 +47,24 @@ class _AboutScreenState extends State<AboutScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _qrisExists = false);
+    }
+  }
+
+  Future<void> _openSaweria() async {
+    if (_openingSaweria) return;
+    setState(() => _openingSaweria = true);
+    try {
+      final opened = await launchUrl(
+        Uri.parse(_saweriaUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && mounted) {
+        snack(context, L10n.t('about.saweriaFailed'));
+      }
+    } catch (_) {
+      if (mounted) snack(context, L10n.t('about.saweriaFailed'));
+    } finally {
+      if (mounted) setState(() => _openingSaweria = false);
     }
   }
 
@@ -123,12 +145,76 @@ class _AboutScreenState extends State<AboutScreen> {
           ),
           const SizedBox(height: 24),
           Text(
-            'Dukung pengembangan',
+            L10n.t('about.support'),
             style: context.theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 4),
           Text(
-            'Scan QRIS berikut untuk memberi dukungan. Terima kasih!',
+            L10n.t('about.supportSub'),
+            style: context.theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 14),
+          SoftCard(
+            onTap: _openSaweria,
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const IconBadge(
+                  icon: Icons.volunteer_activism_rounded,
+                  color: Palette.tangerineDeep,
+                  size: 50,
+                  radius: 17,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        L10n.t('about.saweriaTitle'),
+                        style: context.theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        L10n.t('about.saweriaSub'),
+                        style: context.theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (_openingSaweria)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 20,
+                    color: context.textSoft,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(child: Divider(color: context.border)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  L10n.t('about.or'),
+                  style: context.theme.textTheme.bodySmall,
+                ),
+              ),
+              Expanded(child: Divider(color: context.border)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            L10n.t('about.qrisSub'),
             style: context.theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 14),

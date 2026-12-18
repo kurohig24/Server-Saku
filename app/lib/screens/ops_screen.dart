@@ -21,6 +21,7 @@ import 'transfers_screen.dart';
 import 'audit_log_screen.dart';
 import 'app_deploy_screen.dart';
 import 'app_store_screen.dart';
+import 'architecture_map_screen.dart';
 import 'backup_center_screen.dart';
 import 'cron_screen.dart';
 import 'database_screen.dart';
@@ -146,6 +147,19 @@ class _OpsScreenState extends State<OpsScreen> {
               ),
               const SizedBox(height: 18),
             ],
+            _ToolCard(
+              icon: Icons.account_tree_rounded,
+              color: Palette.sky,
+              title: L10n.t('topo.title'),
+              subtitle: L10n.t('topo.subtitle'),
+              badge: 'auto',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ArchitectureMapScreen(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             _ToolCard(
               icon: Icons.bolt_rounded,
               color: Palette.lavender,

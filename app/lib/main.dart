@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'core/app_dock.dart';
 import 'core/glass.dart';
 import 'core/l10n.dart';
+import 'core/responsive.dart';
 import 'core/theme.dart';
 import 'data/models.dart';
 import 'services/app_version.dart';
@@ -423,51 +424,168 @@ class _MainShellState extends State<MainShell> {
     }
     // Saat keyboard muncul, dock disembunyikan supaya tidak tertutup IME.
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return PopScope(
-      // Klik back dua kali untuk keluar aplikasi, sekali lagi tampil notif.
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        _handleSystemBack();
+    final wide = isExpandedLayout(context);
+    final pages = IndexedStack(index: _index, children: _pages);
+    final shortcuts = <ShortcutActivator, VoidCallback>{
+      const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
+          _selectTab(0),
+      const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
+          _selectTab(1),
+      const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
+          _selectTab(2),
+      const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
+          _selectTab(3),
+      const SingleActivator(LogicalKeyboardKey.digit5, control: true): () =>
+          _selectTab(4),
+      const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () =>
+          _selectTab(0),
+      const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () =>
+          _selectTab(1),
+      const SingleActivator(LogicalKeyboardKey.digit3, meta: true): () =>
+          _selectTab(2),
+      const SingleActivator(LogicalKeyboardKey.digit4, meta: true): () =>
+          _selectTab(3),
+      const SingleActivator(LogicalKeyboardKey.digit5, meta: true): () =>
+          _selectTab(4),
+      const SingleActivator(LogicalKeyboardKey.f1): _showShortcuts,
+      const SingleActivator(LogicalKeyboardKey.slash, shift: true):
+          _showShortcuts,
+      const SingleActivator(LogicalKeyboardKey.escape): () {
+        FocusScope.of(context).unfocus();
       },
-      child: Scaffold(
-        // Dock kaca mengambang di atas konten, seperti di mockup.
-        extendBody: true,
-        // Warna dasar layar baru; layar lain tetap memakai Scaffold sendiri.
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? Glass.navy
-            : Glass.paper,
-        // Edge-to-edge: konten tidak boleh tertutup status bar / notch.
-        // Bloom kaca digambar di belakang SafeArea supaya area status bar
-        // ikut berwarna seperti mockup.
-        body: GlassBackground(
-          child: AppDockScope(
-            visible: !keyboardVisible,
-            child: SafeArea(
-              top: true,
-              bottom: false,
-              child: IndexedStack(index: _index, children: _pages),
+    };
+    return CallbackShortcuts(
+      bindings: shortcuts,
+      child: Focus(
+        autofocus: true,
+        child: PopScope(
+          // Klik back dua kali untuk keluar aplikasi, sekali lagi tampil notif.
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            _handleSystemBack();
+          },
+          child: Scaffold(
+            // Dock kaca mengambang di atas konten, seperti di mockup.
+            // Di layar lebar tidak ada dock bawah; rail samping yang dipakai.
+            extendBody: !wide && !keyboardVisible,
+            // Warna dasar layar baru; layar lain tetap memakai Scaffold sendiri.
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? Glass.navy
+                : Glass.paper,
+            // Edge-to-edge: konten tidak boleh tertutup status bar / notch.
+            // Bloom kaca digambar di belakang SafeArea supaya area status bar
+            // ikut berwarna seperti mockup.
+            body: GlassBackground(
+              child: AppDockScope(
+                visible: !keyboardVisible && !wide,
+                child: SafeArea(
+                  top: true,
+                  bottom: false,
+                  child: wide
+                      ? Row(
+                          children: [
+                            AppSideRail(
+                              index: _index,
+                              onDestination: _selectTab,
+                              onSettings: () =>
+                                  Navigator.of(context).pushNamed('/settings'),
+                            ),
+                            Expanded(child: pages),
+                          ],
+                        )
+                      : pages,
+                ),
+              ),
             ),
+            bottomNavigationBar: wide || keyboardVisible
+                ? null
+                : AppDock(
+                    index: _index,
+                    onDestination: _selectTab,
+                    onSettings: () =>
+                        Navigator.of(context).pushNamed('/settings'),
+                  ),
           ),
         ),
-        bottomNavigationBar: keyboardVisible
-            ? null
-            : AppDock(
-                index: _index,
-                onDestination: (index) {
-                  if (index == 4) {
-                    _pickAgent();
-                    return;
-                  }
-                  setState(() => _index = index);
-                  // Saat tab Web dibuka, langsung pindai supaya domain baru
-                  // muncul tanpa menunggu siklus watcher.
-                  if (index == 2) {
-                    context.read<AppState>().refreshWebApps(showSpinner: true);
-                  }
-                },
-                onSettings: () => Navigator.of(context).pushNamed('/settings'),
+      ),
+    );
+  }
+
+  void _selectTab(int index) {
+    if (index == 4) {
+      _pickAgent();
+      return;
+    }
+    setState(() => _index = index);
+    // Saat tab Web dibuka, langsung pindai supaya domain baru
+    // muncul tanpa menunggu siklus watcher.
+    if (index == 2) {
+      context.read<AppState>().refreshWebApps(showSpinner: true);
+    }
+  }
+
+  void _showShortcuts() {
+    final rows = <(String, String)>[
+      ('Ctrl/Cmd + 1', L10n.t('nav.dashboard')),
+      ('Ctrl/Cmd + 2', L10n.t('nav.services')),
+      ('Ctrl/Cmd + 3', L10n.t('nav.web')),
+      ('Ctrl/Cmd + 4', L10n.t('nav.files')),
+      ('Ctrl/Cmd + 5', L10n.t('nav.ai')),
+      ('F1 / Shift + /', L10n.t('shortcuts.help')),
+      ('Esc', L10n.t('shortcuts.escape')),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(L10n.t('shortcuts.title')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              L10n.t('shortcuts.subtitle'),
+              style: ctx.theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            for (final row in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ctx.border,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        row.$1,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(row.$2)),
+                  ],
+                ),
               ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.t('common.close')),
+          ),
+        ],
       ),
     );
   }
