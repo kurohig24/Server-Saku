@@ -130,11 +130,17 @@ membulat, grid halus, dan mode gelap.
   lebar, master-detail untuk daftar server (metrik + grafik riwayat) dan
   layanan (aksi + panel log), serta pintasan papan ketik (`Ctrl/Cmd+1..5`,
   `F1`/`Shift+/`, `Esc`).
+- **AI Ops** — pusat kendali di menu Ops: MCP Manager untuk OpenCode (JSONC) dan
+  Hermes (YAML) dengan backup `.serversaku.bak`, MCP Client untuk server remote
+  (Streamable HTTP JSON-RPC), supervisi sesi & proses agen, pencatatan estimasi
+  token & biaya chat AI, pengelola skill serta dokumen `AGENTS.md`/`SOUL.md`/
+  `MEMORY.md`/`USER.md`, dan tugas agen terjadwal lewat cron VPS.
 - **Dukung pengembangan** — donasi lewat tombol Saweria
   (`saweria.co/serversaku`) atau scan QRIS langsung dari layar Tentang.
 - **UI** — glassmorphism hangat: kartu kaca lembut, gradien, sudut besar,
   Bricolage Grotesque + DM Sans, dock mengambang, ikon launcher kucing oren,
-  splash baru yang cepat (maks. 6 detik), dan mode gelap. Tersedia 12 preset
+  splash baru yang cepat (maks. 6 detik), dan mode gelap (default untuk
+  instalasi baru; preferensi lama tetap dihormati). Tersedia 12 preset
   tema, termasuk Kali Linux, AA Panel, Naruto, One Piece, Black Clover, Waifu.
 
 ## Build

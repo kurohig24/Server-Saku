@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.18.0 (39) — 2026-12-19
+
+- **AI Ops** — pusat kendali baru di menu Ops yang menyatukan enam layar lokal-first lewat SSH.
+- **MCP Manager** — kelola server MCP OpenCode (JSONC `mcp.servers` V2 atau format V1) dan Hermes (`~/.hermes/config.yaml` lewat Python + PyYAML di VPS), dengan tambah/edit/hapus/toggle, backup `.serversaku.bak`, transport lokal (stdio) atau remote (HTTP), environment, header, dan filter tool.
+- **MCP Client** — koneksi Streamable HTTP JSON-RPC langsung dari perangkat untuk `initialize`, `tools/list`, dan `tools/call`, lengkap dengan editor argumen JSON dan tampilan skema input. Server lokal tetap dipanggil lewat agen OpenCode/Hermes.
+- **Supervisi Agen** — pantau proses OpenCode/Hermes di VPS, hentikan proses (SIGTERM/SIGKILL), serta daftar sesi OpenCode dengan aksi interrupt dan hapus.
+- **Pemakaian & Biaya AI** — catat pemakaian otomatis dari chat OpenCode dan Hermes, estimasi token dan biaya, ringkasan hari ini/7 hari/30 hari/semua, grafik 7 hari, rincian per model & per agen, dan riwayat terbaru.
+- **Skill & AGENTS.md** — buat, ubah, dan hapus skill agen OpenCode/Hermes, serta kelola dokumen instruksi `AGENTS.md`, `SOUL.md`, `MEMORY.md`, dan `USER.md`.
+- **Tugas Agen Terjadwal** — jadwalkan prompt OpenCode/Hermes lewat cron VPS dengan preset harian/tiap jam/mingguan/custom, toggle, jalankan sekarang, log, dan sinkronisasi crontab aman bertanda `# serversaku-agent:<id>`.
+- **Mode gelap default** — instalasi baru langsung memakai tema gelap; preferensi pengguna lama tetap dihormati.
+- **Bilingual ID/EN** — seluruh teks baru tersedia dalam Bahasa Indonesia dan Inggris.
+- 15 tes baru untuk parser JSONC/MCP, estimasi token & biaya, normalisasi cron, keamanan baris cron, dan persistensi (total **195 tes lulus**); `flutter analyze` tanpa error/warning.
+
 ## 1.17.0 (38) — 2026-12-19
 
 - **Peta Arsitektur otomatis** — layar baru di Ops memetakan alur Internet → Domain → Nginx → Situs → Upstream/Container → Database dari data `NginxService`, `DiscoveryService`, `DockerService`, dan daftar layanan. Node bisa diketuk untuk detail fakta & aksi cepat (buka Nginx, Docker, Web Apps, DNS, Layanan), peta bisa di-zoom/geser dan di-reset, serta diekspor sebagai PNG lewat `RepaintBoundary`.

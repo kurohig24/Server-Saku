@@ -19,6 +19,7 @@ import '../data/models.dart';
 import '../services/ai_context_service.dart';
 import '../services/ai_slash_commands.dart';
 import '../services/ai_toolkit.dart';
+import '../services/ai_usage_service.dart';
 import '../services/opencode_api.dart';
 import '../services/platform_service.dart';
 import '../services/remote_file_service.dart';
@@ -2857,6 +2858,16 @@ class _AiChatScreenState extends State<AiChatScreen> {
       });
       _scrollToBottom();
       await _saveSession();
+      try {
+        await AiUsageService.record(
+          store: context.read<AppState>().store,
+          agent: 'opencode',
+          model: _selected?.key ?? '',
+          inputText: effective,
+          outputText: reply.text,
+          sessionId: reply.sessionId,
+        );
+      } catch (_) {}
       _handoff = '';
       await _maybeCompact();
       final outputs = await _collectOutputs(since: startedAt);

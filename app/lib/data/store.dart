@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ai_ops_models.dart';
 import 'ai_prompt_models.dart';
 import 'models.dart';
 import 'ops_models.dart';
@@ -51,6 +52,9 @@ class AppStore {
   static const _aiGuardrailsKey = 'ai_guardrail_patterns';
   static const _aiContextKey = 'ai_context_enabled';
   static const _renewalsKey = 'renewal_reminders';
+  static const _aiUsageKey = 'ai_usage_records';
+  static const _agentTasksKey = 'agent_scheduled_tasks';
+  static const _agentTaskRunsKey = 'agent_scheduled_task_runs';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -165,7 +169,9 @@ class AppStore {
 
   Future<bool> loadDarkMode() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_themeKey) ?? false;
+    // Mode gelap jadi default untuk instalasi baru. Preferensi yang sudah
+    // tersimpan tetap menang supaya pilihan pengguna lama tidak berubah.
+    return prefs.getBool(_themeKey) ?? true;
   }
 
   Future<void> saveDarkMode(bool value) async {
@@ -771,6 +777,86 @@ class AppStore {
     await prefs.setStringList(
       _renewalsKey,
       items.map((e) => jsonEncode(e.toJson())).toList(),
+    );
+  }
+
+  // ── AI Ops: pemakaian model ──────────────────────────────────────────────
+
+  Future<List<AiUsageRecord>> loadAiUsage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_aiUsageKey);
+    if (raw == null || raw.isEmpty) return const [];
+    final records = <AiUsageRecord>[];
+    for (final line in raw) {
+      try {
+        records.add(
+          AiUsageRecord.fromJson(jsonDecode(line) as Map<String, dynamic>),
+        );
+      } catch (_) {}
+    }
+    records.sort((a, b) => b.time.compareTo(a.time));
+    return records;
+  }
+
+  Future<void> saveAiUsage(List<AiUsageRecord> records) async {
+    final prefs = await SharedPreferences.getInstance();
+    final sorted = [...records]..sort((a, b) => b.time.compareTo(a.time));
+    await prefs.setStringList(
+      _aiUsageKey,
+      sorted.take(3000).map((e) => jsonEncode(e.toJson())).toList(),
+    );
+  }
+
+  // ── AI Ops: tugas agen terjadwal ─────────────────────────────────────────
+
+  Future<List<ScheduledAgentTask>> loadAgentTasks() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_agentTasksKey);
+    if (raw == null || raw.isEmpty) return const [];
+    final tasks = <ScheduledAgentTask>[];
+    for (final line in raw) {
+      try {
+        tasks.add(
+          ScheduledAgentTask.fromJson(
+            jsonDecode(line) as Map<String, dynamic>,
+          ),
+        );
+      } catch (_) {}
+    }
+    tasks.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return tasks;
+  }
+
+  Future<void> saveAgentTasks(List<ScheduledAgentTask> tasks) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _agentTasksKey,
+      tasks.map((e) => jsonEncode(e.toJson())).toList(),
+    );
+  }
+
+  Future<Map<String, DateTime>> loadAgentTaskRuns() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_agentTaskRunsKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final result = <String, DateTime>{};
+      decoded.forEach((key, value) {
+        final time = DateTime.tryParse('$value');
+        if (time != null) result[key] = time;
+      });
+      return result;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveAgentTaskRuns(Map<String, DateTime> runs) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _agentTaskRunsKey,
+      jsonEncode(runs.map((k, v) => MapEntry(k, v.toIso8601String()))),
     );
   }
 }

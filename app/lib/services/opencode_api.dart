@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../data/ai_ops_models.dart';
 import 'remote_file_service.dart';
 import 'ssh_service.dart';
 
@@ -602,6 +603,64 @@ print(len(text))
       'OpenCode tidak merespons dalam $waitMinutes menit. '
       'Coba lagi atau periksa koneksi VPS.',
     );
+  }
+
+  /// Daftar sesi OpenCode di VPS untuk layar Supervisi Agen.
+  Future<List<AiSessionInfo>> sessions() async {
+    await prepare();
+    final json = _decode(await _api('GET', '/api/session'));
+    final raw = json['data'];
+    if (raw is! List) return const [];
+    final result = <AiSessionInfo>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final id = item['id']?.toString() ?? '';
+      if (id.isEmpty) continue;
+      final modelRaw = item['model'];
+      var model = '';
+      if (modelRaw is Map) {
+        final provider = modelRaw['providerID']?.toString() ?? '';
+        final modelId = modelRaw['id']?.toString() ?? modelRaw['modelID']?.toString() ?? '';
+        model = provider.isEmpty ? modelId : '$provider/$modelId';
+      } else if (modelRaw != null) {
+        model = modelRaw.toString();
+      } else if (item['modelID'] != null) {
+        model = item['modelID'].toString();
+      }
+      final time = item['time'];
+      var updated = 0;
+      if (time is Map) {
+        updated =
+            (time['updated'] as num?)?.toInt() ??
+            (time['created'] as num?)?.toInt() ??
+            0;
+      } else if (time is num) {
+        updated = time.toInt();
+      }
+      result.add(
+        AiSessionInfo(
+          id: id,
+          title: (item['title'] ?? item['slug'] ?? 'Sesi').toString(),
+          model: model,
+          updated: updated > 0
+              ? DateTime.fromMillisecondsSinceEpoch(updated)
+              : DateTime.fromMillisecondsSinceEpoch(0),
+          parentId: item['parentID']?.toString(),
+        ),
+      );
+    }
+    result.sort((a, b) => b.updated.compareTo(a.updated));
+    return result;
+  }
+
+  /// Hentikan pengerjaan satu sesi tanpa menutup sesi.
+  Future<void> interruptSession(String sessionId) async {
+    await _api('POST', '/api/session/$sessionId/interrupt');
+  }
+
+  /// Hapus satu sesi OpenCode di server.
+  Future<void> deleteSession(String sessionId) async {
+    await _api('DELETE', '/api/session/$sessionId');
   }
 
   /// Jalankan perintah yang diusulkan Copilot di VPS. Memakai runLong karena

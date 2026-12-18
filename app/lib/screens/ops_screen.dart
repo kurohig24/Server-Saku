@@ -18,6 +18,7 @@ import 'security_screen.dart';
 import 'ssl_monitor_screen.dart';
 import 'ssl_auto_screen.dart';
 import 'transfers_screen.dart';
+import 'ai_ops_screen.dart';
 import 'audit_log_screen.dart';
 import 'app_deploy_screen.dart';
 import 'app_store_screen.dart';
@@ -147,6 +148,17 @@ class _OpsScreenState extends State<OpsScreen> {
               ),
               const SizedBox(height: 18),
             ],
+            _ToolCard(
+              icon: Icons.auto_awesome_motion_rounded,
+              color: Palette.lavender,
+              title: L10n.t('aiops.title'),
+              subtitle: L10n.t('aiops.opsSub'),
+              badge: 'MCP',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AiOpsScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
             _ToolCard(
               icon: Icons.account_tree_rounded,
               color: Palette.sky,

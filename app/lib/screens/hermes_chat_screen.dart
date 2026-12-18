@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../services/ai_context_service.dart';
 import '../services/ai_toolkit.dart';
+import '../services/ai_usage_service.dart';
 import '../services/hermes_api.dart';
 import '../state/app_state.dart';
 import 'ai_prompt_library_sheet.dart';
@@ -441,6 +442,16 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
         server: state.serverKey,
         risk: 'safe',
       );
+      try {
+        await AiUsageService.record(
+          store: state.store,
+          agent: 'hermes',
+          model: _status.model.isEmpty ? 'hermes' : _status.model,
+          inputText: effective,
+          outputText: result.text,
+          sessionId: result.sessionId,
+        );
+      } catch (_) {}
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -273,6 +273,34 @@ dock mengambang, dan hub **Server Tools** di dashboard.
 - **Tanpa backend baru:** seluruh fitur di atas tetap local-first; tidak ada server tambahan.
 - **Rilis:** setiap fitur masuk changelog, screenshot baru, dan (bila perlu) update README.
 
+## Status implementasi v1.18.0 — AI Ops & mode gelap default
+
+Semua fitur local-first lewat SSH, tetap gratis/open source, tanpa backend atau
+paywall. Diverifikasi `flutter analyze` (tanpa error/warning) dan
+`flutter test` (**195 tes lulus**), lalu dibangun sebagai release APK/AAB.
+
+1. **MCP Manager** — baca/tulis konfigurasi MCP OpenCode (JSONC V2 `mcp.servers`
+   maupun V1 `mcp.<name>`) dan Hermes (`mcp_servers` di `~/.hermes/config.yaml`
+   lewat Python + PyYAML), dengan backup `.serversaku.bak`, transport lokal/remote,
+   environment, header, filter include/exclude, serta toggle/hapus.
+2. **MCP Client** — klien Streamable HTTP murni Dart untuk `initialize`,
+   `tools/list` (dengan paging), dan `tools/call`; editor argumen JSON dan skema
+   input. Server lokal (stdio) tetap dipanggil melalui agen OpenCode/Hermes.
+3. **Supervisi Agen** — daftar proses agen OpenCode/Hermes (`ps`) dengan kill
+   SIGTERM/SIGKILL, serta daftar sesi OpenCode dengan interrupt dan hapus.
+4. **Pemakaian & Biaya AI** — pencatatan otomatis setelah chat OpenCode/Hermes,
+   estimasi token dari panjang teks, tarif referensi per model, ringkasan periode,
+   grafik 7 hari, rincian per model/agen, dan riwayat.
+5. **Skill & AGENTS.md** — kelola skill `SKILL.md` di OpenCode/Hermes dan dokumen
+   `AGENTS.md`, `~/.hermes/SOUL.md`, `MEMORY.md`, `USER.md` dengan backup.
+6. **Tugas Agen Terjadwal** — CRUD tugas tersimpan lokal, sinkronisasi crontab
+   dengan penanda `# serversaku-agent:<id>`, preset jadwal, escape `%`, jalankan
+   sekarang, log, dan pembersihan log.
+7. **Mode gelap default** — `AppState.dark` dan fallback `AppStore.loadDarkMode()`
+   bernilai `true` untuk instalasi baru; preferensi lama tetap dihormati.
+8. **Verifikasi** — 15 tes baru untuk parser JSONC/MCP, estimasi biaya/ringkasan
+   pemakaian, validasi cron, baris cron aman, dan persistensi (total 195 tes).
+
 ## Status implementasi v1.17.0 — peta arsitektur, responsif tablet, donasi Saweria
 
 Semua fitur local-first dan tetap gratis/open source. Diverifikasi

@@ -52,6 +52,7 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Docker lebih dalam** — edit & validasi compose YAML di server, serta jelajahi dan edit file di dalam container.
 - **Audit log lokal** — riwayat aksi berisiko di perangkat dengan filter, salin, dan bersihkan.
 - **Asisten AI** — terhubung ke OpenCode di server sendiri; streaming + stop, sesi tersimpan, lampiran file, preview hasil, serta Copilot dengan kartu perintah berlabel risiko dan approval.
+- **AI Ops** — MCP Manager untuk OpenCode/Hermes (backup otomatis, transport lokal/remote, env/header, filter tool), MCP Client remote (Streamable HTTP), supervisi sesi & proses agen, pelacakan estimasi token & biaya per model/agen, pengelola skill & dokumen `AGENTS.md`, serta tugas agen terjadwal lewat cron VPS.
 - **Multi-server** — ringkasan semua profil, dikelompokkan per grup, dengan grafik kesehatan.
 - **Terminal SSH** — multi-tab, tombol ekstra, ukuran font, salin/paste, reconnect, dan sesi `tmux` sekali ketuk.
 - **Notifikasi & foreground service** — peringatan layanan mati, CPU/memori/disk tinggi, sertifikat SSL hampir kedaluwarsa, ambang dan interval yang bisa diatur, aksi cepat dari notifikasi, snooze, bisukan layanan, serta riwayat alert.
@@ -59,8 +60,9 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Peta Arsitektur otomatis** — diagram berlapis Internet → Domain → Nginx → Situs → Upstream/Container → Database; zoom/pan, detail node dengan aksi cepat, dan ekspor PNG.
 - **Responsif tablet & foldable** — rail samping di layar lebar, master-detail server & layanan, pintasan papan ketik (`Ctrl/Cmd+1..5`, `F1`/`Shift+/`, `Esc`), serta semantics/target sentuh 48dp.
 - **Donasi** — tombol Saweria (`saweria.co/serversaku`) dan QRIS di layar Tentang.
-- **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
+- **Personalisasi** — Material You dinamis, mode gelap (default untuk instalasi baru; preferensi lama tetap dihormati), bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
+- **Baru di 1.18.0** — AI Ops: MCP Manager & Client, supervisi agen, pemakaian & biaya AI, skill & AGENTS.md, tugas agen terjadwal; mode gelap menjadi tema default.
 - **Baru di 1.17.0** — Peta Arsitektur otomatis yang bisa di-zoom dan diekspor PNG, fondasi responsif tablet/foldable dengan rail samping dan master-detail server & layanan, pintasan papan ketik, aksesibilitas, serta donasi Saweria di layar Tentang.
 - **1.16.0** — Website Wizard (statis/PHP/proxy + SSL + log per situs), deploy 12 aplikasi Docker Compose sekali ketuk, cek Domain & DNS tanpa SSH, pengingat perpanjangan VPS/domain/SSL, splash lebih cepat (maks. 6 detik), serta UI glassmorphism hangat.
 - **1.14.0** — Playbooks/runbook dengan template dan variabel, aksi alert langsung dari notifikasi, dan Disk Rescue dengan pemindaian ruang + pembersihan teraudit.

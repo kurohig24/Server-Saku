@@ -42,7 +42,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   ServerMetrics? lastMetrics;
   List<ServiceDef> services = List.unmodifiable(defaultServices);
   List<WebAppDef> webApps = List.unmodifiable(defaultWebApps);
-  bool dark = false;
+  bool dark = true;
   String themeId = 'saku';
   int? customAccent;
   String fontPair = 'saku';
@@ -123,7 +123,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       store.loadWebApps(),
       List<WebAppDef>.unmodifiable(defaultWebApps),
     );
-    final darkF = _loadOrDefault(store.loadDarkMode(), false);
+    final darkF = _loadOrDefault(store.loadDarkMode(), true);
     final themeF = _loadOrDefault(store.loadThemePreset(), 'saku');
     final customAccentF = _loadOrDefault<int?>(store.loadCustomAccent(), null);
     final fontF = _loadOrDefault(store.loadFontPair(), 'saku');

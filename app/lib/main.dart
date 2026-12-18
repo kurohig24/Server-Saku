@@ -13,6 +13,13 @@ import 'core/responsive.dart';
 import 'core/theme.dart';
 import 'data/models.dart';
 import 'services/app_version.dart';
+import 'screens/agent_skills_screen.dart';
+import 'screens/agent_supervision_screen.dart';
+import 'screens/agent_tasks_screen.dart';
+import 'screens/ai_ops_screen.dart';
+import 'screens/ai_usage_screen.dart';
+import 'screens/mcp_client_screen.dart';
+import 'screens/mcp_manager_screen.dart';
 import 'screens/about_screen.dart';
 import 'screens/app_deploy_screen.dart';
 import 'screens/alert_actions.dart';
@@ -216,6 +223,13 @@ class _AppViewState extends State<AppView> {
         '/web': (_) => const MainShell(initialIndex: 2),
         '/terminal': (_) => const TerminalScreen(),
         '/ops': (_) => const OpsScreen(),
+        '/ai-ops': (_) => const AiOpsScreen(),
+        '/ai-ops/mcp': (_) => const McpManagerScreen(),
+        '/ai-ops/client': (_) => const McpClientScreen(),
+        '/ai-ops/agents': (_) => const AgentSupervisionScreen(),
+        '/ai-ops/usage': (_) => const AiUsageScreen(),
+        '/ai-ops/skills': (_) => const AgentSkillsScreen(),
+        '/ai-ops/tasks': (_) => const AgentTasksScreen(),
         '/ops/logs': (_) => const LogsScreen(),
         '/ops/docker': (_) => const DockerScreen(),
         '/ops/processes': (_) => const ProcessesScreen(),
