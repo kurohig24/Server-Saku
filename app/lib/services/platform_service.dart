@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../core/format.dart';
 import '../data/models.dart';
 
 /// Jembatan ke kode Android native: foreground service, home-screen widget,
@@ -50,9 +51,10 @@ class PlatformService {
         'cpu': metrics?.cpuPercent.round() ?? 0,
         'mem': metrics?.memPercent.round() ?? 0,
         'disk': metrics?.diskPercent.round() ?? 0,
-        'uptime': metrics?.uptime ?? '—',
+        'uptime': metrics == null ? '—' : Fmt.uptime(metrics.uptime),
         'updatedAt': updatedAt ?? '',
-        'updatedAtEpoch': updatedAtEpoch ?? DateTime.now().millisecondsSinceEpoch,
+        'updatedAtEpoch':
+            updatedAtEpoch ?? DateTime.now().millisecondsSinceEpoch,
         'nextBackup': _nextBackupMillis(backupHour, backupMinute),
       });
     } catch (_) {}
@@ -158,7 +160,9 @@ class PlatformService {
 
   static Future<String?> videoThumbnail(String path) async {
     try {
-      return await _channel.invokeMethod<String>('videoThumbnail', {'path': path});
+      return await _channel.invokeMethod<String>('videoThumbnail', {
+        'path': path,
+      });
     } catch (_) {
       return null;
     }
@@ -166,7 +170,9 @@ class PlatformService {
 
   static Future<String?> pdfThumbnail(String path) async {
     try {
-      return await _channel.invokeMethod<String>('pdfThumbnail', {'path': path});
+      return await _channel.invokeMethod<String>('pdfThumbnail', {
+        'path': path,
+      });
     } catch (_) {
       return null;
     }

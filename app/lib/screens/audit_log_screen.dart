@@ -25,7 +25,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
         final events = AuditService.instance.events
             .where((event) => _filter == 'all' || event.risk == _filter)
             .toList();
-        return Scaffold(
+        return GlassScaffold(
           appBar: AppBar(
             title: const Text('Audit log lokal'),
             actions: [
@@ -35,7 +35,10 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                     ? null
                     : () {
                         final text = AuditService.instance.events
-                            .map((e) => '${_stamp(e.time)} • ${e.action}: ${e.detail}')
+                            .map(
+                              (e) =>
+                                  '${_stamp(e.time)} • ${e.action}: ${e.detail}',
+                            )
                             .join('\n');
                         Clipboard.setData(ClipboardData(text: text));
                         snack(context, 'Audit log disalin.');
@@ -86,12 +89,12 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                 child: Text(
                   'Aksi berisiko yang dijalankan dari aplikasi dicatat di '
                   'perangkat ini. Tidak ada data yang dikirim ke server.',
-                  style: TextStyle(fontSize: 11, color: Palette.inkSoft),
+                  style: TextStyle(fontSize: 11, color: context.textSoft),
                 ),
               ),
               Expanded(
@@ -99,7 +102,8 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                     ? const EmptyState(
                         icon: Icons.history_rounded,
                         title: 'Belum ada aktivitas',
-                        body: 'Mulai layanan, hapus file, atau jalankan aksi '
+                        body:
+                            'Mulai layanan, hapus file, atau jalankan aksi '
                             'berisiko untuk melihat catatannya di sini.',
                         color: Palette.lavender,
                       )
@@ -119,7 +123,13 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   }
 
   Future<void> _clear(BuildContext context) async {
-    final ok = await confirmRisk(context, title: 'Bersihkan audit log?', body: 'Semua catatan lokal akan dihapus permanen.', confirmLabel: 'Bersihkan', cancelLabel: 'Batal');
+    final ok = await confirmRisk(
+      context,
+      title: 'Bersihkan audit log?',
+      body: 'Semua catatan lokal akan dihapus permanen.',
+      confirmLabel: 'Bersihkan',
+      cancelLabel: 'Batal',
+    );
     if (ok == true) await AuditService.instance.clear();
   }
 }
@@ -136,16 +146,16 @@ class _AuditCard extends StatelessWidget {
   const _AuditCard({required this.event});
 
   Color get _color => switch (event.risk) {
-        'danger' => Palette.rose,
-        'warn' => Palette.tangerineDeep,
-        _ => Palette.pine,
-      };
+    'danger' => Palette.rose,
+    'warn' => Palette.tangerineDeep,
+    _ => Palette.pine,
+  };
 
   IconData get _icon => switch (event.risk) {
-        'danger' => Icons.gpp_bad_rounded,
-        'warn' => Icons.warning_amber_rounded,
-        _ => Icons.verified_rounded,
-      };
+    'danger' => Icons.gpp_bad_rounded,
+    'warn' => Icons.warning_amber_rounded,
+    _ => Icons.verified_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -177,10 +187,7 @@ class _AuditCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  event.detail,
-                  style: context.theme.textTheme.bodySmall,
-                ),
+                Text(event.detail, style: context.theme.textTheme.bodySmall),
                 if (event.server != null && event.server!.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(

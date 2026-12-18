@@ -43,10 +43,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   String _time(DateTime time) {
     final now = DateTime.now();
-    final sameDay = now.year == time.year &&
-        now.month == time.month &&
-        now.day == time.day;
-    final clock = '${time.hour.toString().padLeft(2, '0')}:'
+    final sameDay =
+        now.year == time.year && now.month == time.month && now.day == time.day;
+    final clock =
+        '${time.hour.toString().padLeft(2, '0')}:'
         '${time.minute.toString().padLeft(2, '0')}';
     if (sameDay) return clock;
     return '${time.day}/${time.month} $clock';
@@ -54,7 +54,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   ({IconData icon, Color color}) _look(AlertItem item) {
     return switch (item.kind) {
-      'service' => (icon: Icons.power_settings_new_rounded, color: Palette.rose),
+      'service' => (
+        icon: Icons.power_settings_new_rounded,
+        color: Palette.rose,
+      ),
       'disk' => (icon: Icons.storage_rounded, color: Palette.lavender),
       'ssl' => (icon: Icons.verified_user_rounded, color: Palette.sky),
       'cpu' => (icon: Icons.speed_rounded, color: Palette.tangerine),
@@ -66,7 +69,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(L10n.t('notif.title')),
         actions: [
@@ -80,116 +83,114 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.notifications_none_rounded,
-                          size: 52, color: Palette.inkSoft),
-                      const SizedBox(height: 10),
-                      Text(L10n.t('notif.empty')),
-                    ],
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.notifications_none_rounded,
+                    size: 52,
+                    color: context.textSoft,
                   ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                  itemCount: _items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final item = _items[index];
-                    final look = _look(item);
-                    final actions = alertActionsFor(item);
-                    return SoftCard(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-                      onTap: () => showAlertActions(context, item),
-                      child: Column(
+                  const SizedBox(height: 10),
+                  Text(L10n.t('notif.empty')),
+                ],
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              itemCount: _items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final item = _items[index];
+                final look = _look(item);
+                final actions = alertActionsFor(item);
+                return SoftCard(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                  onTap: () => showAlertActions(context, item),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CircleAvatar(
-                                backgroundColor:
-                                    look.color.withValues(alpha: 0.14),
-                                child: Icon(look.icon, color: look.color),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.title,
-                                      style: context
-                                          .theme.textTheme.titleMedium,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.body,
-                                      style:
-                                          context.theme.textTheme.bodyMedium,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      [
-                                        _time(item.time),
-                                        if (item.server != null) item.server!,
-                                      ].join('  •  '),
-                                      style: context.theme.textTheme.bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Aksi cepat',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () =>
-                                    showAlertActions(context, item),
-                                icon: const Icon(Icons.more_horiz_rounded),
-                              ),
-                            ],
+                          CircleAvatar(
+                            backgroundColor: look.color.withValues(alpha: 0.14),
+                            child: Icon(look.icon, color: look.color),
                           ),
-                          if (actions.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Wrap(
-                              spacing: 4,
-                              runSpacing: 2,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                for (final action in actions)
-                                  TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      foregroundColor: action.destructive
-                                          ? Palette.rose
-                                          : Palette.pine,
-                                    ),
-                                    onPressed: () async {
-                                      await handleAlertAction(
-                                        context,
-                                        action.id,
-                                        item: item,
-                                      );
-                                      if (mounted) await _load();
-                                    },
-                                    icon: Icon(action.icon, size: 15),
-                                    label: Text(
-                                      action.label,
-                                      style: const TextStyle(fontSize: 11),
-                                    ),
-                                  ),
+                                Text(
+                                  item.title,
+                                  style: context.theme.textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.body,
+                                  style: context.theme.textTheme.bodyMedium,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  [
+                                    _time(item.time),
+                                    if (item.server != null) item.server!,
+                                  ].join('  •  '),
+                                  style: context.theme.textTheme.bodySmall,
+                                ),
                               ],
                             ),
-                          ],
+                          ),
+                          IconButton(
+                            tooltip: 'Aksi cepat',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => showAlertActions(context, item),
+                            icon: const Icon(Icons.more_horiz_rounded),
+                          ),
                         ],
                       ),
-                    );
-                  },
-                ),
+                      if (actions.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 2,
+                          children: [
+                            for (final action in actions)
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  foregroundColor: action.destructive
+                                      ? Palette.rose
+                                      : Palette.pine,
+                                ),
+                                onPressed: () async {
+                                  await handleAlertAction(
+                                    context,
+                                    action.id,
+                                    item: item,
+                                  );
+                                  if (mounted) await _load();
+                                },
+                                icon: Icon(action.icon, size: 15),
+                                label: Text(
+                                  action.label,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
     );
   }
 }

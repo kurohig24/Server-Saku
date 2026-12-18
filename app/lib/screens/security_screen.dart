@@ -59,9 +59,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
   @override
   Widget build(BuildContext context) {
     final report = _report;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Panel keamanan'),
         actions: [
           IconButton(
             tooltip: 'Periksa ulang',
@@ -134,8 +133,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
                             report.riskScore >= 80
                                 ? 'Konfigurasi cukup aman'
                                 : report.riskScore >= 55
-                                    ? 'Ada celah yang perlu ditutup'
-                                    : 'Risiko keamanan tinggi',
+                                ? 'Ada celah yang perlu ditutup'
+                                : 'Risiko keamanan tinggi',
                             style: context.theme.textTheme.titleMedium,
                           ),
                           const SizedBox(height: 4),
@@ -169,7 +168,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
               ),
               const SizedBox(height: 8),
               SoftCard(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 child: Column(
                   children: [
                     _InfoRow(
@@ -181,8 +183,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     _InfoRow(
                       label: 'Password auth',
                       value: report.sshPasswordAuth,
-                      good:
-                          report.sshPasswordAuth.toLowerCase() != 'yes',
+                      good: report.sshPasswordAuth.toLowerCase() != 'yes',
                     ),
                     const Divider(height: 1),
                     _InfoRow(
@@ -219,8 +220,11 @@ class _SecurityScreenState extends State<SecurityScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 3),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.login_rounded,
-                                      size: 14, color: Palette.pine),
+                                  const Icon(
+                                    Icons.login_rounded,
+                                    size: 14,
+                                    color: Palette.pine,
+                                  ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
@@ -277,8 +281,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                 subtitle: '${report.failedLogins24h} percobaan gagal.',
                 action: IconButton(
                   tooltip: 'Salin',
-                  onPressed: () =>
-                      _copy(report.failedLoginSamples.join('\n')),
+                  onPressed: () => _copy(report.failedLoginSamples.join('\n')),
                   icon: const Icon(Icons.copy_rounded, size: 18),
                 ),
               ),
@@ -322,8 +325,11 @@ class _SecurityScreenState extends State<SecurityScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.warning_amber_rounded,
-                              size: 17, color: Palette.tangerineDeep),
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            size: 17,
+                            color: Palette.tangerineDeep,
+                          ),
                           const SizedBox(width: 9),
                           Expanded(
                             child: Text(
@@ -413,8 +419,7 @@ class _FirewallPanelState extends State<_FirewallPanel> {
   }
 
   Future<void> _load() async {
-    final status =
-        await FirewallService(context.read<AppState>().ssh).check();
+    final status = await FirewallService(context.read<AppState>().ssh).check();
     if (!mounted) return;
     setState(() => _status = status);
   }
@@ -486,10 +491,9 @@ class _FirewallPanelState extends State<_FirewallPanel> {
     if (parsed == null) return;
     final (port, protocol) = parsed;
     await _runOp(
-      () => FirewallService(context.read<AppState>().ssh).allow(
-            port: port,
-            protocol: protocol,
-          ),
+      () => FirewallService(
+        context.read<AppState>().ssh,
+      ).allow(port: port, protocol: protocol),
     );
   }
 
@@ -508,10 +512,9 @@ class _FirewallPanelState extends State<_FirewallPanel> {
       if (!ok || !mounted) return;
     }
     await _runOp(
-      () => FirewallService(context.read<AppState>().ssh).deny(
-            port: port,
-            protocol: protocol,
-          ),
+      () => FirewallService(
+        context.read<AppState>().ssh,
+      ).deny(port: port, protocol: protocol),
       risky: true,
     );
   }
@@ -536,9 +539,9 @@ class _FirewallPanelState extends State<_FirewallPanel> {
     );
     if (!ok || !mounted) return;
     await _runOp(
-      () => FirewallService(context.read<AppState>().ssh).applyRules(
-            preset.rules,
-          ),
+      () => FirewallService(
+        context.read<AppState>().ssh,
+      ).applyRules(preset.rules),
       risky: true,
     );
   }
@@ -576,7 +579,9 @@ class _FirewallPanelState extends State<_FirewallPanel> {
         return L10n.t('firewall.disabled');
       case 'ufw':
       case 'firewalld':
-        return status.active ? L10n.t('common.active') : L10n.t('firewall.inactive');
+        return status.active
+            ? L10n.t('common.active')
+            : L10n.t('firewall.inactive');
       default:
         return '';
     }
@@ -678,12 +683,15 @@ class _FirewallPanelState extends State<_FirewallPanel> {
                     ),
                     if (_status!.backend == 'ufw') ...[
                       FilledButton.icon(
-                        onPressed: _busy ? null : () async {
-                          await _runOp(
-                            () => FirewallService(context.read<AppState>().ssh)
-                                .enable(),
-                          );
-                        },
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                await _runOp(
+                                  () => FirewallService(
+                                    context.read<AppState>().ssh,
+                                  ).enable(),
+                                );
+                              },
                         icon: const Icon(Icons.lock_rounded),
                         label: Text(L10n.t('firewall.enableShort')),
                         style: FilledButton.styleFrom(
@@ -843,7 +851,9 @@ class _FirewallPanelState extends State<_FirewallPanel> {
                       onPressed: _busy ? null : _applyDeny,
                       icon: const Icon(Icons.block_rounded),
                       label: Text(L10n.t('firewall.deny')),
-                      style: FilledButton.styleFrom(backgroundColor: Palette.rose),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Palette.rose,
+                      ),
                     ),
                   ],
                 ),
@@ -880,7 +890,6 @@ class FirewallPreset {
   });
 }
 
-
 class _StatusCard extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -912,8 +921,7 @@ class _StatusCard extends StatelessWidget {
                 child: Text(title, style: context.theme.textTheme.titleSmall),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.13),
                   borderRadius: BorderRadius.circular(999),

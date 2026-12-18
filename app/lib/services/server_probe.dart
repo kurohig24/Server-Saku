@@ -19,7 +19,7 @@ class ServerProbe {
   static const _metricCommand = r'''
 echo __HOST__; hostname 2>/dev/null;
 echo __OS__; uname -srm 2>/dev/null;
-echo __UP__; uptime -p 2>/dev/null || uptime;
+echo __UP__; cut -d' ' -f1 /proc/uptime 2>/dev/null || uptime -p 2>/dev/null || uptime;
 echo __CPU__; top -bn1 2>/dev/null | grep -m1 -i 'Cpu(s)' || true;
 echo __MEM__; free -m 2>/dev/null | awk 'NR==2{print $2, $3, $7}';
 echo __DISK__; df -h / 2>/dev/null | tail -1;
@@ -85,10 +85,13 @@ echo __END__''';
       }
     }
     final cpuText = sections['__CPU__'] ?? '';
-    final idle = RegExp(r'(\d+(?:\.\d+)?)\s*%\s*id').firstMatch(cpuText) ??
+    final idle =
+        RegExp(r'(\d+(?:\.\d+)?)\s*%\s*id').firstMatch(cpuText) ??
         RegExp(r'(\d+(?:\.\d+)?)\s+id').firstMatch(cpuText);
     if (idle == null) return 0;
-    return (100 - (double.tryParse(idle.group(1)!) ?? 100)).clamp(0, 100).toDouble();
+    return (100 - (double.tryParse(idle.group(1)!) ?? 100))
+        .clamp(0, 100)
+        .toDouble();
   }
 
   /// (total, idle+iowait) dari baris `cpu ...` di /proc/stat.

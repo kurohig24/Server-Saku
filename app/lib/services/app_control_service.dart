@@ -1,5 +1,6 @@
 import 'app_store_service.dart';
 import 'ssh_service.dart';
+import '../core/format.dart';
 
 /// Satu unit systemd yang ditemukan untuk sebuah aplikasi.
 class AppServiceState {
@@ -177,9 +178,7 @@ class AppControlService {
         '_saku_unit="\$_saku_u"; break; fi',
       );
       script.writeln('done');
-      script.writeln(
-        '[ -z "\$_saku_unit" ] && _saku_unit=${units.first}',
-      );
+      script.writeln('[ -z "\$_saku_unit" ] && _saku_unit=${units.first}');
       script.writeln("echo 'UNIT:'\"\$_saku_unit\"");
       script.writeln(
         'systemctl show "\$_saku_unit" '
@@ -231,7 +230,7 @@ class AppControlService {
       return AppRuntime(
         installed: false,
         configPath: control.configPath,
-        error: '$e',
+        error: errText(e),
       );
     }
     return parseRuntime(app, control, output);
@@ -260,14 +259,16 @@ class AppControlService {
 
     void flushUnit() {
       if (currentUnit.trim().isEmpty) return;
-      services.add(AppServiceState(
-        unit: currentUnit.trim(),
-        activeState: activeState.trim(),
-        subState: subState.trim(),
-        pid: pid,
-        since: since.trim(),
-        memoryBytes: memory,
-      ));
+      services.add(
+        AppServiceState(
+          unit: currentUnit.trim(),
+          activeState: activeState.trim(),
+          subState: subState.trim(),
+          pid: pid,
+          since: since.trim(),
+          memoryBytes: memory,
+        ),
+      );
       currentUnit = '';
       activeState = '';
       subState = '';
@@ -334,14 +335,7 @@ class AppControlService {
 
   Future<String> serviceAction(String unit, String action) async {
     final clean = action.trim();
-    const allowed = {
-      'start',
-      'stop',
-      'restart',
-      'reload',
-      'enable',
-      'disable',
-    };
+    const allowed = {'start', 'stop', 'restart', 'reload', 'enable', 'disable'};
     if (!allowed.contains(clean)) {
       throw StateError('Aksi service tidak dikenal: $action');
     }
@@ -436,7 +430,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
         AppTerminalPreset(
           label: 'Lihat site aktif',
           labelEn: 'List enabled sites',
-          command: 'ls -l /etc/nginx/sites-enabled/ 2>/dev/null || '
+          command:
+              'ls -l /etc/nginx/sites-enabled/ 2>/dev/null || '
               'ls -l /etc/nginx/conf.d/',
         ),
       ],
@@ -605,7 +600,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
     'php': AppControl(
       appId: 'php',
       configPath: '/etc/php',
-      infoCommand: 'php -v 2>&1; echo; php -m 2>&1 | head -n 40; echo; '
+      infoCommand:
+          'php -v 2>&1; echo; php -m 2>&1 | head -n 40; echo; '
           'systemctl list-units --type=service --all "php*fpm*" '
           '--no-pager 2>&1 | head -n 15',
       actions: [
@@ -633,7 +629,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
         AppTerminalPreset(
           label: 'Restart PHP-FPM',
           labelEn: 'Restart PHP-FPM',
-          command: 'sudo systemctl restart php-fpm 2>/dev/null || '
+          command:
+              'sudo systemctl restart php-fpm 2>/dev/null || '
               'sudo systemctl restart \$(systemctl list-units --type=service '
               '--all "php*fpm*" --no-legend | awk \'{print \$1}\' | head -n 1)',
         ),
@@ -704,7 +701,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
         AppTerminalPreset(
           label: 'Daftar JDK',
           labelEn: 'List JDKs',
-          command: 'update-alternatives --list java 2>/dev/null || '
+          command:
+              'update-alternatives --list java 2>/dev/null || '
               'ls /usr/lib/jvm 2>/dev/null',
         ),
       ],
@@ -715,7 +713,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
         AppTerminalPreset(
           label: 'Versi compiler',
           labelEn: 'Compiler versions',
-          command: 'gcc --version | head -n 1; g++ --version | head -n 1; '
+          command:
+              'gcc --version | head -n 1; g++ --version | head -n 1; '
               'make --version | head -n 1',
         ),
       ],
@@ -723,7 +722,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
     'docker': AppControl(
       appId: 'docker',
       configPath: '/etc/docker',
-      infoCommand: 'docker ps --format "table {{.Names}}\\t{{.Status}}\\t'
+      infoCommand:
+          'docker ps --format "table {{.Names}}\\t{{.Status}}\\t'
           '{{.Ports}}" 2>&1 | head -n 20; echo; docker system df 2>&1',
       actions: [
         AppQuickAction(
@@ -744,8 +744,10 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
           id: 'prune',
           label: 'Bersihkan Docker',
           labelEn: 'Prune Docker',
-          description: 'Hapus container, image, network, dan volume tak terpakai.',
-          descriptionEn: 'Remove unused containers, images, networks and volumes.',
+          description:
+              'Hapus container, image, network, dan volume tak terpakai.',
+          descriptionEn:
+              'Remove unused containers, images, networks and volumes.',
           command: 'docker system prune -af --volumes 2>&1',
           needsRoot: true,
           dangerous: true,
@@ -777,7 +779,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
         AppTerminalPreset(
           label: 'Versi Compose',
           labelEn: 'Compose version',
-          command: 'docker compose version 2>/dev/null || '
+          command:
+              'docker compose version 2>/dev/null || '
               'docker-compose --version',
         ),
       ],
@@ -871,7 +874,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
     'fail2ban': AppControl(
       appId: 'fail2ban',
       configPath: '/etc/fail2ban',
-      infoCommand: 'fail2ban-client status 2>&1; echo; '
+      infoCommand:
+          'fail2ban-client status 2>&1; echo; '
           'for j in \$(fail2ban-client status 2>/dev/null '
           '| grep "Jail list" | cut -d: -f2 | tr -d " " | tr "," " "); do '
           'echo "== \$j =="; fail2ban-client status "\$j" 2>&1; done',
@@ -904,7 +908,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
     'clamav': AppControl(
       appId: 'clamav',
       configPath: '/etc/clamav',
-      infoCommand: 'clamscan --version 2>&1; echo; '
+      infoCommand:
+          'clamscan --version 2>&1; echo; '
           'ls -lh /var/lib/clamav/*.cvd /var/lib/clamav/*.cld 2>/dev/null '
           '| head -n 10',
       actions: [
@@ -971,7 +976,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
     ),
     'smartmontools': AppControl(
       appId: 'smartmontools',
-      infoCommand: 'lsblk -d -o NAME,MODEL,SIZE,ROTA,TYPE 2>&1; echo; '
+      infoCommand:
+          'lsblk -d -o NAME,MODEL,SIZE,ROTA,TYPE 2>&1; echo; '
           'for d in /dev/sd? /dev/nvme?n1; do '
           '[ -e "\$d" ] || continue; echo "== \$d =="; '
           'smartctl -H "\$d" 2>&1 | head -n 8; done',
@@ -980,7 +986,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
           id: 'health',
           label: 'Kesehatan disk',
           labelEn: 'Disk health',
-          command: 'for d in /dev/sd? /dev/nvme?n1; do [ -e "\$d" ] || '
+          command:
+              'for d in /dev/sd? /dev/nvme?n1; do [ -e "\$d" ] || '
               'continue; echo "== \$d =="; smartctl -H "\$d" 2>&1; done',
           needsRoot: true,
           iconKey: 'chart',
@@ -990,7 +997,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
     'rclone': AppControl(
       appId: 'rclone',
       configPath: '~/.config/rclone/rclone.conf',
-      infoCommand: 'rclone version 2>&1 | head -n 3; echo; '
+      infoCommand:
+          'rclone version 2>&1 | head -n 3; echo; '
           'rclone listremotes 2>&1',
       actions: [
         AppQuickAction(
@@ -1015,7 +1023,8 @@ awk '$9 ~ /^[45]/ {print $9, $7}' "$LOG" | tail -n 15
     'wireguard': AppControl(
       appId: 'wireguard',
       configPath: '/etc/wireguard',
-      infoCommand: 'wg show 2>&1; echo; '
+      infoCommand:
+          'wg show 2>&1; echo; '
           'systemctl list-units "wg-quick@*" --all --no-pager 2>&1 | head -n 10',
       actions: [
         AppQuickAction(

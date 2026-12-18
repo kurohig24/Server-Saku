@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -31,8 +32,7 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
   String? _busy;
   String? _selected;
 
-  DatabaseService get _service =>
-      DatabaseService(context.read<AppState>().ssh);
+  DatabaseService get _service => DatabaseService(context.read<AppState>().ssh);
 
   @override
   void initState() {
@@ -58,7 +58,7 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -69,9 +69,7 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
     final ok = await confirmRisk(
       context,
       title: L10n.t('db.grantOn', {'db': database}),
-      body: L10n.t('db.grantOn', {
-        'db': database,
-      }),
+      body: L10n.t('db.grantOn', {'db': database}),
       confirmLabel: L10n.t('common.yes'),
       destructive: false,
     );
@@ -95,7 +93,7 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
       return true;
     } catch (e) {
       if (!mounted) return false;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
       return false;
     } finally {
       if (mounted) setState(() => _busy = null);
@@ -130,7 +128,7 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -160,7 +158,7 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
       snack(context, L10n.t('common.saved'));
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -189,7 +187,7 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -197,11 +195,11 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final selected = _selected ??
+    final selected =
+        _selected ??
         (widget.databases.isNotEmpty ? widget.databases.first : null);
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('db.grantsTitle', {'user': widget.user})),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -281,8 +279,9 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
                   DropdownButtonFormField<String>(
                     initialValue: selected,
                     isExpanded: true,
-                    decoration:
-                        InputDecoration(labelText: L10n.t('db.chooseDb')),
+                    decoration: InputDecoration(
+                      labelText: L10n.t('db.chooseDb'),
+                    ),
                     items: [
                       for (final db in widget.databases)
                         DropdownMenuItem(
@@ -335,8 +334,10 @@ class _DatabaseUserScreenState extends State<DatabaseUserScreen> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.person_remove_rounded,
-                      color: Palette.rose),
+                  leading: const Icon(
+                    Icons.person_remove_rounded,
+                    color: Palette.rose,
+                  ),
                   title: Text(
                     L10n.t('db.dropUser'),
                     style: const TextStyle(color: Palette.rose),
@@ -407,10 +408,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(L10n.t('common.cancel')),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(L10n.t('common.save')),
-        ),
+        FilledButton(onPressed: _submit, child: Text(L10n.t('common.save'))),
       ],
     );
   }

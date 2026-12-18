@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -63,8 +64,7 @@ class _WpCreateScreenState extends State<WpCreateScreen> {
     const chars =
         'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%&*';
     final random = Random.secure();
-    return List.generate(20, (_) => chars[random.nextInt(chars.length)])
-        .join();
+    return List.generate(20, (_) => chars[random.nextInt(chars.length)]).join();
   }
 
   String get _slug {
@@ -114,7 +114,7 @@ class _WpCreateScreenState extends State<WpCreateScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _running = false;
       });
     }
@@ -122,8 +122,8 @@ class _WpCreateScreenState extends State<WpCreateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(L10n.t('wp.newSiteTitle'))),
+    return GlassScaffold(
+      appBar: AppBar(),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -135,8 +135,12 @@ class _WpCreateScreenState extends State<WpCreateScreen> {
             accent: Palette.pine,
           ),
           const SizedBox(height: 16),
-          _field(_domain, L10n.t('wp.domain'), 'example.com',
-              keyboard: TextInputType.url),
+          _field(
+            _domain,
+            L10n.t('wp.domain'),
+            'example.com',
+            keyboard: TextInputType.url,
+          ),
           const SizedBox(height: 10),
           _field(_path, L10n.t('wp.path'), '/var/www/example.com'),
           const SizedBox(height: 10),
@@ -156,8 +160,12 @@ class _WpCreateScreenState extends State<WpCreateScreen> {
           const SizedBox(height: 10),
           _secret(_adminPassword, L10n.t('wp.adminPassword')),
           const SizedBox(height: 10),
-          _field(_adminEmail, L10n.t('wp.adminEmail'), 'you@example.com',
-              keyboard: TextInputType.emailAddress),
+          _field(
+            _adminEmail,
+            L10n.t('wp.adminEmail'),
+            'you@example.com',
+            keyboard: TextInputType.emailAddress,
+          ),
           const SizedBox(height: 8),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,

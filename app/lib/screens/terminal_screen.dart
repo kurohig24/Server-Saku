@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../core/glass.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -98,8 +100,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
     });
     try {
       final shell = await context.read<AppState>().ssh.openShell(
-            pty: const SSHPtyConfig(width: 80, height: 24),
-          );
+        pty: const SSHPtyConfig(width: 80, height: 24),
+      );
       _shell = shell;
       _stdout = shell.stdout.listen(_forward);
       _stderr = shell.stderr.listen(_forward);
@@ -113,7 +115,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Gagal membuka shell: $e';
+        _error = 'Gagal membuka shell: ${errText(e)}';
         _connecting = false;
       });
     }
@@ -214,8 +216,9 @@ class _TerminalScreenState extends State<TerminalScreen> {
     var selected = _selection;
     if (selected.isEmpty && _controller != null) {
       try {
-        final raw = await _controller!
-            .runJavaScriptReturningResult('window.termSelection()');
+        final raw = await _controller!.runJavaScriptReturningResult(
+          'window.termSelection()',
+        );
         selected = raw.toString();
         selected = selected.replaceAll(RegExp(r'^"|"$'), '');
       } catch (_) {}
@@ -247,14 +250,20 @@ class _TerminalScreenState extends State<TerminalScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(L10n.t('term.font'),
-                    style: ctx.theme.textTheme.titleLarge),
+                Text(
+                  L10n.t('term.font'),
+                  style: ctx.theme.textTheme.titleLarge,
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Text('A',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w700)),
+                    const Text(
+                      'A',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     Expanded(
                       child: Slider(
                         value: value,
@@ -268,9 +277,13 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         },
                       ),
                     ),
-                    const Text('A',
-                        style: TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.w700)),
+                    const Text(
+                      'A',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -305,8 +318,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
   }
 
   Future<void> _tmux() async {
-    final controller =
-        TextEditingController(text: 'saku');
+    final controller = TextEditingController(text: 'saku');
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -315,8 +327,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(L10n.t('term.tmuxHint'),
-                style: ctx.theme.textTheme.bodySmall),
+            Text(L10n.t('term.tmuxHint'), style: ctx.theme.textTheme.bodySmall),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
@@ -334,8 +345,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
             child: Text(L10n.t('common.cancel')),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.pop(ctx, controller.text.trim()),
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
             child: Text(L10n.t('common.run')),
           ),
         ],
@@ -382,7 +392,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Row(
           children: [
@@ -447,7 +457,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.text_fields_rounded),
                   title: Text(
-                      '${L10n.t('term.font')} • ${_fontSize.toStringAsFixed(0)}'),
+                    '${L10n.t('term.font')} • ${_fontSize.toStringAsFixed(0)}',
+                  ),
                 ),
               ),
               PopupMenuItem(
@@ -462,9 +473,11 @@ class _TerminalScreenState extends State<TerminalScreen> {
                 value: 'keys',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(_showKeys
-                      ? Icons.keyboard_hide_rounded
-                      : Icons.keyboard_rounded),
+                  leading: Icon(
+                    _showKeys
+                        ? Icons.keyboard_hide_rounded
+                        : Icons.keyboard_rounded,
+                  ),
                   title: Text(L10n.t('term.keys')),
                 ),
               ),
@@ -502,21 +515,23 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     padding: const EdgeInsets.only(right: 7),
                     child: Material(
                       color: context.isDark
-                          ? Palette.surfaceDarkAlt
-                          : Colors.white,
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.white.withValues(alpha: 0.62),
                       borderRadius: BorderRadius.circular(11),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(11),
                         onTap: _ready ? () => _sendLine(snippet) : null,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 11, vertical: 5),
+                            horizontal: 11,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(11),
                             border: Border.all(
                               color: context.isDark
-                                  ? const Color(0xFF5B5149)
-                                  : const Color(0xFFD8C8B0),
+                                  ? Colors.white.withValues(alpha: 0.14)
+                                  : Colors.white,
                             ),
                           ),
                           child: Center(
@@ -530,8 +545,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                                 fontWeight: FontWeight.w700,
                                 color: _ready
                                     ? (context.isDark
-                                        ? Palette.cream
-                                        : Palette.ink)
+                                          ? Palette.cream
+                                          : Palette.ink)
                                     : context.textSoft.withValues(alpha: 0.75),
                               ),
                             ),
@@ -548,13 +563,20 @@ class _TerminalScreenState extends State<TerminalScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline_rounded,
-                      color: Palette.rose, size: 16),
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    color: Palette.rose,
+                    size: 16,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(_error!,
-                        style: const TextStyle(
-                            color: Palette.rose, fontSize: 11.5)),
+                    child: Text(
+                      _error!,
+                      style: const TextStyle(
+                        color: Palette.rose,
+                        fontSize: 11.5,
+                      ),
+                    ),
                   ),
                   TextButton(
                     onPressed: _reconnect,
@@ -565,17 +587,31 @@ class _TerminalScreenState extends State<TerminalScreen> {
             ),
           Expanded(
             child: Container(
-              margin: const EdgeInsets.fromLTRB(6, 2, 6, 2),
+              margin: const EdgeInsets.fromLTRB(10, 2, 10, 2),
               decoration: BoxDecoration(
+                color: const Color(0xFF0B1220),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: context.border),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 26,
+                    spreadRadius: -16,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(15),
                 child: Stack(
                   children: [
                     if (_controller == null)
-                      const Center(child: CircularProgressIndicator())
+                      const Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Glass.lime,
+                        ),
+                      )
                     else
                       WebViewWidget(controller: _controller!),
                     if (_connecting && _controller != null)
@@ -592,7 +628,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                             child: Text(
                               'Menyiapkan shell…',
                               style: TextStyle(
-                                color: Color(0xFF9C9188),
+                                color: Color(0xFF8FA0C4),
                                 fontSize: 12,
                               ),
                             ),
@@ -624,9 +660,9 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     active: _ctrl,
                     onTap: _ready
                         ? () => setState(() {
-                              _ctrl = !_ctrl;
-                              _alt = false;
-                            })
+                            _ctrl = !_ctrl;
+                            _alt = false;
+                          })
                         : null,
                   ),
                   _KeyButton(
@@ -634,9 +670,9 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     active: _alt,
                     onTap: _ready
                         ? () => setState(() {
-                              _alt = !_alt;
-                              _ctrl = false;
-                            })
+                            _alt = !_alt;
+                            _ctrl = false;
+                          })
                         : null,
                   ),
                   _KeyButton(
@@ -680,8 +716,9 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   Text(
                     _ready ? '●' : '○',
                     style: TextStyle(
-                        color: _ready ? Palette.pine : Palette.rose,
-                        fontSize: 18),
+                      color: _ready ? Palette.pine : Palette.rose,
+                      fontSize: 18,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -692,7 +729,9 @@ class _TerminalScreenState extends State<TerminalScreen> {
                       enableSuggestions: false,
                       textInputAction: TextInputAction.send,
                       style: TextStyle(
-                          fontFamily: 'monospace', fontSize: _fontSize),
+                        fontFamily: 'monospace',
+                        fontSize: _fontSize,
+                      ),
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -701,16 +740,18 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         hintText: _ctrl
                             ? 'Ctrl + …'
                             : _alt
-                                ? 'Alt + …'
-                                : L10n.t('term.hint'),
+                            ? 'Alt + …'
+                            : L10n.t('term.hint'),
                       ),
                       onSubmitted: (_) => _sendText(),
                     ),
                   ),
                   IconButton(
                     onPressed: _ready ? _sendText : null,
-                    icon: const Icon(Icons.send_rounded,
-                        color: Palette.tangerineDeep),
+                    icon: Icon(
+                      Icons.send_rounded,
+                      color: context.isDark ? Glass.lime : Glass.ink,
+                    ),
                   ),
                 ],
               ),
@@ -727,11 +768,7 @@ class _KeyButton extends StatelessWidget {
   final bool active;
   final VoidCallback? onTap;
 
-  const _KeyButton({
-    required this.label,
-    this.active = false,
-    this.onTap,
-  });
+  const _KeyButton({required this.label, this.active = false, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -740,10 +777,10 @@ class _KeyButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
       child: Material(
         color: active
-            ? Palette.tangerine
+            ? Glass.lime
             : (context.isDark
-                ? const Color(0xFF3A332E)
-                : const Color(0xFFFFFBF4)),
+                  ? Colors.white.withValues(alpha: 0.06)
+                  : Colors.white.withValues(alpha: 0.62)),
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onTap,
@@ -755,10 +792,11 @@ class _KeyButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: active
-                    ? Palette.tangerine
+                    ? Glass.ink
                     : (context.isDark
-                        ? const Color(0xFF5B5149)
-                        : const Color(0xFFD8C8B0)),
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : Colors.white),
+                width: active ? 1.3 : 1,
               ),
             ),
             child: Center(
@@ -773,8 +811,8 @@ class _KeyButton extends StatelessWidget {
                   color: !enabled
                       ? context.textSoft.withValues(alpha: 0.8)
                       : active
-                          ? Colors.white
-                          : (context.isDark ? Palette.cream : Palette.ink),
+                      ? Glass.ink
+                      : context.text,
                 ),
               ),
             ),

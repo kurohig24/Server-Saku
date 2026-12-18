@@ -36,13 +36,14 @@ class UpdateService {
   Future<ReleaseInfo?> latest() async {
     final client = HttpClient();
     try {
-      final request = await client.getUrl(Uri.parse(
-        'https://api.github.com/repos/$repo/releases/latest',
-      ));
-      request.headers
-          .set('User-Agent', 'ServerSaku/$currentVersion (Android)');
+      final request = await client.getUrl(
+        Uri.parse('https://api.github.com/repos/$repo/releases/latest'),
+      );
+      request.headers.set('User-Agent', 'ServerSaku/$currentVersion (Android)');
       request.headers.set('Accept', 'application/vnd.github+json');
-      final response = await request.close().timeout(const Duration(seconds: 8));
+      final response = await request.close().timeout(
+        const Duration(seconds: 8),
+      );
       if (response.statusCode != 200) return null;
       final raw = await response.transform(utf8.decoder).join();
       final data = jsonDecode(raw) as Map<String, dynamic>;

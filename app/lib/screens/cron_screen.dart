@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -43,7 +44,7 @@ class _CronScreenState extends State<CronScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = e is StateError ? e.message : errText(e);
         _loading = false;
       });
     }
@@ -64,7 +65,7 @@ class _CronScreenState extends State<CronScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -74,7 +75,7 @@ class _CronScreenState extends State<CronScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
       await _load();
     }
   }
@@ -94,15 +95,14 @@ class _CronScreenState extends State<CronScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('cron.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -157,8 +157,11 @@ class _CronScreenState extends State<CronScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    const Icon(Icons.alarm_off_rounded,
-                        size: 38, color: Palette.lavender),
+                    const Icon(
+                      Icons.alarm_off_rounded,
+                      size: 38,
+                      color: Palette.lavender,
+                    ),
                     const SizedBox(height: 10),
                     Text(
                       L10n.t('cron.empty'),
@@ -232,8 +235,10 @@ class _CronCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: context.surfaceAlt,
                     borderRadius: BorderRadius.circular(8),
@@ -242,9 +247,7 @@ class _CronCard extends StatelessWidget {
                     job.expression,
                     style: context.theme.textTheme.bodySmall?.copyWith(
                       fontFamily: 'monospace',
-                      color: job.enabled
-                          ? Palette.lavender
-                          : context.textSoft,
+                      color: job.enabled ? Palette.lavender : context.textSoft,
                     ),
                   ),
                 ),
@@ -253,15 +256,15 @@ class _CronCard extends StatelessWidget {
           ),
           Column(
             children: [
-              Switch(
-                value: job.enabled,
-                onChanged: onToggle,
-              ),
+              Switch(value: job.enabled, onChanged: onToggle),
               IconButton(
                 tooltip: L10n.t('common.delete'),
                 onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline_rounded,
-                    color: Palette.rose, size: 20),
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Palette.rose,
+                  size: 20,
+                ),
               ),
             ],
           ),
@@ -300,17 +303,16 @@ class _AddCronSheetState extends State<_AddCronSheet> {
     super.dispose();
   }
 
-  String get _expression =>
-      _preset == 'custom' ? _custom.text.trim() : _preset;
+  String get _expression => _preset == 'custom' ? _custom.text.trim() : _preset;
 
   String _presetLabel(String value) => switch (value) {
-        '*/5 * * * *' => L10n.t('cron.preset5m'),
-        '0 * * * *' => L10n.t('cron.presetHourly'),
-        '0 3 * * *' => L10n.t('cron.presetDaily'),
-        '0 3 * * 1' => L10n.t('cron.presetWeekly'),
-        '@reboot' => L10n.t('cron.presetReboot'),
-        _ => L10n.t('cron.presetCustom'),
-      };
+    '*/5 * * * *' => L10n.t('cron.preset5m'),
+    '0 * * * *' => L10n.t('cron.presetHourly'),
+    '0 3 * * *' => L10n.t('cron.presetDaily'),
+    '0 3 * * 1' => L10n.t('cron.presetWeekly'),
+    '@reboot' => L10n.t('cron.presetReboot'),
+    _ => L10n.t('cron.presetCustom'),
+  };
 
   void _submit() {
     final command = _command.text.trim();
@@ -331,8 +333,10 @@ class _AddCronSheetState extends State<_AddCronSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(L10n.t('cron.addTitle'),
-                style: context.theme.textTheme.titleLarge),
+            Text(
+              L10n.t('cron.addTitle'),
+              style: context.theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _preset,
@@ -373,8 +377,10 @@ class _AddCronSheetState extends State<_AddCronSheet> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!,
-                  style: const TextStyle(color: Palette.rose, fontSize: 12)),
+              Text(
+                _error!,
+                style: const TextStyle(color: Palette.rose, fontSize: 12),
+              ),
             ],
             const SizedBox(height: 16),
             Row(

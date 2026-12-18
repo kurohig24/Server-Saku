@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -33,8 +34,7 @@ class _DbQueryScreenState extends State<DbQueryScreen> {
   bool _running = false;
   String? _error;
 
-  DatabaseService get _service =>
-      DatabaseService(context.read<AppState>().ssh);
+  DatabaseService get _service => DatabaseService(context.read<AppState>().ssh);
 
   @override
   void dispose() {
@@ -98,7 +98,7 @@ class _DbQueryScreenState extends State<DbQueryScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _running = false;
       });
     }
@@ -107,7 +107,7 @@ class _DbQueryScreenState extends State<DbQueryScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(L10n.t('db.queryTitle'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
@@ -116,9 +116,7 @@ class _DbQueryScreenState extends State<DbQueryScreen> {
             DropdownButtonFormField<String>(
               initialValue: _database,
               isExpanded: true,
-              decoration: InputDecoration(
-                labelText: L10n.t('db.chooseDb'),
-              ),
+              decoration: InputDecoration(labelText: L10n.t('db.chooseDb')),
               items: [
                 for (final db in widget.databases)
                   DropdownMenuItem(
@@ -178,10 +176,7 @@ class _DbQueryScreenState extends State<DbQueryScreen> {
                 padding: const EdgeInsets.all(16),
                 child: SelectableText(
                   result.message,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                 ),
               )
             else
@@ -191,7 +186,9 @@ class _DbQueryScreenState extends State<DbQueryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      L10n.t('db.queryRows', {'count': '${result.rows.length}'}),
+                      L10n.t('db.queryRows', {
+                        'count': '${result.rows.length}',
+                      }),
                       style: context.theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),

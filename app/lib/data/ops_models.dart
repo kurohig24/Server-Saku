@@ -2,11 +2,11 @@ enum LogLevel { error, warning, info, debug }
 
 extension LogLevelX on LogLevel {
   String get label => switch (this) {
-        LogLevel.error => 'ERROR',
-        LogLevel.warning => 'WARN',
-        LogLevel.info => 'INFO',
-        LogLevel.debug => 'DEBUG',
-      };
+    LogLevel.error => 'ERROR',
+    LogLevel.warning => 'WARN',
+    LogLevel.info => 'INFO',
+    LogLevel.debug => 'DEBUG',
+  };
 }
 
 /// Satu baris log yang sudah dibersihkan dari ANSI dan diklasifikasi.
@@ -25,7 +25,9 @@ class LogLine {
 
   static final _ansi = RegExp(r'\x1B\[[0-9;?]*[ -/]*[@-~]');
   static final _iso = RegExp(r'^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\S*)');
-  static final _syslog = RegExp(r'^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})');
+  static final _syslog = RegExp(
+    r'^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})',
+  );
   static final _error = RegExp(
     r'\b(error|err|fail(ed|ure)?|fatal|critical|panic|exception|traceback|denied|refused|timeout)\b',
     caseSensitive: false,
@@ -56,10 +58,10 @@ class LogLine {
     final level = _error.hasMatch(body)
         ? LogLevel.error
         : _warn.hasMatch(body)
-            ? LogLevel.warning
-            : _debug.hasMatch(body)
-                ? LogLevel.debug
-                : LogLevel.info;
+        ? LogLevel.warning
+        : _debug.hasMatch(body)
+        ? LogLevel.debug
+        : LogLevel.info;
     return LogLine(
       raw: clean,
       timestamp: stamp,
@@ -116,24 +118,23 @@ class DockerContainer {
     String? netIO,
     String? blockIO,
     int? pids,
-  }) =>
-      DockerContainer(
-        id: id,
-        name: name,
-        image: image,
-        state: state,
-        status: status,
-        ports: ports,
-        runningFor: runningFor,
-        command: command,
-        project: project,
-        cpuPercent: cpu,
-        memPercent: mem,
-        memUsage: memUsage ?? this.memUsage,
-        netIO: netIO ?? this.netIO,
-        blockIO: blockIO ?? this.blockIO,
-        pids: pids,
-      );
+  }) => DockerContainer(
+    id: id,
+    name: name,
+    image: image,
+    state: state,
+    status: status,
+    ports: ports,
+    runningFor: runningFor,
+    command: command,
+    project: project,
+    cpuPercent: cpu,
+    memPercent: mem,
+    memUsage: memUsage ?? this.memUsage,
+    netIO: netIO ?? this.netIO,
+    blockIO: blockIO ?? this.blockIO,
+    pids: pids,
+  );
 }
 
 class DockerImage {
@@ -327,18 +328,18 @@ enum DoctorSeverity { ok, info, warning, critical }
 
 extension DoctorSeverityX on DoctorSeverity {
   int get weight => switch (this) {
-        DoctorSeverity.ok => 0,
-        DoctorSeverity.info => 1,
-        DoctorSeverity.warning => 2,
-        DoctorSeverity.critical => 3,
-      };
+    DoctorSeverity.ok => 0,
+    DoctorSeverity.info => 1,
+    DoctorSeverity.warning => 2,
+    DoctorSeverity.critical => 3,
+  };
 
   String get label => switch (this) {
-        DoctorSeverity.ok => 'Sehat',
-        DoctorSeverity.info => 'Info',
-        DoctorSeverity.warning => 'Perhatian',
-        DoctorSeverity.critical => 'Kritis',
-      };
+    DoctorSeverity.ok => 'Sehat',
+    DoctorSeverity.info => 'Info',
+    DoctorSeverity.warning => 'Perhatian',
+    DoctorSeverity.critical => 'Kritis',
+  };
 }
 
 class DoctorFinding {
@@ -374,9 +375,8 @@ class DoctorReport {
     this.error,
   });
 
-  int get criticalCount => findings
-      .where((f) => f.severity == DoctorSeverity.critical)
-      .length;
+  int get criticalCount =>
+      findings.where((f) => f.severity == DoctorSeverity.critical).length;
   int get warningCount =>
       findings.where((f) => f.severity == DoctorSeverity.warning).length;
   int get okCount =>
@@ -391,8 +391,8 @@ class DoctorReport {
   DoctorSeverity get overall => criticalCount > 0
       ? DoctorSeverity.critical
       : warningCount > 0
-          ? DoctorSeverity.warning
-          : DoctorSeverity.ok;
+      ? DoctorSeverity.warning
+      : DoctorSeverity.ok;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -524,14 +524,18 @@ class SecurityReport {
   List<String> get warnings {
     final list = <String>[];
     if (!firewallActive) {
-      list.add(firewallInstalled
-          ? 'Firewall terpasang tetapi tidak aktif.'
-          : 'Tidak ada firewall (ufw) yang terdeteksi.');
+      list.add(
+        firewallInstalled
+            ? 'Firewall terpasang tetapi tidak aktif.'
+            : 'Tidak ada firewall (ufw) yang terdeteksi.',
+      );
     }
     if (!fail2banActive) {
-      list.add(fail2banInstalled
-          ? 'Fail2ban terpasang tetapi tidak berjalan.'
-          : 'Fail2ban tidak terpasang — brute force SSH tidak dibatasi.');
+      list.add(
+        fail2banInstalled
+            ? 'Fail2ban terpasang tetapi tidak berjalan.'
+            : 'Fail2ban tidak terpasang — brute force SSH tidak dibatasi.',
+      );
     }
     if (sshRootLogin.toLowerCase() == 'yes') {
       list.add('Login root lewat SSH masih diizinkan.');
@@ -570,21 +574,20 @@ class AuditEvent {
   });
 
   Map<String, dynamic> toJson() => {
-        'time': time.toIso8601String(),
-        'action': action,
-        'detail': detail,
-        'server': server,
-        'risk': risk,
-      };
+    'time': time.toIso8601String(),
+    'action': action,
+    'detail': detail,
+    'server': server,
+    'risk': risk,
+  };
 
   factory AuditEvent.fromJson(Map<String, dynamic> json) => AuditEvent(
-        time:
-            DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
-        action: json['action'] as String? ?? '',
-        detail: json['detail'] as String? ?? '',
-        server: json['server'] as String?,
-        risk: json['risk'] as String? ?? 'safe',
-      );
+    time: DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
+    action: json['action'] as String? ?? '',
+    detail: json['detail'] as String? ?? '',
+    server: json['server'] as String?,
+    risk: json['risk'] as String? ?? 'safe',
+  );
 }
 
 // ───────────────────────────────────────────────────────────────────────────

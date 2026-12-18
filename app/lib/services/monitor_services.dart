@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../data/ops_models.dart';
 import 'ssh_service.dart';
+import '../core/format.dart';
 
 // ───────────────────────────────────────────────────────────────────────────
 // VPS Doctor
@@ -42,9 +43,7 @@ class DoctorService {
           'else echo 0; fi',
           timeout: const Duration(seconds: 45),
         ),
-        ssh.run(
-          'test -f /var/run/reboot-required && echo yes || echo no',
-        ),
+        ssh.run('test -f /var/run/reboot-required && echo yes || echo no'),
         ssh.run(
           'if command -v docker >/dev/null 2>&1; then '
           'docker ps -a --filter health=unhealthy --format '
@@ -73,27 +72,34 @@ class DoctorService {
           .toList();
       final load1 = loads.isNotEmpty ? loads.first : 0;
       if (load1 > cpu * 2) {
-        findings.add(DoctorFinding(
-          id: 'load',
-          title: 'Load CPU sangat tinggi',
-          detail: 'Load 1 menit ${load1.toStringAsFixed(2)} pada $cpu core. '
-              'Cek proses dengan Process Manager.',
-          severity: DoctorSeverity.critical,
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'load',
+            title: 'Load CPU sangat tinggi',
+            detail:
+                'Load 1 menit ${load1.toStringAsFixed(2)} pada $cpu core. '
+                'Cek proses dengan Process Manager.',
+            severity: DoctorSeverity.critical,
+          ),
+        );
       } else if (load1 > cpu) {
-        findings.add(DoctorFinding(
-          id: 'load',
-          title: 'Load CPU di atas kapasitas',
-          detail: 'Load 1 menit ${load1.toStringAsFixed(2)} pada $cpu core.',
-          severity: DoctorSeverity.warning,
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'load',
+            title: 'Load CPU di atas kapasitas',
+            detail: 'Load 1 menit ${load1.toStringAsFixed(2)} pada $cpu core.',
+            severity: DoctorSeverity.warning,
+          ),
+        );
       } else {
-        findings.add(DoctorFinding(
-          id: 'load',
-          title: 'Load CPU normal',
-          detail: 'Load ${load1.toStringAsFixed(2)} pada $cpu core.',
-          severity: DoctorSeverity.ok,
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'load',
+            title: 'Load CPU normal',
+            detail: 'Load ${load1.toStringAsFixed(2)} pada $cpu core.',
+            severity: DoctorSeverity.ok,
+          ),
+        );
       }
 
       final mem = (system['MEM'] ?? '').split(' ').map(int.tryParse).toList();
@@ -102,21 +108,24 @@ class DoctorService {
         final used = mem[1] ?? 0;
         final available = mem[2] ?? 0;
         final pct = total > 0 ? used / total * 100 : 0.0;
-        findings.add(DoctorFinding(
-          id: 'memory',
-          title: pct >= 90
-              ? 'Memori hampir habis'
-              : pct >= 80
-                  ? 'Memori tinggi'
-                  : 'Memori aman',
-          detail: '$used MB terpakai dari $total MB '
-              '(${pct.toStringAsFixed(0)}%), $available MB tersedia.',
-          severity: pct >= 90
-              ? DoctorSeverity.critical
-              : pct >= 80
-                  ? DoctorSeverity.warning
-                  : DoctorSeverity.ok,
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'memory',
+            title: pct >= 90
+                ? 'Memori hampir habis'
+                : pct >= 80
+                ? 'Memori tinggi'
+                : 'Memori aman',
+            detail:
+                '$used MB terpakai dari $total MB '
+                '(${pct.toStringAsFixed(0)}%), $available MB tersedia.',
+            severity: pct >= 90
+                ? DoctorSeverity.critical
+                : pct >= 80
+                ? DoctorSeverity.warning
+                : DoctorSeverity.ok,
+          ),
+        );
       }
 
       final swap = (system['SWAP'] ?? '').split(' ').map(int.tryParse).toList();
@@ -125,47 +134,56 @@ class DoctorService {
         final used = swap[1] ?? 0;
         final pct = total > 0 ? used / total * 100 : 0.0;
         if (pct >= 80) {
-          findings.add(DoctorFinding(
-            id: 'swap',
-            title: 'Swap hampir penuh',
-            detail: '$used MB dari $total MB swap terpakai '
-                '(${pct.toStringAsFixed(0)}%).',
-            severity: DoctorSeverity.warning,
-          ));
+          findings.add(
+            DoctorFinding(
+              id: 'swap',
+              title: 'Swap hampir penuh',
+              detail:
+                  '$used MB dari $total MB swap terpakai '
+                  '(${pct.toStringAsFixed(0)}%).',
+              severity: DoctorSeverity.warning,
+            ),
+          );
         }
       }
 
       final disks = _parseDiskLines(system['DISK'] ?? '');
       if (disks.isNotEmpty) {
         final highest = disks.reduce((a, b) => a.$1 >= b.$1 ? a : b);
-        findings.add(DoctorFinding(
-          id: 'disk',
-          title: highest.$1 >= 90
-              ? 'Disk hampir penuh'
-              : highest.$1 >= 80
-                  ? 'Ruang disk menipis'
-                  : 'Ruang disk aman',
-          detail: 'Mount ${highest.$2} terpakai ${highest.$1.toStringAsFixed(0)}%. '
-              '${disks.where((d) => d.$1 >= 80).length} mount di atas 80%.',
-          severity: highest.$1 >= 90
-              ? DoctorSeverity.critical
-              : highest.$1 >= 80
-                  ? DoctorSeverity.warning
-                  : DoctorSeverity.ok,
-          actionLabel: 'Buka file manager',
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'disk',
+            title: highest.$1 >= 90
+                ? 'Disk hampir penuh'
+                : highest.$1 >= 80
+                ? 'Ruang disk menipis'
+                : 'Ruang disk aman',
+            detail:
+                'Mount ${highest.$2} terpakai ${highest.$1.toStringAsFixed(0)}%. '
+                '${disks.where((d) => d.$1 >= 80).length} mount di atas 80%.',
+            severity: highest.$1 >= 90
+                ? DoctorSeverity.critical
+                : highest.$1 >= 80
+                ? DoctorSeverity.warning
+                : DoctorSeverity.ok,
+            actionLabel: 'Buka file manager',
+          ),
+        );
       }
 
       final inodes = _parseDiskLines(system['INODES'] ?? '');
       for (final inode in inodes) {
         if (inode.$1 >= 90) {
-          findings.add(DoctorFinding(
-            id: 'inodes-${inode.$2}',
-            title: 'Inode hampir habis',
-            detail: 'Mount ${inode.$2} memakai ${inode.$1.toStringAsFixed(0)}% '
-                'inode. Banyak file kecil bisa memenuhi inode.',
-            severity: DoctorSeverity.warning,
-          ));
+          findings.add(
+            DoctorFinding(
+              id: 'inodes-${inode.$2}',
+              title: 'Inode hampir habis',
+              detail:
+                  'Mount ${inode.$2} memakai ${inode.$1.toStringAsFixed(0)}% '
+                  'inode. Banyak file kecil bisa memenuhi inode.',
+              severity: DoctorSeverity.warning,
+            ),
+          );
         }
       }
 
@@ -174,45 +192,55 @@ class DoctorService {
           .map((e) => e.trim())
           .where((e) => e.isNotEmpty && e.contains('.service'))
           .toList();
-      findings.add(DoctorFinding(
-        id: 'services',
-        title: failed.isEmpty
-            ? 'Semua service systemd aktif'
-            : '${failed.length} service gagal',
-        detail: failed.isEmpty
-            ? 'Tidak ada unit systemd dalam keadaan failed.'
-            : failed.take(6).map((e) => e.split(RegExp(r'\s+')).first).join(', '),
-        severity: failed.isEmpty ? DoctorSeverity.ok : DoctorSeverity.warning,
-      ));
+      findings.add(
+        DoctorFinding(
+          id: 'services',
+          title: failed.isEmpty
+              ? 'Semua service systemd aktif'
+              : '${failed.length} service gagal',
+          detail: failed.isEmpty
+              ? 'Tidak ada unit systemd dalam keadaan failed.'
+              : failed
+                    .take(6)
+                    .map((e) => e.split(RegExp(r'\s+')).first)
+                    .join(', '),
+          severity: failed.isEmpty ? DoctorSeverity.ok : DoctorSeverity.warning,
+        ),
+      );
 
-      final updates = int.tryParse(
-            results[2].split('\n').map((e) => e.trim()).lastWhere(
-                  (e) => int.tryParse(e) != null,
-                  orElse: () => '0',
-                ),
+      final updates =
+          int.tryParse(
+            results[2]
+                .split('\n')
+                .map((e) => e.trim())
+                .lastWhere((e) => int.tryParse(e) != null, orElse: () => '0'),
           ) ??
           0;
-      findings.add(DoctorFinding(
-        id: 'updates',
-        title: updates == 0
-            ? 'Sistem sudah terbaru'
-            : '$updates paket bisa diperbarui',
-        detail: updates == 0
-            ? 'Tidak ada pembaruan paket yang menunggu.'
-            : 'Jalankan pembaruan dari Setelan → Maintenance.',
-        severity: updates == 0 ? DoctorSeverity.ok : DoctorSeverity.warning,
-        actionLabel: updates == 0 ? null : 'Buka Setelan',
-      ));
+      findings.add(
+        DoctorFinding(
+          id: 'updates',
+          title: updates == 0
+              ? 'Sistem sudah terbaru'
+              : '$updates paket bisa diperbarui',
+          detail: updates == 0
+              ? 'Tidak ada pembaruan paket yang menunggu.'
+              : 'Jalankan pembaruan dari Setelan → Maintenance.',
+          severity: updates == 0 ? DoctorSeverity.ok : DoctorSeverity.warning,
+          actionLabel: updates == 0 ? null : 'Buka Setelan',
+        ),
+      );
 
       final reboot = results[3].trim().toLowerCase() == 'yes';
       if (reboot) {
-        findings.add(const DoctorFinding(
-          id: 'reboot',
-          title: 'Reboot diperlukan',
-          detail: 'Ada pembaruan kernel atau library yang menunggu reboot.',
-          severity: DoctorSeverity.warning,
-          actionLabel: 'Reboot dari dashboard',
-        ));
+        findings.add(
+          const DoctorFinding(
+            id: 'reboot',
+            title: 'Reboot diperlukan',
+            detail: 'Ada pembaruan kernel atau library yang menunggu reboot.',
+            severity: DoctorSeverity.warning,
+            actionLabel: 'Reboot dari dashboard',
+          ),
+        );
       }
 
       final unhealthy = results[4]
@@ -221,24 +249,29 @@ class DoctorService {
           .where((e) => e.isNotEmpty)
           .toList();
       if (unhealthy.isNotEmpty) {
-        findings.add(DoctorFinding(
-          id: 'docker-unhealthy',
-          title: '${unhealthy.length} container tidak sehat',
-          detail: unhealthy.take(4).join(', '),
-          severity: DoctorSeverity.warning,
-          actionLabel: 'Buka Docker',
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'docker-unhealthy',
+            title: '${unhealthy.length} container tidak sehat',
+            detail: unhealthy.take(4).join(', '),
+            severity: DoctorSeverity.warning,
+            actionLabel: 'Buka Docker',
+          ),
+        );
       }
 
       final ntp = results[5].trim().toLowerCase();
       if (ntp == 'no' || ntp == 'false') {
-        findings.add(const DoctorFinding(
-          id: 'time',
-          title: 'Waktu server tidak tersinkron',
-          detail: 'NTP tidak aktif. Sertifikat dan log bisa memiliki waktu '
-              'yang salah.',
-          severity: DoctorSeverity.warning,
-        ));
+        findings.add(
+          const DoctorFinding(
+            id: 'time',
+            title: 'Waktu server tidak tersinkron',
+            detail:
+                'NTP tidak aktif. Sertifikat dan log bisa memiliki waktu '
+                'yang salah.',
+            severity: DoctorSeverity.warning,
+          ),
+        );
       }
 
       final oom = results[6]
@@ -247,12 +280,14 @@ class DoctorService {
           .where((e) => e.isNotEmpty)
           .toList();
       if (oom.isNotEmpty) {
-        findings.add(DoctorFinding(
-          id: 'oom',
-          title: 'Pernah kehabisan memori (OOM)',
-          detail: oom.last,
-          severity: DoctorSeverity.warning,
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'oom',
+            title: 'Pernah kehabisan memori (OOM)',
+            detail: oom.last,
+            severity: DoctorSeverity.warning,
+          ),
+        );
       }
 
       final journalErrors = results[7]
@@ -261,24 +296,29 @@ class DoctorService {
           .where((e) => e.isNotEmpty)
           .toList();
       if (journalErrors.isNotEmpty) {
-        findings.add(DoctorFinding(
-          id: 'journal-errors',
-          title: 'Ada error di journal sistem',
-          detail: journalErrors.last,
-          severity: DoctorSeverity.warning,
-          actionLabel: 'Buka log viewer',
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'journal-errors',
+            title: 'Ada error di journal sistem',
+            detail: journalErrors.last,
+            severity: DoctorSeverity.warning,
+            actionLabel: 'Buka log viewer',
+          ),
+        );
       }
 
       final uptime = int.tryParse(system['UPTIME'] ?? '') ?? 0;
       if (uptime > 0) {
         final days = uptime ~/ 86400;
-        findings.add(DoctorFinding(
-          id: 'uptime',
-          title: 'Server berjalan ${days > 0 ? '$days hari' : 'kurang dari sehari'}',
-          detail: 'Hostname ${system['HOSTNAME'] ?? '—'}.',
-          severity: DoctorSeverity.info,
-        ));
+        findings.add(
+          DoctorFinding(
+            id: 'uptime',
+            title:
+                'Server berjalan ${days > 0 ? '$days hari' : 'kurang dari sehari'}',
+            detail: 'Hostname ${system['HOSTNAME'] ?? '—'}.',
+            severity: DoctorSeverity.info,
+          ),
+        );
       }
 
       return DoctorReport(
@@ -341,7 +381,9 @@ class SslService {
 
   SslService(this.ssh);
 
-  static final _hostPattern = RegExp(r'^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$');
+  static final _hostPattern = RegExp(
+    r'^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$',
+  );
 
   static String normalizeHost(String value) {
     var host = value.trim().toLowerCase();
@@ -366,7 +408,8 @@ class SslService {
     }
     final qHost = SshService.quote(clean);
     final qConnect = SshService.quote('$clean:$port');
-    final command = '''
+    final command =
+        '''
 HTTP=\$(curl -s -o /dev/null -w '%{http_code}|%{redirect_url}' --max-time 12 https://$clean 2>/dev/null || echo '000|')
 printf 'HTTP|%s\\n' "\$HTTP"
 CERT=\$(echo | timeout 14 openssl s_client -servername $qHost -connect $qConnect 2>/dev/null)
@@ -385,7 +428,10 @@ fi
 HSTS=\$(curl -s -I --max-time 10 https://$clean 2>/dev/null | grep -i '^strict-transport-security' | head -1)
 if [ -n "\$HSTS" ]; then printf 'HSTS|1\\n'; else printf 'HSTS|0\\n'; fi
 ''';
-    final raw = await ssh.runLong(command, timeout: const Duration(seconds: 45));
+    final raw = await ssh.runLong(
+      command,
+      timeout: const Duration(seconds: 45),
+    );
     final values = <String, String>{};
     for (final line in raw.split('\n')) {
       final index = line.indexOf('|');
@@ -422,12 +468,14 @@ if [ -n "\$HSTS" ]; then printf 'HSTS|1\\n'; else printf 'HSTS|0\\n'; fi
       try {
         results.add(await check(domain.host, port: domain.port));
       } catch (e) {
-        results.add(DomainCheck(
-          host: domain.host,
-          port: domain.port,
-          error: '$e',
-          checkedAt: DateTime.now(),
-        ));
+        results.add(
+          DomainCheck(
+            host: domain.host,
+            port: domain.port,
+            error: errText(e),
+            checkedAt: DateTime.now(),
+          ),
+        );
       }
     }
     results.sort((a, b) {
@@ -489,9 +537,7 @@ class SecurityService {
           '| grep -i "failed password" | tail -5 || '
           'grep -i "Failed password" /var/log/auth.log 2>/dev/null | tail -5 || true',
         ),
-        ssh.run(
-          'last -n 8 -w 2>/dev/null | head -10 || true',
-        ),
+        ssh.run('last -n 8 -w 2>/dev/null | head -10 || true'),
         ssh.run(
           'ss -tulpn 2>/dev/null | awk \'NR>1{print \$1" "\$5" "\$7}\' | head -40 || '
           'netstat -tulpn 2>/dev/null | awk \'NR>2{print \$1" "\$4" "\$7}\' | head -40 || true',
@@ -509,28 +555,31 @@ class SecurityService {
           'else echo 0; fi',
           timeout: const Duration(seconds: 45),
         ),
-        ssh.run(
-          'test -f /var/run/reboot-required && echo yes || echo no',
-        ),
+        ssh.run('test -f /var/run/reboot-required && echo yes || echo no'),
       ]);
 
       final firewallRaw = results[0];
-      final firewallInstalled = firewallRaw.contains('INSTALLED') ||
+      final firewallInstalled =
+          firewallRaw.contains('INSTALLED') ||
           firewallRaw.contains('FIREWALLD');
-      final firewallActive = firewallRaw.toLowerCase().contains('status: active') ||
+      final firewallActive =
+          firewallRaw.toLowerCase().contains('status: active') ||
           firewallRaw.toLowerCase().contains('running');
       final fail2banRaw = results[1];
-      final fail2banActive =
-          fail2banRaw.toLowerCase().contains('active=active');
-      final fail2banInstalled = fail2banRaw.contains('Status for the jail') ||
+      final fail2banActive = fail2banRaw.toLowerCase().contains(
+        'active=active',
+      );
+      final fail2banInstalled =
+          fail2banRaw.contains('Status for the jail') ||
           fail2banRaw.toLowerCase().contains('active=active') ||
           fail2banRaw.toLowerCase().contains('active=failed');
 
-      final failedLogins = int.tryParse(
-            results[2].split('\n').map((e) => e.trim()).lastWhere(
-                  (e) => int.tryParse(e) != null,
-                  orElse: () => '0',
-                ),
+      final failedLogins =
+          int.tryParse(
+            results[2]
+                .split('\n')
+                .map((e) => e.trim())
+                .lastWhere((e) => int.tryParse(e) != null, orElse: () => '0'),
           ) ??
           0;
       final failedSamples = results[3]
@@ -551,17 +600,20 @@ class SecurityService {
           .toList();
       final sshd = results[6];
       String sshValue(String key) {
-        final match = RegExp('^${RegExp.escape(key)}\\s+(\\S+)',
-                caseSensitive: false, multiLine: true)
-            .firstMatch(sshd);
+        final match = RegExp(
+          '^${RegExp.escape(key)}\\s+(\\S+)',
+          caseSensitive: false,
+          multiLine: true,
+        ).firstMatch(sshd);
         return match?.group(1) ?? 'unknown';
       }
 
-      final updates = int.tryParse(
-            results[7].split('\n').map((e) => e.trim()).lastWhere(
-                  (e) => int.tryParse(e) != null,
-                  orElse: () => '0',
-                ),
+      final updates =
+          int.tryParse(
+            results[7]
+                .split('\n')
+                .map((e) => e.trim())
+                .lastWhere((e) => int.tryParse(e) != null, orElse: () => '0'),
           ) ??
           0;
 
@@ -603,7 +655,7 @@ String friendlySshError(String raw) {
       text.contains('closed')) {
     return 'Koneksi SSH terputus saat memeriksa server. Coba sambungkan ulang.';
   }
-  return raw;
+  return errText(raw);
 }
 
 /// Helper kecil yang dipakai beberapa layar untuk memformat persentase.

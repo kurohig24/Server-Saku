@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+
+import '../core/format.dart';
 import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../core/theme.dart';
+import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/ssh_service.dart';
 import '../state/app_state.dart';
@@ -34,9 +37,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
       var url = widget.app.url;
       if (widget.app.isTunneled) {
         _tunnel = await context.read<AppState>().ssh.openTunnel(
-              widget.app.remoteHost,
-              widget.app.remotePort!,
-            );
+          widget.app.remoteHost,
+          widget.app.remotePort!,
+        );
         url = _tunnel!.url;
       }
       if (url.isEmpty) throw StateError('URL web app belum diisi.');
@@ -64,7 +67,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
       setState(() => _controller = controller);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errText(e));
     }
   }
 
@@ -76,7 +79,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(widget.app.name),
         leading: IconButton(
@@ -108,7 +111,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.cloud_off_rounded, size: 48, color: Palette.rose),
+                    const Icon(
+                      Icons.cloud_off_rounded,
+                      size: 48,
+                      color: Palette.rose,
+                    ),
                     const SizedBox(height: 14),
                     Text(
                       _error!,

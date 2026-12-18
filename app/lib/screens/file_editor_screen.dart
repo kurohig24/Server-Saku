@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -69,7 +70,7 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -108,7 +109,7 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -142,7 +143,12 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
       if (mounted) Navigator.of(context).pop();
       return;
     }
-    final leave = await confirmRisk(context, title: L10n.t('file.unsaved'), body: L10n.t('file.unsavedBody'), confirmLabel: L10n.t('common.discard'));
+    final leave = await confirmRisk(
+      context,
+      title: L10n.t('file.unsaved'),
+      body: L10n.t('file.unsavedBody'),
+      confirmLabel: L10n.t('common.discard'),
+    );
     if (leave == true && mounted) Navigator.of(context).pop();
   }
 
@@ -157,8 +163,10 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(L10n.t('term.font'),
-                    style: ctx.theme.textTheme.titleLarge),
+                Text(
+                  L10n.t('term.font'),
+                  style: ctx.theme.textTheme.titleLarge,
+                ),
                 Slider(
                   value: _fontSize,
                   min: 9,
@@ -203,12 +211,9 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.name,
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis),
               Text(
-                _dirty
-                    ? L10n.t('file.unsaved')
-                    : widget.path,
+                _dirty ? L10n.t('file.unsaved') : widget.path,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.theme.textTheme.bodySmall?.copyWith(
@@ -253,50 +258,50 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
         body: _loading
             ? const LoadingState(label: 'Membuka file…')
             : _error != null
-                ? EmptyState(
-                    icon: Icons.error_outline_rounded,
-                    color: Palette.rose,
-                    title: 'Gagal membuka file',
-                    body: _error,
-                    action: FilledButton(
-                      onPressed: _load,
-                      child: Text(L10n.t('common.retry')),
+            ? EmptyState(
+                icon: Icons.error_outline_rounded,
+                color: Palette.rose,
+                title: 'Gagal membuka file',
+                body: _error,
+                action: FilledButton(
+                  onPressed: _load,
+                  child: Text(L10n.t('common.retry')),
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: context.isDark
+                        ? const Color(0xFF1B1816)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: context.border),
+                  ),
+                  child: TextField(
+                    controller: _controller,
+                    readOnly: widget.readOnly,
+                    maxLines: null,
+                    expands: true,
+                    textAlignVertical: TextAlignVertical.top,
+                    keyboardType: TextInputType.multiline,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: _fontSize,
+                      height: 1.45,
                     ),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: context.isDark
-                            ? const Color(0xFF1B1816)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: context.border),
-                      ),
-                      child: TextField(
-                        controller: _controller,
-                        readOnly: widget.readOnly,
-                        maxLines: null,
-                        expands: true,
-                        textAlignVertical: TextAlignVertical.top,
-                        keyboardType: TextInputType.multiline,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        style: TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: _fontSize,
-                          height: 1.45,
-                        ),
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.all(14),
-                          hintText: '(kosong)',
-                        ),
-                      ),
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.all(14),
+                      hintText: '(kosong)',
                     ),
                   ),
+                ),
+              ),
       ),
     );
   }

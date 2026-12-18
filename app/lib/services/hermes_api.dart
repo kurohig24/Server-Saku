@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'ssh_service.dart';
+import '../core/format.dart';
 
 class HermesStatus {
   final bool installed;
@@ -92,12 +93,10 @@ class HermesApi {
       final rawModel = (await ssh.run(
         '$bin config get model.default --raw 2>/dev/null || '
         '$bin config get model 2>/dev/null',
-      ))
-          .trim();
+      )).trim();
       final rawProvider = (await ssh.run(
         '$bin config get model.provider --raw 2>/dev/null',
-      ))
-          .trim();
+      )).trim();
       var model = rawModel;
       // Beberapa versi membungkus hasilnya dengan "model: ..." atau YAML.
       final lines = rawModel
@@ -115,16 +114,20 @@ class HermesApi {
         }
       }
       final clean = model.replaceAll('"', '').replaceAll("'", '').trim();
-      final providerClean =
-          rawProvider.replaceAll('"', '').replaceAll("'", '').trim();
-      final provider = providerClean.isNotEmpty &&
+      final providerClean = rawProvider
+          .replaceAll('"', '')
+          .replaceAll("'", '')
+          .trim();
+      final provider =
+          providerClean.isNotEmpty &&
               !providerClean.toLowerCase().contains('error') &&
               !providerClean.toLowerCase().contains('not set')
           ? providerClean
           : clean.contains('/')
-              ? clean.substring(0, clean.indexOf('/'))
-              : '';
-      final configured = clean.isNotEmpty &&
+          ? clean.substring(0, clean.indexOf('/'))
+          : '';
+      final configured =
+          clean.isNotEmpty &&
           !clean.toLowerCase().contains('welcome') &&
           !clean.toLowerCase().contains('error') &&
           !clean.toLowerCase().contains('not set');
@@ -136,13 +139,11 @@ class HermesApi {
         configured: configured,
       );
     } catch (e) {
-      return HermesStatus(installed: false, error: '$e');
+      return HermesStatus(installed: false, error: errText(e));
     }
   }
 
-  Future<String> installAndVerify({
-    void Function(String log)? onLog,
-  }) async {
+  Future<String> installAndVerify({void Function(String log)? onLog}) async {
     final existing = await _findBinary(refresh: true);
     if (existing != null && existing.isNotEmpty) {
       final status = await this.status();
@@ -204,12 +205,12 @@ class HermesApi {
     }
     final status = await this.status();
     if (!status.configured) {
-      logs.add('Model belum terbaca. Jalankan `hermes model` di Terminal '
-          'untuk login OAuth atau memilih provider.');
+      logs.add(
+        'Model belum terbaca. Jalankan `hermes model` di Terminal '
+        'untuk login OAuth atau memilih provider.',
+      );
     }
-    return logs.isEmpty
-        ? 'Konfigurasi Hermes disimpan.'
-        : logs.join('\n');
+    return logs.isEmpty ? 'Konfigurasi Hermes disimpan.' : logs.join('\n');
   }
 
   Future<void> _writeSecret(String envKey, String value) async {
@@ -262,7 +263,8 @@ class HermesApi {
       args.addAll(['--resume', SshService.quote(sessionId.trim())]);
     }
     if (yolo) args.add('--yolo');
-    final script = 'echo \$\$ > /tmp/saku-hermes-$marker.pid; '
+    final script =
+        'echo \$\$ > /tmp/saku-hermes-$marker.pid; '
         'exec ${SshService.quote(bin)} ${args.join(' ')}';
     final payload = base64.encode(utf8.encode(script));
     final command = 'echo ${SshService.quote(payload)} | base64 -d | bash';
@@ -301,19 +303,20 @@ class HermesApi {
           }
         case 'tool_use':
           final name = event['name'] as String? ?? 'tool';
-          onTool?.call(HermesToolEvent(
-            name: name,
-            detail: _toolDetail(event['input']),
-          ));
+          onTool?.call(
+            HermesToolEvent(name: name, detail: _toolDetail(event['input'])),
+          );
         case 'tool_result':
           final name = event['name'] as String? ?? 'tool';
           final isError = event['is_error'] == true;
-          onTool?.call(HermesToolEvent(
-            name: name,
-            detail: isError ? _short(event['output'], 240) : null,
-            finished: true,
-            error: isError,
-          ));
+          onTool?.call(
+            HermesToolEvent(
+              name: name,
+              detail: isError ? _short(event['output'], 240) : null,
+              finished: true,
+              error: isError,
+            ),
+          );
         case 'result':
           sawResult = true;
           final id = event['session_id'] as String?;
@@ -360,10 +363,14 @@ class HermesApi {
     );
 
     try {
-      await done.future.timeout(timeout, onTimeout: () {
-        failure ??= 'Hermes tidak merespons dalam ${timeout.inMinutes} menit.';
-        throw TimeoutException(failure);
-      });
+      await done.future.timeout(
+        timeout,
+        onTimeout: () {
+          failure ??=
+              'Hermes tidak merespons dalam ${timeout.inMinutes} menit.';
+          throw TimeoutException(failure);
+        },
+      );
     } finally {
       await sub.cancel();
       await remote.close();

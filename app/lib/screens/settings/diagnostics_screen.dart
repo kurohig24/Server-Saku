@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/format.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/l10n.dart';
@@ -67,7 +69,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       if (!mounted) return;
       setState(() {
         _running = false;
-        _error = '$e';
+        _error = errText(e);
       });
     }
   }
@@ -110,14 +112,14 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       snack(context, L10n.t('diag.exportDone'));
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(L10n.t('diag.title')),
         actions: [
@@ -154,31 +156,40 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text(_error!,
-                  style: const TextStyle(color: Palette.rose, fontSize: 12)),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: Palette.rose, fontSize: 12),
+              ),
             ),
           SoftCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
             child: Column(
               children: [
-                _row(Icons.speed_rounded, L10n.t('diag.latency'),
-                    _latencyMs == null ? '—' : '${_latencyMs} ms'),
+                _row(
+                  Icons.speed_rounded,
+                  L10n.t('diag.latency'),
+                  _latencyMs == null ? '—' : '${_latencyMs} ms',
+                ),
                 const Divider(height: 1),
-                _row(Icons.schedule_rounded, L10n.t('diag.connectedSince'),
-                    _time(state.connectedAt)),
+                _row(
+                  Icons.schedule_rounded,
+                  L10n.t('diag.connectedSince'),
+                  _time(state.connectedAt),
+                ),
                 const Divider(height: 1),
                 _row(
                   Icons.smart_toy_rounded,
                   L10n.t('diag.opencode'),
                   _opencode == 'running'
                       ? L10n.t('diag.running_')
-                      : (_opencode == 'stopped'
-                          ? L10n.t('diag.stopped')
-                          : '—'),
+                      : (_opencode == 'stopped' ? L10n.t('diag.stopped') : '—'),
                 ),
                 const Divider(height: 1),
-                _row(Icons.storage_rounded, L10n.t('diag.storage'),
-                    _storage ?? '—'),
+                _row(
+                  Icons.storage_rounded,
+                  L10n.t('diag.storage'),
+                  _storage ?? '—',
+                ),
               ],
             ),
           ),
@@ -187,8 +198,11 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
             child: Column(
               children: [
-                _row(Icons.dns_rounded, L10n.t('settings.group.server'),
-                    state.profile?.address ?? '-'),
+                _row(
+                  Icons.dns_rounded,
+                  L10n.t('settings.group.server'),
+                  state.profile?.address ?? '-',
+                ),
                 const Divider(height: 1),
                 _row(Icons.memory_rounded, 'Kernel', _kernel ?? '—'),
                 const Divider(height: 1),
@@ -224,8 +238,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
           textAlign: TextAlign.right,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-              fontSize: 11.5, fontWeight: FontWeight.w800),
+          style: context.theme.textTheme.labelLarge?.copyWith(fontSize: 11.5),
         ),
       ),
     );

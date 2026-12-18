@@ -9,8 +9,7 @@ import '../../state/app_state.dart';
 class NotificationsSettingsScreen extends StatelessWidget {
   const NotificationsSettingsScreen({super.key});
 
-  String _clock(int hour) =>
-      '${hour.toString().padLeft(2, '0')}:00';
+  String _clock(int hour) => '${hour.toString().padLeft(2, '0')}:00';
 
   Future<void> _pickQuiet(
     BuildContext context,
@@ -34,7 +33,7 @@ class NotificationsSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final quiet = state.quietStart != state.quietEnd;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(L10n.t('notifSettings.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
@@ -45,8 +44,10 @@ class NotificationsSettingsScreen extends StatelessWidget {
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.power_settings_new_rounded,
-                      color: Palette.rose),
+                  secondary: const Icon(
+                    Icons.power_settings_new_rounded,
+                    color: Palette.rose,
+                  ),
                   title: Text(L10n.t('notifSettings.service')),
                   subtitle: Text(L10n.t('notifSettings.serviceSub')),
                   value: state.alertService,
@@ -55,8 +56,10 @@ class NotificationsSettingsScreen extends StatelessWidget {
                 const Divider(height: 1),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.speed_rounded,
-                      color: Palette.tangerineDeep),
+                  secondary: const Icon(
+                    Icons.speed_rounded,
+                    color: Palette.tangerineDeep,
+                  ),
                   title: Text(L10n.t('notifSettings.cpu')),
                   value: state.alertCpu,
                   onChanged: (value) => state.setAlertPrefs(cpu: value),
@@ -64,8 +67,10 @@ class NotificationsSettingsScreen extends StatelessWidget {
                 const Divider(height: 1),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary:
-                      const Icon(Icons.storage_rounded, color: Palette.pine),
+                  secondary: const Icon(
+                    Icons.storage_rounded,
+                    color: Palette.pine,
+                  ),
                   title: Text(L10n.t('notifSettings.disk')),
                   value: state.alertDisk,
                   onChanged: (value) => state.setAlertPrefs(disk: value),
@@ -73,8 +78,10 @@ class NotificationsSettingsScreen extends StatelessWidget {
                 const Divider(height: 1),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.memory_rounded,
-                      color: Palette.neoBlue),
+                  secondary: const Icon(
+                    Icons.memory_rounded,
+                    color: Palette.neoBlue,
+                  ),
                   title: Text(L10n.t('notifSettings.memory')),
                   value: state.alertMemory,
                   onChanged: (value) => state.setAlertPrefs(memory: value),
@@ -102,28 +109,35 @@ class NotificationsSettingsScreen extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   enabled: quiet,
-                  leading: const Icon(Icons.bedtime_rounded,
-                      color: Palette.pine),
+                  leading: const Icon(
+                    Icons.bedtime_rounded,
+                    color: Palette.pine,
+                  ),
                   title: Text(L10n.t('notifSettings.from')),
                   trailing: Text(
                     _clock(state.quietStart),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: context.theme.textTheme.labelLarge,
                   ),
-                  onTap: quiet ? () => _pickQuiet(context, state, from: true) : null,
+                  onTap: quiet
+                      ? () => _pickQuiet(context, state, from: true)
+                      : null,
                 ),
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   enabled: quiet,
-                  leading: const Icon(Icons.wb_sunny_rounded,
-                      color: Palette.tangerineDeep),
+                  leading: const Icon(
+                    Icons.wb_sunny_rounded,
+                    color: Palette.tangerineDeep,
+                  ),
                   title: Text(L10n.t('notifSettings.to')),
                   trailing: Text(
                     _clock(state.quietEnd),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: context.theme.textTheme.labelLarge,
                   ),
-                  onTap:
-                      quiet ? () => _pickQuiet(context, state, from: false) : null,
+                  onTap: quiet
+                      ? () => _pickQuiet(context, state, from: false)
+                      : null,
                 ),
               ],
             ),

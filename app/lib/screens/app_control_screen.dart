@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -58,7 +59,7 @@ class _AppControlScreenState extends State<AppControlScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -90,7 +91,7 @@ class _AppControlScreenState extends State<AppControlScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -135,9 +136,7 @@ class _AppControlScreenState extends State<AppControlScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: context.isDark
-                        ? Palette.inkDeep
-                        : Palette.creamDeep,
+                    color: context.isDark ? Palette.inkDeep : Palette.creamDeep,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: SingleChildScrollView(
@@ -187,7 +186,7 @@ class _AppControlScreenState extends State<AppControlScreen> {
       setState(() => _logs = logs);
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _logsLoading = false);
     }
@@ -195,10 +194,7 @@ class _AppControlScreenState extends State<AppControlScreen> {
 
   Future<void> _runAction(AppQuickAction action) async {
     if (action.id == 'analytics') {
-      await _run(
-        action.label,
-        _service.nginxAnalytics,
-      );
+      await _run(action.label, _service.nginxAnalytics);
       return;
     }
     await _run(
@@ -236,9 +232,9 @@ class _AppControlScreenState extends State<AppControlScreen> {
 
   void _openManager() {
     if (widget.app.id == 'mariadb' || widget.app.id == 'postgres') {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const DatabaseScreen()),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const DatabaseScreen()));
     } else if (widget.app.id == 'certbot') {
       Navigator.of(context).pushNamed('/ops/ssl-auto');
     } else if (widget.app.id == 'restic' || widget.app.id == 'rclone') {
@@ -264,9 +260,8 @@ class _AppControlScreenState extends State<AppControlScreen> {
   Widget build(BuildContext context) {
     final runtime = _runtime;
     final accent = colorFor(widget.app.iconKey);
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(widget.app.name),
         actions: [
           if (widget.app.docsUrl != null)
             IconButton(
@@ -353,8 +348,7 @@ class _AppControlScreenState extends State<AppControlScreen> {
                     icon: const Icon(Icons.open_in_browser_rounded),
                     label: Text(
                       L10n.current == AppLanguage.en
-                          ? (_control.webLabelEn ??
-                              L10n.t('appctl.openWeb'))
+                          ? (_control.webLabelEn ?? L10n.t('appctl.openWeb'))
                           : (_control.webLabel ?? L10n.t('appctl.openWeb')),
                     ),
                   ),
@@ -372,9 +366,9 @@ class _AppControlScreenState extends State<AppControlScreen> {
                       widget.app.id == 'certbot'
                           ? L10n.t('appctl.openSsl')
                           : widget.app.id == 'restic' ||
-                                  widget.app.id == 'rclone'
-                              ? L10n.t('appctl.openBackup')
-                              : L10n.t('appctl.openDatabase'),
+                                widget.app.id == 'rclone'
+                          ? L10n.t('appctl.openBackup')
+                          : L10n.t('appctl.openDatabase'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -403,8 +397,9 @@ class _AppControlScreenState extends State<AppControlScreen> {
                         for (var i = 0; i < _control.actions.length; i++) ...[
                           if (i > 0) const Divider(height: 1),
                           ListTile(
-                            contentPadding:
-                                const EdgeInsets.symmetric(horizontal: 10),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
                             leading: IconBadge(
                               icon: iconFor(_control.actions[i].iconKey),
                               color: _control.actions[i].dangerous
@@ -414,8 +409,8 @@ class _AppControlScreenState extends State<AppControlScreen> {
                               radius: 12,
                             ),
                             title: Text(_actionLabel(_control.actions[i])),
-                            subtitle: _actionDescription(_control.actions[i])
-                                    == null
+                            subtitle:
+                                _actionDescription(_control.actions[i]) == null
                                 ? null
                                 : Text(
                                     _actionDescription(_control.actions[i])!,
@@ -429,15 +424,17 @@ class _AppControlScreenState extends State<AppControlScreen> {
                                     ),
                                   )
                                 : const Icon(Icons.play_arrow_rounded),
-                            onTap:
-                                _busy ? null : () => _runAction(_control.actions[i]),
+                            onTap: _busy
+                                ? null
+                                : () => _runAction(_control.actions[i]),
                           ),
                         ],
                       ],
                     ),
                   ),
                 ],
-                if (runtime.info != null && runtime.info!.trim().isNotEmpty) ...[
+                if (runtime.info != null &&
+                    runtime.info!.trim().isNotEmpty) ...[
                   const SizedBox(height: 16),
                   SectionHeader(
                     title: L10n.t('appctl.info'),
@@ -517,13 +514,12 @@ class _AppControlScreenState extends State<AppControlScreen> {
                     ),
                     child: Column(
                       children: [
-                        for (var i = 0;
-                            i < _control.presets.length;
-                            i++) ...[
+                        for (var i = 0; i < _control.presets.length; i++) ...[
                           if (i > 0) const Divider(height: 1),
                           ListTile(
-                            contentPadding:
-                                const EdgeInsets.symmetric(horizontal: 10),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
                             leading: IconBadge(
                               icon: Icons.terminal_rounded,
                               color: accent,
@@ -544,11 +540,9 @@ class _AppControlScreenState extends State<AppControlScreen> {
                                 fontSize: 10.5,
                               ),
                             ),
-                            trailing:
-                                const Icon(Icons.chevron_right_rounded),
-                            onTap: () => _openTerminal(
-                              _control.presets[i].command,
-                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () =>
+                                _openTerminal(_control.presets[i].command),
                           ),
                         ],
                       ],
@@ -680,10 +674,10 @@ class _StatusCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.folder_open_rounded,
                       size: 15,
-                      color: Palette.inkSoft,
+                      color: context.textSoft,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -696,10 +690,10 @@ class _StatusCard extends StatelessWidget {
                       ),
                     ),
                     if (onCopyConfig != null)
-                      const Icon(
+                      Icon(
                         Icons.copy_rounded,
                         size: 14,
-                        color: Palette.inkSoft,
+                        color: context.textSoft,
                       ),
                   ],
                 ),
@@ -746,10 +740,7 @@ class _ServicePanel extends StatelessWidget {
               ),
               Text(
                 unit,
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 10.5,
-                ),
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 10.5),
               ),
             ],
           ),

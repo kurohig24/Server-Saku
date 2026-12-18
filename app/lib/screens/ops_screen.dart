@@ -9,14 +9,17 @@ import '../data/ops_models.dart';
 import '../services/ops_service.dart';
 import '../state/app_state.dart';
 import 'docker_screen.dart';
+import 'domain_dns_screen.dart';
 import 'doctor_screen.dart';
 import 'logs_screen.dart';
 import 'processes_screen.dart';
+import 'renewal_reminders_screen.dart';
 import 'security_screen.dart';
 import 'ssl_monitor_screen.dart';
 import 'ssl_auto_screen.dart';
 import 'transfers_screen.dart';
 import 'audit_log_screen.dart';
+import 'app_deploy_screen.dart';
 import 'app_store_screen.dart';
 import 'backup_center_screen.dart';
 import 'cron_screen.dart';
@@ -66,9 +69,8 @@ class _OpsScreenState extends State<OpsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('ops.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -172,9 +174,9 @@ class _OpsScreenState extends State<OpsScreen> {
               title: L10n.t('ops.logs'),
               subtitle: L10n.t('ops.logsSub'),
               badge: L10n.t('logs.live'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LogsScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const LogsScreen())),
             ),
             const SizedBox(height: 12),
             _ToolCard(
@@ -184,9 +186,9 @@ class _OpsScreenState extends State<OpsScreen> {
               subtitle: L10n.t('ops.dockerSub'),
               badge: _dockerAvailable ? null : L10n.t('ops.unavailable'),
               badgeColor: Palette.rose,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DockerScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const DockerScreen())),
             ),
             const SizedBox(height: 12),
             _ToolCard(
@@ -206,9 +208,9 @@ class _OpsScreenState extends State<OpsScreen> {
               title: L10n.t('store.title'),
               subtitle: L10n.t('store.subtitle'),
               badge: L10n.t('ops.open'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AppStoreScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const AppStoreScreen())),
             ),
             const SizedBox(height: 12),
             _ToolCard(
@@ -226,9 +228,9 @@ class _OpsScreenState extends State<OpsScreen> {
               color: Palette.mint,
               title: L10n.t('sslauto.title'),
               subtitle: L10n.t('sslauto.subtitle'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SslAutoScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SslAutoScreen())),
             ),
             const SizedBox(height: 12),
             _ToolCard(
@@ -236,9 +238,9 @@ class _OpsScreenState extends State<OpsScreen> {
               color: Palette.lavender,
               title: L10n.t('cron.title'),
               subtitle: L10n.t('cron.subtitle'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CronScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const CronScreen())),
             ),
             const SizedBox(height: 12),
             _ToolCard(
@@ -246,9 +248,9 @@ class _OpsScreenState extends State<OpsScreen> {
               color: Palette.sky,
               title: L10n.t('db.title'),
               subtitle: L10n.t('db.subtitle'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DatabaseScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const DatabaseScreen())),
             ),
             const SizedBox(height: 12),
             _ToolCard(
@@ -274,15 +276,50 @@ class _OpsScreenState extends State<OpsScreen> {
             ),
             const SizedBox(height: 12),
             _ToolCard(
+              icon: Icons.rocket_launch_rounded,
+              color: Palette.tangerineDeep,
+              title: L10n.t('deploy.title'),
+              subtitle: L10n.t('deploy.subtitle'),
+              badge: 'compose',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AppDeployScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.travel_explore_rounded,
+              color: Palette.sky,
+              title: L10n.t('dns.title'),
+              subtitle: L10n.t('dns.subtitle'),
+              badge: 'no SSH',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DomainDnsScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.event_repeat_rounded,
+              color: Palette.lavender,
+              title: L10n.t('renewals.title'),
+              subtitle: L10n.t('renewals.subtitle'),
+              badge: 'notif',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const RenewalRemindersScreen(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
               icon: Icons.health_and_safety_rounded,
               color: Palette.pine,
               title: 'VPS Doctor',
               subtitle:
                   'Periksa disk, memori, service, update, dan Docker sekaligus.',
               badge: '1 tombol',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DoctorScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const DoctorScreen())),
             ),
             const SizedBox(height: 12),
             _ToolCard(
@@ -302,9 +339,9 @@ class _OpsScreenState extends State<OpsScreen> {
               title: 'Panel keamanan',
               subtitle:
                   'Firewall, fail2ban, login gagal, port terbuka, SSH hardening.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SecurityScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SecurityScreen())),
             ),
             const SizedBox(height: 12),
             _ToolCard(
@@ -324,9 +361,9 @@ class _OpsScreenState extends State<OpsScreen> {
               title: 'Audit log',
               subtitle:
                   'Riwayat aksi berisiko yang dijalankan dari aplikasi ini.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AuditLogScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const AuditLogScreen())),
             ),
             const SizedBox(height: 22),
             SectionHeader(
@@ -459,7 +496,9 @@ class _ToolCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: badgeColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(999),
@@ -477,10 +516,7 @@ class _ToolCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: context.theme.textTheme.bodySmall,
-                ),
+                Text(subtitle, style: context.theme.textTheme.bodySmall),
               ],
             ),
           ),

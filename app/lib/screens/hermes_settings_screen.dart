@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -137,7 +138,7 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
     } catch (e) {
       close();
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       notifier.dispose();
       if (mounted) setState(() => _installing = false);
@@ -267,7 +268,7 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
         await _load();
       } catch (e) {
         if (!mounted) return;
-        snack(context, L10n.t('common.failed', {'error': '$e'}));
+        snack(context, L10n.t('common.failed', {'error': errText(e)}));
       } finally {
         if (mounted) setState(() => _busy = false);
       }
@@ -282,7 +283,7 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
     try {
       _log = await _api.doctor();
     } catch (e) {
-      _log = L10n.t('common.failed', {'error': '$e'});
+      _log = L10n.t('common.failed', {'error': errText(e)});
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -303,9 +304,8 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('hermes.settings')),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -391,8 +391,10 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
                           ),
                           OutlinedButton.icon(
                             onPressed: _busy ? null : _doctor,
-                            icon: const Icon(Icons.medical_services_rounded,
-                                size: 18),
+                            icon: const Icon(
+                              Icons.medical_services_rounded,
+                              size: 18,
+                            ),
                             label: Text(L10n.t('hermes.doctor')),
                           ),
                           OutlinedButton.icon(
@@ -401,8 +403,10 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
                                 builder: (_) => const HermesChatScreen(),
                               ),
                             ),
-                            icon: const Icon(Icons.chat_bubble_rounded,
-                                size: 18),
+                            icon: const Icon(
+                              Icons.chat_bubble_rounded,
+                              size: 18,
+                            ),
                             label: Text(L10n.t('settings.aiOpen')),
                           ),
                         ],
@@ -415,7 +419,9 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Icon(Icons.download_rounded),
                         label: Text(L10n.t('settings.aiHermesInstall')),
@@ -432,8 +438,11 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.shield_rounded,
-                          size: 18, color: Palette.tangerineDeep),
+                      const Icon(
+                        Icons.shield_rounded,
+                        size: 18,
+                        color: Palette.tangerineDeep,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -441,10 +450,7 @@ class _HermesSettingsScreenState extends State<HermesSettingsScreen> {
                           style: context.theme.textTheme.titleSmall,
                         ),
                       ),
-                      Switch(
-                        value: _yolo,
-                        onChanged: _setYolo,
-                      ),
+                      Switch(value: _yolo, onChanged: _setYolo),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -498,10 +504,7 @@ class _KV extends StatelessWidget {
         const SizedBox(height: 2),
         SelectableText(
           value,
-          style: const TextStyle(
-            fontFamily: 'monospace',
-            fontSize: 11.5,
-          ),
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
         ),
       ],
     );

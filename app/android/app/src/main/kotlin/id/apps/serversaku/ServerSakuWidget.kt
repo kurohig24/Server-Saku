@@ -46,6 +46,15 @@ private data class WidgetData(
         else -> R.drawable.widget_card_red
     }
 
+    fun catDrawable(): Int = when {
+        stale -> R.drawable.widget_cat_mood
+        online -> R.drawable.widget_cat_status
+        else -> R.drawable.widget_cat_quick
+    }
+
+    val uptimeText: String
+        get() = "Uptime ${uptime.ifBlank { "—" }}"
+
     companion object {
         fun load(context: Context): WidgetData {
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -123,6 +132,7 @@ class ServerSakuWidget : AppWidgetProvider() {
         fun render(context: Context, manager: AppWidgetManager, id: Int) {
             val d = WidgetData.load(context)
             val views = RemoteViews(context.packageName, R.layout.serversaku_widget)
+            views.setImageViewResource(R.id.widget_cat, d.catDrawable())
             views.setTextViewText(R.id.widget_name, d.name)
             views.setTextViewText(R.id.widget_host, d.host)
             views.setTextViewText(R.id.widget_status, d.onlineText)
@@ -131,10 +141,14 @@ class ServerSakuWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_cpu, "${d.cpu}%")
             views.setTextViewText(R.id.widget_mem, "${d.mem}%")
             views.setTextViewText(R.id.widget_disk, "${d.disk}%")
+            views.setInt(R.id.widget_cpu_bar, "setProgress", d.cpu.coerceIn(0, 100))
+            views.setInt(R.id.widget_mem_bar, "setProgress", d.mem.coerceIn(0, 100))
+            views.setInt(R.id.widget_disk_bar, "setProgress", d.disk.coerceIn(0, 100))
+            views.setTextViewText(R.id.widget_uptime, d.uptimeText)
             views.setTextViewText(
                 R.id.widget_updated,
                 when {
-                    d.updated.isEmpty() -> "Belum ada data • ${d.uptime}"
+                    d.updated.isEmpty() -> "Belum ada data"
                     d.stale -> "Data lama • ${d.updated}"
                     else -> "Diperbarui ${d.updated}"
                 },
@@ -171,8 +185,10 @@ class ServerSakuQuickWidget : AppWidgetProvider() {
         fun render(context: Context, manager: AppWidgetManager, id: Int) {
             val d = WidgetData.load(context)
             val views = RemoteViews(context.packageName, R.layout.serversaku_widget_quick)
+            views.setImageViewResource(R.id.quick_cat, d.catDrawable())
             views.setTextViewText(R.id.quick_status, "${d.onlineText} • ${d.host}")
             views.setTextColor(R.id.quick_status, d.onlineColor)
+            views.setTextViewText(R.id.quick_uptime, d.uptimeText)
             views.setOnClickPendingIntent(R.id.quick_root, navigate(context, id, "home"))
             views.setOnClickPendingIntent(R.id.quick_server, navigate(context, id + 100, "home"))
             views.setOnClickPendingIntent(R.id.quick_ai, navigate(context, id + 200, "ai"))
@@ -200,19 +216,12 @@ class ServerSakuMoodWidget : AppWidgetProvider() {
         fun render(context: Context, manager: AppWidgetManager, id: Int) {
             val d = WidgetData.load(context)
             val views = RemoteViews(context.packageName, R.layout.serversaku_widget_mood)
-            val cat = when {
-                d.stale -> R.drawable.widget_cat_mood
-                d.online -> R.drawable.widget_cat_status
-                else -> R.drawable.widget_cat_quick
-            }
-            views.setImageViewResource(R.id.mood_cat, cat)
+            views.setImageViewResource(R.id.mood_cat, d.catDrawable())
             views.setTextViewText(R.id.mood_name, d.name)
-            views.setTextViewText(
-                R.id.mood_status,
-                if (d.onlineText == "● Data lama") "● Data lama" else d.onlineText,
-            )
+            views.setTextViewText(R.id.mood_status, d.onlineText)
             views.setTextColor(R.id.mood_status, d.onlineColor)
             views.setInt(R.id.mood_status, "setBackgroundResource", d.statusBackground())
+            views.setTextViewText(R.id.mood_uptime, d.uptimeText)
             views.setOnClickPendingIntent(R.id.mood_root, navigate(context, id, "home"))
             manager.updateAppWidget(id, views)
         }

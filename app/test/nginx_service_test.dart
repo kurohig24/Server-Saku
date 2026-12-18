@@ -86,6 +86,90 @@ __SAKU_END__
     });
   });
 
+  group('Nginx Service wizard situs', () {
+    test('parseSites mendeteksi situs PHP-FPM', () {
+      const output = '''
+__SAKU_FILE__|1|/etc/nginx/sites-available/php.test
+    server_name php.test;
+    root /var/www/php.test;
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+__SAKU_END__
+''';
+      final site = NginxService.parseSites(output).single;
+      expect(site.isProxy, isFalse);
+      expect(site.isPhp, isTrue);
+      expect(site.kind, 'php');
+      expect(site.fastcgi, 'unix:/run/php/php8.3-fpm.sock');
+      expect(site.root, '/var/www/php.test');
+    });
+
+    test('buildStaticConfig statis dan PHP', () {
+      final staticConfig = NginxService.buildStaticConfig(
+        domain: 'site.test',
+        root: '/var/www/site.test',
+      );
+      expect(staticConfig, contains('server_name site.test www.site.test;'));
+      expect(staticConfig, contains('root /var/www/site.test;'));
+      expect(staticConfig, contains('index index.html index.htm;'));
+      expect(staticConfig, contains(r'try_files $uri $uri/ =404;'));
+      expect(staticConfig, isNot(contains('fastcgi_pass')));
+
+      final phpConfig = NginxService.buildStaticConfig(
+        domain: 'www.php.test',
+        root: '/var/www/www.php.test',
+        phpSocket: '/run/php/php8.3-fpm.sock',
+      );
+      expect(phpConfig, contains('server_name www.php.test;'));
+      expect(
+        phpConfig,
+        contains('fastcgi_pass unix:/run/php/php8.3-fpm.sock;'),
+      );
+      expect(phpConfig, contains('index.php'));
+      expect(phpConfig, contains(r'location ~ \.php$'));
+    });
+
+    test('parsePhpSockets menyaring path dan mengurutkan', () {
+      const output = '''
+/run/php/php8.3-fpm.sock
+/run/php/php8.2-fpm.sock
+/run/php/php8.3-fpm.sock
+bukan-socket
+/run/php/../evil.sock
+/tmp/evil.sock
+''';
+      expect(NginxService.parsePhpSockets(output), [
+        '/run/php/php8.2-fpm.sock',
+        '/run/php/php8.3-fpm.sock',
+      ]);
+      expect(NginxService.phpLabel('/run/php/php8.3-fpm.sock'), 'PHP 8.3');
+      expect(NginxService.phpLabel('/var/run/php-fpm/www.sock'), 'PHP-FPM');
+    });
+
+    test('parseSiteLogs memisahkan akses dan error', () {
+      const output = '''
+__SAKU_ACCESS__
+GET / 200
+GET /favicon.ico 404
+__SAKU_ERROR__
+[error] connect() failed
+''';
+      final logs = NginxService.parseSiteLogs(output);
+      expect(logs.access, contains('GET / 200'));
+      expect(logs.access, isNot(contains('__SAKU_ERROR__')));
+      expect(logs.error, '[error] connect() failed');
+    });
+
+    test('siteLogsCommand menolak domain tidak aman', () {
+      expect(
+        () => NginxService.siteLogsCommand('bad;rm -rf /'),
+        throwsA(isA<StateError>()),
+      );
+      final cmd = NginxService.siteLogsCommand('app.example.com');
+      expect(cmd, contains('/var/log/nginx/app.example.com.access.log'));
+      expect(cmd, contains('__SAKU_ERROR__'));
+    });
+  });
+
   group('DbQueryResult.parse', () {
     test('membaca tabel tab-separated', () {
       final result = DbQueryResult.parse('id\tname\n1\tbudi\n2\tsari');

@@ -45,12 +45,14 @@ class CronService {
           : trimmed;
       final parsed = parse(body);
       if (parsed == null) continue;
-      jobs.add(CronJob(
-        expression: parsed.$1,
-        command: parsed.$2,
-        enabled: !disabled,
-        rawLine: line,
-      ));
+      jobs.add(
+        CronJob(
+          expression: parsed.$1,
+          command: parsed.$2,
+          enabled: !disabled,
+          rawLine: line,
+        ),
+      );
     }
     return jobs;
   }
@@ -131,14 +133,16 @@ class CronService {
   /// Validasi ekspresi sebelum dikirim ke crontab.
   static bool isValidExpression(String value) {
     final text = value.trim();
-    if (RegExp(r'^@(reboot|yearly|annually|monthly|weekly|daily|midnight|hourly)$')
-        .hasMatch(text)) {
+    if (RegExp(
+      r'^@(reboot|yearly|annually|monthly|weekly|daily|midnight|hourly)$',
+    ).hasMatch(text)) {
       return true;
     }
     final parts = text.split(RegExp(r'\s+'));
     if (parts.length != 5) return false;
-    return parts.every((part) =>
-        RegExp(r'^[0-9A-Za-z*/,\-]+$').hasMatch(part) &&
-        !part.contains('..'));
+    return parts.every(
+      (part) =>
+          RegExp(r'^[0-9A-Za-z*/,\-]+$').hasMatch(part) && !part.contains('..'),
+    );
   }
 }

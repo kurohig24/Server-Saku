@@ -12,14 +12,7 @@ class AiReply {
 }
 
 /// Tahapan kerja asisten yang bisa ditampilkan langsung di bubble chat.
-enum AiPhase {
-  thinking,
-  uploading,
-  reading,
-  writing,
-  building,
-  running,
-}
+enum AiPhase { thinking, uploading, reading, writing, building, running }
 
 /// Satu kejadian fase beserta detail aktivitasnya untuk log proses.
 class AiPhaseEvent {
@@ -59,7 +52,7 @@ class OpenCodeApi {
   String? _currentSessionId;
 
   OpenCodeApi(this.ssh, {this.reconnect})
-      : files = RemoteFileService(ssh, reconnect: reconnect);
+    : files = RemoteFileService(ssh, reconnect: reconnect);
 
   bool get isReady => ssh.isConnected;
 
@@ -68,7 +61,9 @@ class OpenCodeApi {
     final found = await ssh.run(
       'command -v opencode 2>/dev/null || echo /root/.opencode/bin/opencode',
     );
-    _binary = found.trim().isEmpty ? '/root/.opencode/bin/opencode' : found.trim();
+    _binary = found.trim().isEmpty
+        ? '/root/.opencode/bin/opencode'
+        : found.trim();
     return _binary!;
   }
 
@@ -79,9 +74,7 @@ class OpenCodeApi {
       "ss -tulpn 2>/dev/null | grep -i opencode | grep -oE '127\\.0\\.0\\.1:[0-9]+' | head -1 | cut -d: -f2",
     );
     if (int.tryParse(portText.trim()) == null) {
-      await ssh.run(
-        'nohup $bin serve --service >~/.opencode/serve.log 2>&1 &',
-      );
+      await ssh.run('nohup $bin serve --service >~/.opencode/serve.log 2>&1 &');
       for (var i = 0; i < 8; i++) {
         await Future.delayed(const Duration(seconds: 1));
         portText = await ssh.run(
@@ -100,9 +93,7 @@ class OpenCodeApi {
       await ssh.run("pkill -f 'opencode serve' >/dev/null 2>&1 || true");
     } catch (_) {}
     await Future<void>.delayed(const Duration(milliseconds: 800));
-    await ssh.run(
-      'nohup $bin serve --service >~/.opencode/serve.log 2>&1 &',
-    );
+    await ssh.run('nohup $bin serve --service >~/.opencode/serve.log 2>&1 &');
     await Future<void>.delayed(const Duration(milliseconds: 1800));
     await prepare();
   }
@@ -110,7 +101,8 @@ class OpenCodeApi {
   /// Pasang OpenCode di VPS bila belum ada, jalankan `opencode serve`, lalu
   /// verifikasi API. Dipakai tombol "Install OpenCode" di Setelan.
   Future<String> installAndConfigure() async {
-    const findCmd = 'command -v opencode 2>/dev/null || '
+    const findCmd =
+        'command -v opencode 2>/dev/null || '
         '{ test -x "\$HOME/.opencode/bin/opencode" && '
         'echo "\$HOME/.opencode/bin/opencode"; } || true';
     final found = await ssh.run(findCmd, includeStderr: true);
@@ -142,9 +134,11 @@ class OpenCodeApi {
 
   Future<String> _api(String method, String path, {Object? body}) async {
     final bin = await _bin;
-    final dataPart =
-        body == null ? '' : ' -d ${SshService.quote(jsonEncode(body))}';
-    final command = '$bin api $method ${SshService.quote(path)}$dataPart 2>/dev/null';
+    final dataPart = body == null
+        ? ''
+        : ' -d ${SshService.quote(jsonEncode(body))}';
+    final command =
+        '$bin api $method ${SshService.quote(path)}$dataPart 2>/dev/null';
 
     Future<String> runOnce() async => ssh.runLong(command);
 
@@ -280,8 +274,22 @@ print(len(text))
   Future<String?> extractText(String remotePath) async {
     final lower = remotePath.toLowerCase();
     const supported = [
-      '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
-      '.odt', '.ods', '.odp', '.rtf', '.txt', '.md', '.csv', '.json', '.log',
+      '.pdf',
+      '.doc',
+      '.docx',
+      '.xls',
+      '.xlsx',
+      '.ppt',
+      '.pptx',
+      '.odt',
+      '.ods',
+      '.odp',
+      '.rtf',
+      '.txt',
+      '.md',
+      '.csv',
+      '.json',
+      '.log',
     ];
     if (!supported.any(lower.endsWith)) return null;
 
@@ -300,7 +308,8 @@ print(len(text))
         '${SshService.quote(remotePath)} ${SshService.quote(target)}',
         timeout: const Duration(minutes: 4),
       );
-      final length = int.tryParse(output.trim().split(RegExp(r'\s+')).last) ?? 0;
+      final length =
+          int.tryParse(output.trim().split(RegExp(r'\s+')).last) ?? 0;
       return length > 0 ? target : null;
     } catch (_) {
       return null;
@@ -433,7 +442,11 @@ print(len(text))
       return (phase: AiPhase.writing, tool: null, detail: _short(lastText));
     }
     if (hasReasoning) {
-      return (phase: AiPhase.thinking, tool: null, detail: _short(reasoningText));
+      return (
+        phase: AiPhase.thinking,
+        tool: null,
+        detail: _short(reasoningText),
+      );
     }
     return (phase: AiPhase.thinking, tool: null, detail: null);
   }
@@ -454,11 +467,12 @@ print(len(text))
     void Function(AiPhaseEvent event)? onPhase,
   }) async {
     Future<String> createSession() async {
-      final created = _decode(await _api('POST', '/api/session', body: {
-        'model': model.ref,
-      }));
+      final created = _decode(
+        await _api('POST', '/api/session', body: {'model': model.ref}),
+      );
       final createdId = created['data']?['id'] as String?;
-      if (createdId == null) throw StateError('Gagal membuat session OpenCode.');
+      if (createdId == null)
+        throw StateError('Gagal membuat session OpenCode.');
       return createdId;
     }
 
@@ -470,6 +484,7 @@ print(len(text))
       lastPhaseKey = key;
       onPhase?.call(AiPhaseEvent(phase, tool: tool, detail: detail));
     }
+
     emit(AiPhase.thinking);
     var id = sessionId;
     var existingMax = 0;
@@ -479,15 +494,14 @@ print(len(text))
       // Session lama: catat pesan terakhir supaya polling tidak mengambil
       // jawaban lama. Kalau session sudah tidak ada, buat session baru.
       try {
-        final before =
-            _decode(await _api('GET', '/api/session/$id/message'));
+        final before = _decode(await _api('GET', '/api/session/$id/message'));
         for (final raw in (before['data'] as List<dynamic>? ?? [])) {
           if (raw is! Map<String, dynamic>) continue;
           final time = raw['time'];
           final created =
               (time is Map<String, dynamic> ? time['created'] as num? : null)
-                      ?.toInt() ??
-                  0;
+                  ?.toInt() ??
+              0;
           if (created > existingMax) existingMax = created;
         }
       } catch (_) {
@@ -508,14 +522,13 @@ print(len(text))
 
     final fileNote = attachment != null && attachment != uploadedPath
         ? '\n\nFile terlampir sudah diekstrak sebagai teks. Gunakan isinya '
-            'sebagai sumber utama analisis.'
+              'sebagai sumber utama analisis.'
         : '';
     final instructions = [
       if (effortInstruction.trim().isNotEmpty) effortInstruction.trim(),
       if (copilotInstruction.trim().isNotEmpty) copilotInstruction.trim(),
     ].join('\n\n');
-    final instructionNote =
-        instructions.isEmpty ? '' : '\n\n$instructions';
+    final instructionNote = instructions.isEmpty ? '' : '\n\n$instructions';
     final fullText =
         '$text$fileNote$instructionNote\n\nJika kamu membuat file sebagai '
         'hasil, simpan di /root/serversaku_outputs/ dan sebutkan namanya '
@@ -554,15 +567,15 @@ print(len(text))
       }
       await Future.delayed(const Duration(milliseconds: 1200));
       final result = _decode(await _api('GET', '/api/session/$id/message'));
-      final messages =
-          (result['data'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+      final messages = (result['data'] as List<dynamic>? ?? [])
+          .cast<Map<String, dynamic>>();
       for (final message in messages.reversed) {
         if (message['type'] != 'assistant') continue;
         final time = message['time'];
         final created =
             (time is Map<String, dynamic> ? time['created'] as num? : null)
-                    ?.toInt() ??
-                0;
+                ?.toInt() ??
+            0;
         if (created > 0 && created <= existingMax) continue;
         final error = message['error'];
         if (error != null) {
@@ -596,7 +609,10 @@ print(len(text))
   Future<String> runCommand(String command) async {
     final clean = command.trim();
     if (clean.isEmpty) throw StateError('Perintah kosong.');
-    final output = await ssh.runLong(clean, timeout: const Duration(minutes: 8));
+    final output = await ssh.runLong(
+      clean,
+      timeout: const Duration(minutes: 8),
+    );
     return output.isEmpty ? '(perintah selesai, tanpa output)' : output;
   }
 

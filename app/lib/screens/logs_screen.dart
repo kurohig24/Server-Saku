@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../core/format.dart';
+import '../core/glass.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -92,7 +94,7 @@ class _LogsScreenState extends State<LogsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -114,7 +116,7 @@ class _LogsScreenState extends State<LogsScreen> {
       _sub = stream.stream.listen(
         _consume,
         onError: (Object e) {
-          if (mounted) setState(() => _error = '$e');
+          if (mounted) setState(() => _error = errText(e));
         },
         onDone: () {
           if (mounted) setState(() => _live = false);
@@ -124,7 +126,7 @@ class _LogsScreenState extends State<LogsScreen> {
       _toast(L10n.t('logs.followStarted'));
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errText(e));
     }
   }
 
@@ -191,8 +193,10 @@ class _LogsScreenState extends State<LogsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(L10n.t('logs.source'),
-                  style: ctx.theme.textTheme.titleLarge),
+              Text(
+                L10n.t('logs.source'),
+                style: ctx.theme.textTheme.titleLarge,
+              ),
               const SizedBox(height: 10),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 420),
@@ -201,7 +205,9 @@ class _LogsScreenState extends State<LogsScreen> {
                   children: [
                     for (final source in _sources)
                       ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                        ),
                         leading: Icon(
                           source.isSystem
                               ? Icons.dns_rounded
@@ -211,18 +217,25 @@ class _LogsScreenState extends State<LogsScreen> {
                               : ctx.textSoft,
                         ),
                         title: Text(source.label),
-                        subtitle: Text(source.subtitle,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                          source.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         trailing: source.id == _source.id
-                            ? const Icon(Icons.check_circle_rounded,
-                                color: Palette.pine)
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: Palette.pine,
+                              )
                             : null,
                         onTap: () => Navigator.pop(ctx, source),
                       ),
                     ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      leading: const Icon(Icons.add_rounded,
-                          color: Palette.tangerineDeep),
+                      leading: const Icon(
+                        Icons.add_rounded,
+                        color: Palette.tangerineDeep,
+                      ),
                       title: Text(L10n.t('logs.custom')),
                       subtitle: Text(L10n.t('logs.customHint')),
                       onTap: () {
@@ -306,7 +319,7 @@ class _LogsScreenState extends State<LogsScreen> {
       _toast(L10n.t('logs.exported', {'path': saved}));
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -318,7 +331,7 @@ class _LogsScreenState extends State<LogsScreen> {
   @override
   Widget build(BuildContext context) {
     final visible = _visibleLines;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(L10n.t('logs.title')),
         actions: [
@@ -369,8 +382,10 @@ class _LogsScreenState extends State<LogsScreen> {
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: (_live ? Palette.pine : context.textSoft)
                           .withValues(alpha: 0.12),
@@ -411,7 +426,8 @@ class _LogsScreenState extends State<LogsScreen> {
                 FilterPill(
                   label: L10n.t('logs.errorLevel'),
                   color: Palette.rose,
-                  active: _levels.contains(LogLevel.error) &&
+                  active:
+                      _levels.contains(LogLevel.error) &&
                       _levels.length < LogLevel.values.length,
                   onTap: () => _toggleLevel(LogLevel.error),
                 ),
@@ -419,7 +435,8 @@ class _LogsScreenState extends State<LogsScreen> {
                 FilterPill(
                   label: L10n.t('logs.warningLevel'),
                   color: Palette.tangerineDeep,
-                  active: _levels.contains(LogLevel.warning) &&
+                  active:
+                      _levels.contains(LogLevel.warning) &&
                       _levels.length < LogLevel.values.length,
                   onTap: () => _toggleLevel(LogLevel.warning),
                 ),
@@ -427,7 +444,8 @@ class _LogsScreenState extends State<LogsScreen> {
                 FilterPill(
                   label: L10n.t('logs.infoLevel'),
                   color: Palette.pine,
-                  active: _levels.contains(LogLevel.info) &&
+                  active:
+                      _levels.contains(LogLevel.info) &&
                       _levels.length < LogLevel.values.length,
                   onTap: () => _toggleLevel(LogLevel.info),
                 ),
@@ -435,7 +453,8 @@ class _LogsScreenState extends State<LogsScreen> {
                 FilterPill(
                   label: 'Debug',
                   color: Palette.lavender,
-                  active: _levels.contains(LogLevel.debug) &&
+                  active:
+                      _levels.contains(LogLevel.debug) &&
                       _levels.length < LogLevel.values.length,
                   onTap: () => _toggleLevel(LogLevel.debug),
                 ),
@@ -476,33 +495,34 @@ class _LogsScreenState extends State<LogsScreen> {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFF211E1B),
+                color: const Color(0xFF0B1220),
                 borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
               ),
               child: _loading && _lines.isEmpty
                   ? const Center(
                       child: CircularProgressIndicator(
                         strokeWidth: 2.4,
-                        color: Palette.tangerine,
+                        color: Glass.lime,
                       ),
                     )
                   : visible.isEmpty
-                      ? Center(
-                          child: Text(
-                            L10n.t('logs.empty'),
-                            style: const TextStyle(
-                              color: Color(0xFF9C9188),
-                              fontSize: 12,
-                            ),
-                          ),
-                        )
-                      : ListView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 18),
-                          itemCount: visible.length,
-                          itemBuilder: (context, index) =>
-                              _LogRow(line: visible[index]),
+                  ? Center(
+                      child: Text(
+                        L10n.t('logs.empty'),
+                        style: const TextStyle(
+                          color: Color(0xFF8FA0C4),
+                          fontSize: 12,
                         ),
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 18),
+                      itemCount: visible.length,
+                      itemBuilder: (context, index) =>
+                          _LogRow(line: visible[index]),
+                    ),
             ),
           ),
           SafeArea(
@@ -521,23 +541,23 @@ class _LogsScreenState extends State<LogsScreen> {
                         size: 19,
                       ),
                       label: Text(
-                        _live ? L10n.t('logs.followStopped') : L10n.t('logs.live'),
+                        _live
+                            ? L10n.t('logs.followStopped')
+                            : L10n.t('logs.live'),
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor:
-                            _live ? Palette.rose : Palette.pine,
+                        backgroundColor: _live ? Palette.rose : Palette.pine,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
-                    tooltip:
-                        _paused ? L10n.t('logs.resume') : L10n.t('logs.pause'),
+                    tooltip: _paused
+                        ? L10n.t('logs.resume')
+                        : L10n.t('logs.pause'),
                     onPressed: () => setState(() => _paused = !_paused),
                     icon: Icon(
-                      _paused
-                          ? Icons.play_arrow_rounded
-                          : Icons.pause_rounded,
+                      _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -584,11 +604,11 @@ class _LogRow extends StatelessWidget {
   const _LogRow({required this.line});
 
   static Color _color(LogLevel level) => switch (level) {
-        LogLevel.error => const Color(0xFFFF8F8F),
-        LogLevel.warning => const Color(0xFFFFCF70),
-        LogLevel.debug => const Color(0xFF9D8DF0),
-        LogLevel.info => const Color(0xFFC9E8D4),
-      };
+    LogLevel.error => const Color(0xFFFF8F8F),
+    LogLevel.warning => const Color(0xFFFFCF70),
+    LogLevel.debug => const Color(0xFF9D8DF0),
+    LogLevel.info => const Color(0xFFC9E8D4),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -597,8 +617,8 @@ class _LogRow extends StatelessWidget {
     final short = stamp == null
         ? ''
         : stamp.contains('T')
-            ? stamp.split('T').last
-            : stamp;
+        ? stamp.split('T').last
+        : stamp;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
@@ -621,7 +641,7 @@ class _LogRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Color(0xFF6E655E),
+                  color: Color(0xFF7C8BAE),
                   fontFamily: 'monospace',
                   fontSize: 8.5,
                 ),

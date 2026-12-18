@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/ops_models.dart';
 import 'remote_file_service.dart';
+import '../core/format.dart';
 
 /// Antrean transfer SFTP global.
 ///
@@ -27,8 +28,7 @@ class TransferQueue extends ChangeNotifier {
 
   bool get isRunning => _running;
 
-  int get activeCount =>
-      _jobs.where((job) => job.status.active).length;
+  int get activeCount => _jobs.where((job) => job.status.active).length;
 
   int get queuedCount =>
       _jobs.where((job) => job.status == TransferStatus.queued).length;
@@ -41,11 +41,9 @@ class TransferQueue extends ChangeNotifier {
     _files = null;
   }
 
-  String _nextId() =>
-      '${DateTime.now().microsecondsSinceEpoch}-${_sequence++}';
+  String _nextId() => '${DateTime.now().microsecondsSinceEpoch}-${_sequence++}';
 
-  static String _baseName(String path) =>
-      path.split(RegExp(r'[\\/]')).last;
+  static String _baseName(String path) => path.split(RegExp(r'[\\/]')).last;
 
   Future<TransferJob> enqueueUpload(String localPath, String remoteDir) async {
     final name = _baseName(localPath);
@@ -170,10 +168,9 @@ class TransferQueue extends ChangeNotifier {
 
   void _pump() {
     if (_running) return;
-    final next = _jobs
-        .where((job) => job.status == TransferStatus.queued)
-        .toList()
-      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final next =
+        _jobs.where((job) => job.status == TransferStatus.queued).toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     if (next.isEmpty) return;
     _running = true;
     _drain();
@@ -182,10 +179,9 @@ class TransferQueue extends ChangeNotifier {
   Future<void> _drain() async {
     try {
       while (true) {
-        final next = _jobs
-            .where((job) => job.status == TransferStatus.queued)
-            .toList()
-          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        final next =
+            _jobs.where((job) => job.status == TransferStatus.queued).toList()
+              ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
         if (next.isEmpty) break;
         await _run(next.first);
       }
@@ -196,7 +192,10 @@ class TransferQueue extends ChangeNotifier {
   }
 
   void _progress(TransferJob job, int bytes) {
-    job.transferredBytes = bytes.clamp(0, job.totalBytes > 0 ? job.totalBytes : bytes);
+    job.transferredBytes = bytes.clamp(
+      0,
+      job.totalBytes > 0 ? job.totalBytes : bytes,
+    );
     final now = DateTime.now();
     if (now.difference(_lastNotify).inMilliseconds >= 120) {
       _lastNotify = now;
@@ -278,8 +277,9 @@ class TransferQueue extends ChangeNotifier {
       } else {
         job
           ..status = TransferStatus.done
-          ..transferredBytes =
-              job.totalBytes > 0 ? job.totalBytes : job.transferredBytes
+          ..transferredBytes = job.totalBytes > 0
+              ? job.totalBytes
+              : job.transferredBytes
           ..finishedAt = DateTime.now();
       }
     } catch (e) {
@@ -294,7 +294,7 @@ class TransferQueue extends ChangeNotifier {
       } else {
         job
           ..status = TransferStatus.failed
-          ..error = '$e'
+          ..error = errText(e)
           ..finishedAt = DateTime.now();
       }
     }

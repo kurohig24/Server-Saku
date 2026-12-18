@@ -35,20 +35,20 @@ class LogSource {
   );
 
   factory LogSource.journal(ServiceDef service) => LogSource(
-        id: 'unit:${service.unit}',
-        label: service.name,
-        subtitle: service.unit,
-        kind: LogSourceKind.journal,
-        target: service.unit,
-      );
+    id: 'unit:${service.unit}',
+    label: service.name,
+    subtitle: service.unit,
+    kind: LogSourceKind.journal,
+    target: service.unit,
+  );
 
   factory LogSource.command(ServiceDef service) => LogSource(
-        id: 'cmd:${service.unit}',
-        label: service.name,
-        subtitle: service.unit,
-        kind: LogSourceKind.command,
-        target: service.logCommand,
-      );
+    id: 'cmd:${service.unit}',
+    label: service.name,
+    subtitle: service.unit,
+    kind: LogSourceKind.command,
+    target: service.logCommand,
+  );
 
   factory LogSource.file(String path) {
     final parts = path.split('/').where((e) => e.isNotEmpty).toList();
@@ -71,8 +71,8 @@ class LogSource {
       final source = service.isCustom && service.logCommand.isNotEmpty
           ? LogSource.command(service)
           : (RegExp(r'^[A-Za-z0-9_.@:-]+$').hasMatch(service.unit)
-              ? LogSource.journal(service)
-              : null);
+                ? LogSource.journal(service)
+                : null);
       if (source == null || !seen.add(source.id)) continue;
       list.add(source);
     }
@@ -122,16 +122,15 @@ class LogService {
 
   Future<RemoteCommand> follow(LogSource source) {
     final command = switch (source.kind) {
-      LogSourceKind.system =>
-        'journalctl -f -n 0 --no-pager -o short-iso 2>&1',
+      LogSourceKind.system => 'journalctl -f -n 0 --no-pager -o short-iso 2>&1',
       LogSourceKind.journal =>
         'journalctl -u ${SshService.quote(source.target)} -f -n 0 '
             '--no-pager -o short-iso 2>&1',
       LogSourceKind.file =>
         'tail -n 0 -F -- ${SshService.quote(_safePath(source.target))} 2>&1',
       LogSourceKind.command => throw StateError(
-          'Sumber ini tidak mendukung live tail. Gunakan muat ulang.',
-        ),
+        'Sumber ini tidak mendukung live tail. Gunakan muat ulang.',
+      ),
     };
     return ssh.streamCommand(command);
   }
@@ -161,7 +160,8 @@ class DockerService {
   }
 
   static String _container(String name) {
-    if (!_name.hasMatch(name)) throw ArgumentError('Nama container tidak valid.');
+    if (!_name.hasMatch(name))
+      throw ArgumentError('Nama container tidak valid.');
     return SshService.quote(name);
   }
 
@@ -186,7 +186,7 @@ class DockerService {
         available: false,
         error: info.toLowerCase().contains('permission denied')
             ? 'Akun SSH ini tidak punya izin Docker. Tambahkan ke grup docker '
-                'atau jalankan sebagai root.'
+                  'atau jalankan sebagai root.'
             : 'Daemon Docker tidak berjalan.',
       );
     }
@@ -203,9 +203,9 @@ class DockerService {
         final item = jsonDecode(trimmed) as Map<String, dynamic>;
         final state = (item['State'] ?? '').toString();
         final labels = (item['Labels'] ?? '').toString();
-        final project = RegExp(r'(?:^|,)com\.docker\.compose\.project=([^,]+)')
-            .firstMatch(labels)
-            ?.group(1);
+        final project = RegExp(
+          r'(?:^|,)com\.docker\.compose\.project=([^,]+)',
+        ).firstMatch(labels)?.group(1);
         containers.add(
           DockerContainer(
             id: (item['ID'] ?? '').toString(),
@@ -280,9 +280,7 @@ class DockerService {
     );
     if (output.trim().startsWith('[')) {
       // docker compose ls mengeluarkan satu array JSON.
-      return output
-          .substring(output.indexOf('['))
-          .trim();
+      return output.substring(output.indexOf('[')).trim();
     }
     final legacy = await _run(
       "docker-compose ls --format json 2>&1",
@@ -358,17 +356,16 @@ class DockerService {
     );
   }
 
-  Future<String> pruneImages() => _run(
-        'docker image prune -af 2>&1',
-        timeout: const Duration(minutes: 2),
-      );
+  Future<String> pruneImages() =>
+      _run('docker image prune -af 2>&1', timeout: const Duration(minutes: 2));
 
-  Future<String> pruneVolumes() => _run(
-        'docker volume prune -f 2>&1',
-        timeout: const Duration(minutes: 2),
-      );
+  Future<String> pruneVolumes() =>
+      _run('docker volume prune -f 2>&1', timeout: const Duration(minutes: 2));
 
-  Future<String> composeAction(String action, DockerComposeProject project) async {
+  Future<String> composeAction(
+    String action,
+    DockerComposeProject project,
+  ) async {
     const allowed = {'up', 'down', 'restart'};
     if (!allowed.contains(action) || !_project.hasMatch(project.name)) {
       throw ArgumentError('Aksi compose tidak valid.');
@@ -413,9 +410,13 @@ class DockerService {
       throw ArgumentError('File compose terlalu besar.');
     }
     final encoded = base64Encode(utf8.encode(content));
-    final command = 'printf %s ${SshService.quote(encoded)} | '
+    final command =
+        'printf %s ${SshService.quote(encoded)} | '
         'base64 -d > ${SshService.quote(path)}';
-    final output = await _run('$command 2>&1', timeout: const Duration(seconds: 40));
+    final output = await _run(
+      '$command 2>&1',
+      timeout: const Duration(seconds: 40),
+    );
     if (output.toLowerCase().contains('permission denied')) {
       return ssh.runSudo(command, timeout: const Duration(seconds: 40));
     }
@@ -423,16 +424,13 @@ class DockerService {
   }
 
   Future<String> validateCompose(String path) => _run(
-        'docker compose -f ${SshService.quote(path)} config -q 2>&1',
-        timeout: const Duration(seconds: 40),
-      );
+    'docker compose -f ${SshService.quote(path)} config -q 2>&1',
+    timeout: const Duration(seconds: 40),
+  );
 
   // ── Container file browser ───────────────────────────────────────────────
 
-  Future<List<ContainerFile>> containerFiles(
-    String name,
-    String path,
-  ) async {
+  Future<List<ContainerFile>> containerFiles(String name, String path) async {
     final clean = path.trim().isEmpty ? '/' : path.trim();
     final script = 'ls -la -- "\$1" 2>&1';
     final output = await _run(
@@ -453,12 +451,14 @@ class DockerService {
       final full = clean == '/'
           ? '/$entryName'
           : '${clean.replaceAll(RegExp(r'/+$'), '')}/$entryName';
-      files.add(ContainerFile(
-        name: entryName,
-        path: full,
-        isDir: isDir,
-        size: int.tryParse(match.group(2)!),
-      ));
+      files.add(
+        ContainerFile(
+          name: entryName,
+          path: full,
+          isDir: isDir,
+          size: int.tryParse(match.group(2)!),
+        ),
+      );
     }
     files.sort((a, b) {
       if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
@@ -468,9 +468,9 @@ class DockerService {
   }
 
   Future<String> readContainerFile(String name, String path) => _run(
-        'docker exec ${_container(name)} cat -- ${SshService.quote(path)} 2>&1',
-        timeout: const Duration(seconds: 45),
-      );
+    'docker exec ${_container(name)} cat -- ${SshService.quote(path)} 2>&1',
+    timeout: const Duration(seconds: 45),
+  );
 
   Future<String> writeContainerFile(
     String name,
@@ -482,21 +482,22 @@ class DockerService {
     }
     final encoded = base64Encode(utf8.encode(content));
     final script = 'base64 -d > "\$1"';
-    final command = 'printf %s ${SshService.quote(encoded)} | '
+    final command =
+        'printf %s ${SshService.quote(encoded)} | '
         'docker exec -i ${_container(name)} sh -c ${SshService.quote(script)} '
         'sh ${SshService.quote(path)}';
     return _run(command, timeout: const Duration(seconds: 45));
   }
 
   Future<String> deleteContainerPath(String name, String path) => _run(
-        'docker exec ${_container(name)} rm -rf -- ${SshService.quote(path)} 2>&1',
-        timeout: const Duration(seconds: 45),
-      );
+    'docker exec ${_container(name)} rm -rf -- ${SshService.quote(path)} 2>&1',
+    timeout: const Duration(seconds: 45),
+  );
 
   Future<String> createContainerDir(String name, String path) => _run(
-        'docker exec ${_container(name)} mkdir -p -- ${SshService.quote(path)} 2>&1',
-        timeout: const Duration(seconds: 40),
-      );
+    'docker exec ${_container(name)} mkdir -p -- ${SshService.quote(path)} 2>&1',
+    timeout: const Duration(seconds: 40),
+  );
 }
 
 class ProcessService {
@@ -514,9 +515,7 @@ class ProcessService {
         'ps -eo pid=,ppid=,user=,pcpu=,pmem=,rss=,etime=,args= --sort=-pcpu',
         timeout: const Duration(seconds: 30),
       ),
-      ssh.run(
-        'pgrep -u "\$(id -u)" -x sshd 2>/dev/null | tr "\\n" ","; true',
-      ),
+      ssh.run('pgrep -u "\$(id -u)" -x sshd 2>/dev/null | tr "\\n" ","; true'),
       ssh.run('ps -e --no-headers 2>/dev/null | wc -l'),
     ]);
     final processes = <ProcessInfo>[];
@@ -569,7 +568,11 @@ class ProcessService {
       criticalNames.contains(process.name.toLowerCase()) ||
       process.command.contains('[kworker');
 
-  Future<String> kill(int pid, {bool force = false, bool confirm = false}) async {
+  Future<String> kill(
+    int pid, {
+    bool force = false,
+    bool confirm = false,
+  }) async {
     if (pid <= 1) throw ArgumentError('PID ini tidak boleh dihentikan.');
     if (!confirm) throw ArgumentError('Konfirmasi kill diperlukan.');
     final signal = force ? 'KILL' : 'TERM';

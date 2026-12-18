@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -16,11 +17,8 @@ import 'ai_chat_screen.dart';
 import 'hermes_settings_screen.dart';
 
 class _HermesMessage {
-  _HermesMessage(
-    this.isUser, {
-    required this.text,
-    this.loading = false,
-  }) : time = DateTime.now();
+  _HermesMessage(this.isUser, {required this.text, this.loading = false})
+    : time = DateTime.now();
 
   final bool isUser;
   final DateTime time;
@@ -67,7 +65,8 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
     super.initState();
     final state = context.read<AppState>();
     _api = HermesApi(state.ssh, reconnect: state.reconnect);
-    _serverKey = state.serverKey ??
+    _serverKey =
+        state.serverKey ??
         '${state.profile?.host ?? 'unknown'}:${state.profile?.port ?? 22}';
     _handoff = widget.initialContext.trim();
     _loadStatus();
@@ -101,17 +100,19 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
         _loading = false;
       });
       if (status.installed && _messages.isEmpty) {
-        _messages.add(_HermesMessage(
-          false,
-          text: status.configured
-              ? L10n.t('hermes.welcome', {'model': status.model})
-              : L10n.t('hermes.needConfig'),
-        ));
+        _messages.add(
+          _HermesMessage(
+            false,
+            text: status.configured
+                ? L10n.t('hermes.welcome', {'model': status.model})
+                : L10n.t('hermes.needConfig'),
+          ),
+        );
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -186,7 +187,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
     } catch (e) {
       close();
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       log.dispose();
       if (mounted) setState(() => _installing = false);
@@ -315,7 +316,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
         await _loadStatus();
       } catch (e) {
         if (!mounted) return;
-        snack(context, L10n.t('common.failed', {'error': '$e'}));
+        snack(context, L10n.t('common.failed', {'error': errText(e)}));
       }
     }
     model.dispose();
@@ -363,9 +364,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
     );
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AiChatScreen(initialContext: summary),
-      ),
+      MaterialPageRoute(builder: (_) => AiChatScreen(initialContext: summary)),
     );
   }
 
@@ -394,10 +393,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
     try {
       final redaction = AiRedactor.redact(prompt);
       if (redaction.count > 0 && mounted) {
-        snack(
-          context,
-          L10n.t('ai.redacted', {'count': '${redaction.count}'}),
-        );
+        snack(context, L10n.t('ai.redacted', {'count': '${redaction.count}'}));
       }
       final contextText = await AiServerContext.build(context.read<AppState>());
       final prefixes = [
@@ -449,7 +445,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
       if (!mounted) return;
       setState(() {
         reply
-          ..text = L10n.t('common.failed', {'error': '$e'})
+          ..text = L10n.t('common.failed', {'error': errText(e)})
           ..loading = false;
       });
     } finally {
@@ -469,12 +465,14 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
       _messages.clear();
       _sessionId = null;
       _handoff = '';
-      _messages.add(_HermesMessage(
-        false,
-        text: _status.configured
-            ? L10n.t('hermes.welcome', {'model': _status.model})
-            : L10n.t('hermes.needConfig'),
-      ));
+      _messages.add(
+        _HermesMessage(
+          false,
+          text: _status.configured
+              ? L10n.t('hermes.welcome', {'model': _status.model})
+              : L10n.t('hermes.needConfig'),
+        ),
+      );
     });
   }
 
@@ -491,7 +489,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: const Text('Hermes'),
         actions: [
@@ -519,9 +517,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
           IconButton(
             tooltip: L10n.t('hermes.settings'),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const HermesSettingsScreen(),
-              ),
+              MaterialPageRoute(builder: (_) => const HermesSettingsScreen()),
             ),
             icon: const Icon(Icons.tune_rounded),
           ),
@@ -535,8 +531,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               itemCount: _messages.length,
-              itemBuilder: (context, index) =>
-                  _bubble(_messages[index]),
+              itemBuilder: (context, index) => _bubble(_messages[index]),
             ),
           ),
           _inputBar(),
@@ -654,9 +649,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
               ? Palette.neoYellow
               : (context.isDark ? Palette.surfaceDark : Palette.neoPink),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: context.border.withValues(alpha: 0.5),
-          ),
+          border: Border.all(color: context.border.withValues(alpha: 0.5)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,10 +694,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                   SizedBox(width: 8),
-                  Text(
-                    'Hermes berpikir…',
-                    style: TextStyle(fontSize: 11.5),
-                  ),
+                  Text('Hermes berpikir…', style: TextStyle(fontSize: 11.5)),
                 ],
               )
             else
@@ -713,13 +703,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
                 style: const TextStyle(fontSize: 13, height: 1.45),
               ),
             const SizedBox(height: 4),
-            Text(
-              time,
-              style: TextStyle(
-                fontSize: 9,
-                color: context.textSoft,
-              ),
-            ),
+            Text(time, style: TextStyle(fontSize: 9, color: context.textSoft)),
           ],
         ),
       ),
@@ -743,10 +727,7 @@ class _HermesChatScreenState extends State<HermesChatScreen> {
                 textInputAction: TextInputAction.newline,
                 decoration: InputDecoration(
                   hintText: L10n.t('hermes.hint'),
-                  prefixIcon: const Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 20,
-                  ),
+                  prefixIcon: const Icon(Icons.auto_awesome_rounded, size: 20),
                 ),
               ),
             ),

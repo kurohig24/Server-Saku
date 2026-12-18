@@ -3,7 +3,7 @@
     android:description="@string/widget_description"
     android:initialLayout="@layout/serversaku_widget"
     android:minWidth="250dp"
-    android:minHeight="110dp"
+    android:minHeight="118dp"
     android:previewImage="@drawable/widget_cat_status"
     android:previewLayout="@layout/serversaku_widget"
     android:resizeMode="horizontal|vertical"

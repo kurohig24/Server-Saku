@@ -1,4 +1,5 @@
 import 'ssh_service.dart';
+import '../core/format.dart';
 
 class SslCert {
   final String name;
@@ -81,12 +82,14 @@ class SslAutoService {
 
     void flush() {
       if (name.isEmpty) return;
-      certs.add(SslCert(
-        name: name,
-        domains: List.unmodifiable(domains),
-        expiry: expiry,
-        path: path,
-      ));
+      certs.add(
+        SslCert(
+          name: name,
+          domains: List.unmodifiable(domains),
+          expiry: expiry,
+          path: path,
+        ),
+      );
       name = '';
       domains.clear();
       expiry = '';
@@ -99,9 +102,7 @@ class SslAutoService {
         flush();
         name = text.substring('Certificate Name:'.length).trim();
       } else if (text.startsWith('Domains:')) {
-        domains.addAll(parseDomains(
-          text.substring('Domains:'.length),
-        ));
+        domains.addAll(parseDomains(text.substring('Domains:'.length)));
       } else if (text.startsWith('Expiry Date:')) {
         expiry = text.substring('Expiry Date:'.length).trim();
       } else if (text.startsWith('Certificate Path:')) {
@@ -130,7 +131,7 @@ echo 'C:END'
     try {
       out = await ssh.runSudo(script, timeout: const Duration(seconds: 60));
     } catch (e) {
-      return SslOverview(error: '$e');
+      return SslOverview(error: errText(e));
     }
     var installed = false;
     var timer = false;
@@ -180,10 +181,7 @@ echo 'C:END'
     );
   }
 
-  Future<String> issue({
-    required String domain,
-    String email = '',
-  }) async {
+  Future<String> issue({required String domain, String email = ''}) async {
     final clean = domain.trim();
     if (clean.isEmpty) throw StateError('Domain kosong.');
     final args = <String>[

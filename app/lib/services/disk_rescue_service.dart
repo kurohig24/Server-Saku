@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../services/audit_service.dart';
 import 'ssh_service.dart';
+import '../core/format.dart';
 
 class DiskSpace {
   final int totalKb;
@@ -320,7 +321,7 @@ class DiskRescueService {
 
       return DiskScanResult(space: space, candidates: candidates);
     } catch (e) {
-      return DiskScanResult(error: '$e');
+      return DiskScanResult(error: errText(e));
     }
   }
 

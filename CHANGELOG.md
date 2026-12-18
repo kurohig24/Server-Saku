@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.0 (37) — 2026-12-18
+
+- **Website Wizard (Nginx)** — buat situs **reverse proxy**, **statis**, atau **PHP-FPM** langsung dari HP. Socket PHP-FPM dideteksi otomatis, document root dan halaman awal dibuat, path socket divalidasi (menolak `..`), dan `fastcgi_pass` memakai prefix `unix:` yang benar.
+- **SSL & log per situs** — terbitkan Let's Encrypt sekali ketuk untuk situs yang baru dibuat, lalu lihat log akses/error masing-masing situs dari bottom sheet.
+- **Deploy App sekali ketuk** — katalog 12 aplikasi Docker Compose (n8n, Uptime Kuma, Gitea, WordPress, Nextcloud, Portainer, Grafana, Node-RED, Vaultwarden, Ghost, Metabase, code-server). Cek Docker/Compose, saran port bebas, sandi acak, folder data `./data` yang dibuat dan diberi izin tulis, reverse proxy + SSL opsional, serta daftar app terpasang dengan start/stop/restart/log/hapus.
+- **Cek Domain & DNS tanpa SSH** — A/AAAA/CNAME lewat DNS-over-HTTPS Cloudflare, Google, dan AdGuard beserta perbandingan propagasi dan latensi; TXT/MX, SPF, DKIM (8 selector umum), dan DMARC; masa berlaku domain + registrar lewat RDAP; masa berlaku sertifikat TLS port 443 dengan parser DER X.509 bawaan (tanpa paket tambahan).
+- **Pengingat Perpanjangan** — simpan item VPS, domain, dan SSL dengan tanggal jatuh tempo, opsi pengingat 3/7/14/30 hari, dan catatan. Notifikasi dicek sekali sehari per item, menghormati jam tenang, dan aksi **Lihat pengingat** membuka layar pengingat.
+- **Splash lebih cepat** — bootstrap paralel dengan timeout per pembacaan, progress ditahan di 92% sampai data siap, batas keras 6 detik, dan tugas latar belakang (cek update, audit, pengingat) dijalankan setelah UI tampil.
+- **UI glassmorphism hangat** — Bricolage Grotesque + DM Sans, palet kaca terang/gelap, ikon launcher & widget diperbarui, dan halaman pratinjau untuk QA visual.
+- 169 tes lulus (termasuk tes baru untuk deploy, DNS/X.509, pengingat, dan wizard Nginx); `flutter analyze` tanpa error/warning.
+
 ## 1.15.0 (36) — 2026-12-16
 
 - **Konteks server otomatis + redaksi rahasia** — ringkasan profil, metrik terakhir, layanan, domain, alert, ambang, dan catatan server disisipkan ke prompt. Password, token, bearer, private key, SSH key, dan kredensial URL disamarkan sebelum dikirim ke AI.

@@ -42,6 +42,10 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **App Store 2.0** — 33 paket server dalam 9 kategori, pencarian, filter terpasang/update, versi terpasang & status service, detail aplikasi + dokumentasi, update WP-CLI/Composer, segarkan indeks repo, deteksi konflik, dan copot dengan opsi hapus konfigurasi.
 - **VPS Doctor** — satu ketukan untuk memeriksa load, memori, swap, disk & inode, service gagal, update, reboot, container tidak sehat, NTP, OOM, dan error journal, dengan skor 0–100.
 - **SSL & domain monitor** — masa berlaku sertifikat, status HTTP, redirect, HSTS, dan issuer per domain; domain disimpan per server dan dicek otomatis di latar belakang.
+- **Website Wizard (Nginx)** — buat situs reverse proxy, statis, atau PHP-FPM dengan deteksi socket PHP, SSL Let's Encrypt sekali ketuk, dan log akses/error per situs.
+- **Deploy App sekali ketuk** — 12 aplikasi Docker Compose (n8n, WordPress, Nextcloud, Gitea, Portainer, Grafana, dll.) dengan port otomatis, sandi acak, folder data siap tulis, reverse proxy/SSL opsional, dan kontrol container dari HP.
+- **Cek Domain & DNS tanpa SSH** — A/AAAA/CNAME beserta propagasi Cloudflare, Google, dan AdGuard; TXT/MX, SPF/DKIM/DMARC, kedaluwarsa domain lewat RDAP, dan sertifikat TLS langsung dari perangkat.
+- **Pengingat perpanjangan** — catat jatuh tempo VPS, domain, dan SSL; notifikasi sekali sehari saat masa pengingat tiba, menghormati jam tenang, dengan aksi cepat membuka daftar pengingat.
 - **Panel keamanan** — firewall, fail2ban, kebijakan SSH root/password, login gagal 24 jam, login terakhir, port terbuka, update tertunda, dan skor risiko.
 - **Antrean transfer SFTP** — unggah/unduh berurutan dengan progres, jeda, lanjutkan dari offset, retry, batal, dan layar antrean khusus.
 - **Archive manager** — lihat isi, ekstrak, dan kompres `.zip/.tar/.tar.gz/.tar.bz2/.tar.xz/.7z/.gz` langsung dari file manager.
@@ -54,7 +58,8 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Widget & Quick Settings tile** — status server terakhir di home screen, tile status di panel Quick Settings, dan tombol pasang tile otomatis di Android 13+.
 - **Personalisasi** — Material You dinamis, mode gelap, bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
-- **Baru di 1.14.0** — Playbooks/runbook dengan template dan variabel, aksi alert langsung dari notifikasi, dan Disk Rescue dengan pemindaian ruang + pembersihan teraudit.
+- **Baru di 1.16.0** — Website Wizard (statis/PHP/proxy + SSL + log per situs), deploy 12 aplikasi Docker Compose sekali ketuk, cek Domain & DNS tanpa SSH, pengingat perpanjangan VPS/domain/SSL, splash lebih cepat (maks. 6 detik), serta UI glassmorphism hangat.
+- **1.14.0** — Playbooks/runbook dengan template dan variabel, aksi alert langsung dari notifikasi, dan Disk Rescue dengan pemindaian ruang + pembersihan teraudit.
 - **1.13.0** — App Control Center, agen AI kedua (Hermes), pusat backup, auto-install SSL, push alert per kanal, dan tunnel web.
 - **1.11.0** — App Store 2.0: 33 aplikasi, kategori, filter, versi & status service, detail aplikasi, update tool custom, purge, dan pre-install check.
 - **Baru di 1.6.8** — Bubble AI Assistant fase tidak lagi menampilkan indikator menulis/fase lama setelah proses selesai.

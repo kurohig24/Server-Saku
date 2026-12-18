@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/format.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -112,7 +113,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(L10n.t('widgetSettings.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
@@ -127,6 +128,12 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
             host: state.profile?.address ?? '-',
             online: state.isConnected,
             point: _lastPoint,
+            uptime: state.lastMetrics == null
+                ? '—'
+                : Fmt.uptime(
+                    state.lastMetrics!.uptime,
+                    english: L10n.current == AppLanguage.en,
+                  ),
             nextBackup:
                 '${state.backupHour.toString().padLeft(2, '0')}:${state.backupMinute.toString().padLeft(2, '0')}',
           ),
@@ -203,11 +210,11 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                                     : L10n.t('widgetSettings.tileInactive'),
                                 style: context.theme.textTheme.bodyLarge
                                     ?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: _tileAdded
-                                      ? Palette.pine
-                                      : context.textSoft,
-                                ),
+                                      fontWeight: FontWeight.w800,
+                                      color: _tileAdded
+                                          ? Palette.pine
+                                          : context.textSoft,
+                                    ),
                               ),
                             ],
                           ),
@@ -235,8 +242,10 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.add_to_home_screen_rounded,
-                            size: 19),
+                        : const Icon(
+                            Icons.add_to_home_screen_rounded,
+                            size: 19,
+                          ),
                     label: Text(L10n.t('widgetSettings.requestTile')),
                   ),
                 ),
@@ -245,7 +254,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                   Text(
                     L10n.t('widgetSettings.requestTileUnsupported'),
                     style: context.theme.textTheme.bodySmall?.copyWith(
-                      color: Palette.tangerineDeep,
+                      color: context.textSoft,
                       fontSize: 10.5,
                     ),
                   ),
@@ -304,6 +313,7 @@ class _WidgetPreview extends StatelessWidget {
     required this.host,
     required this.online,
     required this.point,
+    required this.uptime,
     required this.nextBackup,
   });
 
@@ -311,108 +321,188 @@ class _WidgetPreview extends StatelessWidget {
   final String host;
   final bool online;
   final HealthPoint? point;
+  final String uptime;
   final String nextBackup;
 
   @override
   Widget build(BuildContext context) {
+    final onlineBg = online ? const Color(0xFFDFF4E7) : const Color(0xFFFFE3E1);
+    final onlineFg = online ? const Color(0xFF1E7A36) : const Color(0xFFA32C2C);
+    final statusText = online
+        ? L10n.t('common.online')
+        : L10n.t('common.offline');
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF0B4E78), Color(0xFF0F668F)],
+          colors: [Color(0xFFFFFDF8), Color(0xFFFFF0DE)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE9D8C1)),
+        boxShadow: const [
           BoxShadow(
-            color: const Color(0xFF0B4E78).withValues(alpha: 0.32),
-            offset: const Offset(0, 12),
-            blurRadius: 26,
+            color: Color(0x269A6A3D),
+            blurRadius: 24,
+            offset: Offset(0, 12),
           ),
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Palette.cream,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
+              Container(
+                width: 38,
+                height: 38,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFDF8),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFEFE1CD)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  'assets/icon/cat.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.pets_rounded,
+                    size: 20,
+                    color: Palette.tangerineDeep,
                   ),
                 ),
               ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF1A1817),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      host,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF8A7A68),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: online
-                      ? Palette.neoGreen
-                      : Palette.neoYellow.withValues(alpha: 0.9),
+                  color: onlineBg,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(
-                  online ? 'Online' : 'Offline',
-                  style: const TextStyle(
-                    color: Palette.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 10,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: onlineFg,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      statusText,
+                      style: TextStyle(
+                        color: onlineFg,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 9.5,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            host,
-            style: const TextStyle(color: Color(0xFFB8D8EA), fontSize: 11),
-          ),
-          const SizedBox(height: 12),
-          _PreviewBar(
-            label: L10n.t('widgetSettings.cpu'),
-            value: point?.cpu ?? 0,
-            color: Palette.neoYellow,
-          ),
-          const SizedBox(height: 6),
-          _PreviewBar(
-            label: L10n.t('widgetSettings.mem'),
-            value: point?.mem ?? 0,
-            color: Palette.neoGreen,
-          ),
-          const SizedBox(height: 6),
-          _PreviewBar(
-            label: L10n.t('widgetSettings.disk'),
-            value: point?.disk ?? 0,
-            color: Palette.neoPink,
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.schedule_rounded,
-                  size: 13, color: Color(0xFFB8D8EA)),
-              const SizedBox(width: 4),
               Expanded(
-                child: Text(
-                  L10n.t('dash.nextBackup') + ': $nextBackup',
-                  style: const TextStyle(
-                      color: Color(0xFFB8D8EA), fontSize: 10),
+                child: _PreviewMetric(
+                  label: L10n.t('widgetSettings.cpu'),
+                  value: point?.cpu ?? 0,
+                  background: const Color(0xFFFFE7D2),
+                  border: const Color(0xFFF3CFAE),
+                  labelColor: const Color(0xFF9A5A2E),
+                  bar: const Color(0xFFF08A3C),
                 ),
               ),
-              if (point != null)
-                Text(
-                  '${point!.cpu.toStringAsFixed(0)}% • '
-                  '${point!.mem.toStringAsFixed(0)}% • '
-                  '${point!.disk.toStringAsFixed(0)}%',
-                  style: const TextStyle(
-                      color: Color(0xFFB8D8EA), fontSize: 10),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _PreviewMetric(
+                  label: L10n.t('widgetSettings.mem'),
+                  value: point?.mem ?? 0,
+                  background: const Color(0xFFDFF4E7),
+                  border: const Color(0xFFBFE3CE),
+                  labelColor: const Color(0xFF2E6B36),
+                  bar: const Color(0xFF2F9D74),
                 ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _PreviewMetric(
+                  label: L10n.t('widgetSettings.disk'),
+                  value: point?.disk ?? 0,
+                  background: const Color(0xFFE6EBFF),
+                  border: const Color(0xFFCBD6FB),
+                  labelColor: const Color(0xFF3B5C91),
+                  bar: const Color(0xFF5B7CFF),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Row(
+            children: [
+              Flexible(
+                child: _PreviewChip(
+                  text: '${L10n.t('widgetSettings.uptime')} $uptime',
+                  background: const Color(0xFFFFFDF9),
+                  border: const Color(0xFFEFE1CD),
+                  foreground: const Color(0xFF6A4A2E),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  L10n.t('widgetSettings.updatedNow'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFF8E7B66),
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: _PreviewChip(
+                  text: L10n.t('widgetSettings.backupAt', {'time': nextBackup}),
+                  background: const Color(0xFFFFF2CF),
+                  border: const Color(0xFFF2DEA6),
+                  foreground: const Color(0xFF7A5B10),
+                ),
+              ),
             ],
           ),
         ],
@@ -421,49 +511,111 @@ class _WidgetPreview extends StatelessWidget {
   }
 }
 
-class _PreviewBar extends StatelessWidget {
-  const _PreviewBar({
+class _PreviewMetric extends StatelessWidget {
+  const _PreviewMetric({
     required this.label,
     required this.value,
-    required this.color,
+    required this.background,
+    required this.border,
+    required this.labelColor,
+    required this.bar,
   });
 
   final String label;
   final double value;
-  final Color color;
+  final Color background;
+  final Color border;
+  final Color labelColor;
+  final Color bar;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 52,
-          child: Text(
-            label,
-            style: const TextStyle(color: Palette.cream, fontSize: 10.5),
+    final clamped = value.clamp(0.0, 100.0);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: labelColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 8.5,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '${clamped.round()}%',
+                style: const TextStyle(
+                  color: Color(0xFF1A1817),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ],
           ),
-        ),
-        Expanded(
-          child: ClipRRect(
+          const SizedBox(height: 5),
+          ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
-              value: (value / 100).clamp(0.0, 1.0),
-              minHeight: 7,
-              backgroundColor: Colors.white24,
-              color: color,
+              value: clamped / 100,
+              minHeight: 4,
+              backgroundColor: Colors.white.withValues(alpha: 0.65),
+              color: bar,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewChip extends StatelessWidget {
+  const _PreviewChip({
+    required this.text,
+    required this.background,
+    required this.border,
+    required this.foreground,
+  });
+
+  final String text;
+  final Color background;
+  final Color border;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: foreground,
+          fontSize: 8.5,
+          fontWeight: FontWeight.w800,
         ),
-        const SizedBox(width: 6),
-        SizedBox(
-          width: 34,
-          child: Text(
-            '${value.toStringAsFixed(0)}%',
-            textAlign: TextAlign.right,
-            style: const TextStyle(color: Palette.cream, fontSize: 10),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

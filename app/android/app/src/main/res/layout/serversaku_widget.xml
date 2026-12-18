@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,10 +15,12 @@
 
         <ImageView
             android:id="@+id/widget_cat"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_avatar"
             android:contentDescription="ServerSaku"
-            android:scaleType="centerCrop"
+            android:padding="2dp"
+            android:scaleType="fitCenter"
             android:src="@drawable/widget_cat_status" />
 
         <LinearLayout
@@ -35,8 +37,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Server Saku"
-                android:textColor="#1A1817"
-                android:textSize="14sp"
+                android:textColor="#FF1A1817"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -46,8 +48,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="—"
-                android:textColor="#6E6256"
-                android:textSize="10sp" />
+                android:textColor="#FF8A7A68"
+                android:textSize="9sp" />
         </LinearLayout>
 
         <TextView
@@ -57,18 +59,19 @@
             android:background="@drawable/widget_card_green"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
             android:text="● Online"
-            android:textColor="#1E7A36"
-            android:textSize="10sp"
+            android:textColor="#FF1E7A36"
+            android:textSize="9sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="7dp"
+        android:baselineAligned="false"
         android:orientation="horizontal">
 
         <LinearLayout
@@ -77,31 +80,54 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/widget_card_orange"
-            android:gravity="center"
             android:orientation="vertical"
-            android:padding="6dp">
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="6dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="CPU"
-                android:textColor="#7A4326"
-                android:textSize="9sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_cpu"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0%"
-                android:textColor="#1A1817"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="CPU"
+                    android:textColor="#FF9A5A2E"
+                    android:textSize="8sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_cpu"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0%"
+                    android:textColor="#FF1A1817"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/widget_cpu_bar"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="4dp"
+                android:indeterminate="false"
+                android:max="100"
+                android:progress="0"
+                android:progressBackgroundTint="#FFF3E1CC"
+                android:progressTint="#FFF08A3C" />
         </LinearLayout>
 
         <LinearLayout
-            android:layout_width="4dp"
-            android:layout_height="match_parent" />
+            android:layout_width="5dp"
+            android:layout_height="1dp"
+            android:orientation="horizontal" />
 
         <LinearLayout
             android:id="@+id/widget_mem_card"
@@ -109,31 +135,54 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/widget_card_green"
-            android:gravity="center"
             android:orientation="vertical"
-            android:padding="6dp">
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="6dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="RAM"
-                android:textColor="#2E6B36"
-                android:textSize="9sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_mem"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0%"
-                android:textColor="#1A1817"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="RAM"
+                    android:textColor="#FF2E6B36"
+                    android:textSize="8sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_mem"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0%"
+                    android:textColor="#FF1A1817"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/widget_mem_bar"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="4dp"
+                android:indeterminate="false"
+                android:max="100"
+                android:progress="0"
+                android:progressBackgroundTint="#FFCDEBD6"
+                android:progressTint="#FF2F9D74" />
         </LinearLayout>
 
         <LinearLayout
-            android:layout_width="4dp"
-            android:layout_height="match_parent" />
+            android:layout_width="5dp"
+            android:layout_height="1dp"
+            android:orientation="horizontal" />
 
         <LinearLayout
             android:id="@+id/widget_disk_card"
@@ -141,46 +190,84 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/widget_card_blue"
-            android:gravity="center"
             android:orientation="vertical"
-            android:padding="6dp">
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="6dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="DISK"
-                android:textColor="#3B5C91"
-                android:textSize="9sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_disk"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0%"
-                android:textColor="#1A1817"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="DISK"
+                    android:textColor="#FF3B5C91"
+                    android:textSize="8sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_disk"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0%"
+                    android:textColor="#FF1A1817"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/widget_disk_bar"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="4dp"
+                android:indeterminate="false"
+                android:max="100"
+                android:progress="0"
+                android:progressBackgroundTint="#FFD8E0FF"
+                android:progressTint="#FF5B7CFF" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="7dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_uptime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_card_surface"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:text="Uptime —"
+            android:textColor="#FF6A4A2E"
+            android:textSize="8.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_updated"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:layout_marginEnd="5dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Belum ada data"
-            android:textColor="#7C7065"
-            android:textSize="9sp" />
+            android:textColor="#FF8E7B66"
+            android:textSize="8.5sp" />
 
         <TextView
             android:id="@+id/widget_backup"
@@ -192,8 +279,8 @@
             android:paddingTop="2dp"
             android:paddingBottom="2dp"
             android:text="Backup 02:30"
-            android:textColor="#7A5B10"
-            android:textSize="9sp"
+            android:textColor="#FF7A5B10"
+            android:textSize="8.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

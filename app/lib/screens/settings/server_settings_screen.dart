@@ -73,12 +73,16 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
   Future<void> _forget() async {
     final profile = context.read<AppState>().profile;
     if (profile == null) return;
-    final confirmed = await confirmRisk(context, title: L10n.t('serverSettings.forgetTitle'), body: L10n.t('serverSettings.forgetBody'), confirmLabel: L10n.t('common.run'));
+    final confirmed = await confirmRisk(
+      context,
+      title: L10n.t('serverSettings.forgetTitle'),
+      body: L10n.t('serverSettings.forgetBody'),
+      confirmLabel: L10n.t('common.run'),
+    );
     if (confirmed != true || !mounted) return;
     await context.read<AppState>().forgetServer(profile);
     if (!mounted) return;
-    Navigator.of(context)
-        .pushNamedAndRemoveUntil('/connect', (route) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil('/connect', (route) => false);
   }
 
   @override
@@ -93,12 +97,12 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
   Widget build(BuildContext context) {
     final profile = context.watch<AppState>().profile;
     if (profile == null) {
-      return Scaffold(
+      return GlassScaffold(
         appBar: AppBar(title: Text(L10n.t('serverSettings.title'))),
         body: Center(child: Text(L10n.t('common.empty'))),
       );
     }
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(L10n.t('serverSettings.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
@@ -111,13 +115,15 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
                 TextField(
                   controller: _name,
                   decoration: InputDecoration(
-                      labelText: L10n.t('serverSettings.name')),
+                    labelText: L10n.t('serverSettings.name'),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _group,
-                  decoration:
-                      InputDecoration(labelText: L10n.t('serverSettings.group')),
+                  decoration: InputDecoration(
+                    labelText: L10n.t('serverSettings.group'),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -130,8 +136,9 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
                 const SizedBox(height: 16),
                 Text(
                   L10n.t('serverSettings.color'),
-                  style: context.theme.textTheme.bodySmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: context.theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -143,7 +150,7 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
                       'pine',
                       'blue',
                       'pink',
-                      'yellow'
+                      'yellow',
                     ])
                       GestureDetector(
                         onTap: () => setState(() => _colorKey = key),
@@ -160,8 +167,11 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
                             ),
                           ),
                           child: _colorKey == key
-                              ? const Icon(Icons.check_rounded,
-                                  size: 20, color: Palette.ink)
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  size: 20,
+                                  color: Palette.ink,
+                                )
                               : null,
                         ),
                       ),
@@ -195,7 +205,8 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
               children: [
                 SelectableText(
                   _fingerprint ??
-                      L10n.t('serverSettings.hostKeySub') + ' — ' +
+                      L10n.t('serverSettings.hostKeySub') +
+                          ' — ' +
                           L10n.t('common.notSet'),
                   style: const TextStyle(
                     fontFamily: 'monospace',
@@ -206,8 +217,7 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
                 const SizedBox(height: 6),
                 Text(
                   '${profile.username}@${profile.address}',
-                  style: const TextStyle(
-                      fontSize: 11, color: Palette.inkSoft),
+                  style: TextStyle(fontSize: 11, color: context.textSoft),
                 ),
               ],
             ),

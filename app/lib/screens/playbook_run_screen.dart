@@ -189,7 +189,7 @@ class _PlaybookRunScreenState extends State<PlaybookRunScreen> {
   Widget build(BuildContext context) {
     final playbook = widget.playbook;
     final riskColor = playbookRiskColor(playbook.risk);
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(playbook.name)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),

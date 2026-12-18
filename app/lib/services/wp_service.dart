@@ -77,31 +77,25 @@ class WpService {
     }
 
     final quoted = paths.map(SshService.quote).join(' ');
-    final infoRaw = await ssh.runLong(
-      '''
+    final infoRaw = await ssh.runLong('''
 for d in $quoted; do
   v=\$(grep -m1 "wp_version =" "\$d/wp-includes/version.php" 2>/dev/null | cut -d"'" -f2)
   o=\$(stat -c %U "\$d" 2>/dev/null || echo root)
   echo "\$d|\$v|\$o"
 done
 true
-''',
-      timeout: const Duration(seconds: 90),
-    );
+''', timeout: const Duration(seconds: 90));
 
     final counts = <String, (int, int)>{};
     if (hasCli) {
-      final countRaw = await ssh.runLong(
-        '''
+      final countRaw = await ssh.runLong('''
 for d in $quoted; do
   p=\$(wp --allow-root --path="\$d" plugin list --update=available --format=count 2>/dev/null || echo 0)
   t=\$(wp --allow-root --path="\$d" theme list --update=available --format=count 2>/dev/null || echo 0)
   echo "\$d|\$p|\$t"
 done
 true
-''',
-        timeout: const Duration(seconds: 120),
-      );
+''', timeout: const Duration(seconds: 120));
       for (final raw in countRaw.split('\n')) {
         final parts = raw.trim().split('|');
         if (parts.length < 3) continue;
@@ -118,13 +112,15 @@ true
       if (parts.length < 3 || !parts[0].startsWith('/')) continue;
       final path = parts[0];
       final update = counts[path] ?? (0, 0);
-      sites.add(WpSite(
-        path: path,
-        version: parts[1].trim(),
-        owner: parts[2].trim().isEmpty ? 'root' : parts[2].trim(),
-        pluginUpdates: update.$1,
-        themeUpdates: update.$2,
-      ));
+      sites.add(
+        WpSite(
+          path: path,
+          version: parts[1].trim(),
+          owner: parts[2].trim().isEmpty ? 'root' : parts[2].trim(),
+          pluginUpdates: update.$1,
+          themeUpdates: update.$2,
+        ),
+      );
     }
     return WpToolkit(wpCli: hasCli, sites: sites);
   }
@@ -136,7 +132,8 @@ true
     final prefix = owner.isEmpty || owner == 'root'
         ? 'wp --allow-root --path=$path'
         : 'sudo -u ${SshService.quote(owner)} -- wp --path=$path';
-    final command = '($prefix core update && '
+    final command =
+        '($prefix core update && '
         '$prefix plugin update --all && '
         '$prefix theme update --all && '
         '$prefix core update-db) '
@@ -157,10 +154,7 @@ true
         '|| wget -qO /tmp/wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar) '
         '&& install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp '
         '&& /usr/local/bin/wp --allow-root --version';
-    final out = await ssh.runSudo(
-      command,
-      timeout: const Duration(minutes: 6),
-    );
+    final out = await ssh.runSudo(command, timeout: const Duration(minutes: 6));
     return _tail(out);
   }
 
@@ -173,11 +167,9 @@ true
     return 'sudo -u ${SshService.quote(owner)} -- wp --path=$path';
   }
 
-  Future<List<WpItem>> plugins(WpSite site) =>
-      _items(site, 'plugin');
+  Future<List<WpItem>> plugins(WpSite site) => _items(site, 'plugin');
 
-  Future<List<WpItem>> themes(WpSite site) =>
-      _items(site, 'theme');
+  Future<List<WpItem>> themes(WpSite site) => _items(site, 'theme');
 
   Future<List<WpItem>> _items(WpSite site, String type) async {
     final prefix = _prefix(site);
@@ -284,7 +276,8 @@ true
     final dbPass = dbPassword.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
     final p = q(dir);
 
-    final sql = 'CREATE DATABASE IF NOT EXISTS `$db` CHARACTER SET utf8mb4 '
+    final sql =
+        'CREATE DATABASE IF NOT EXISTS `$db` CHARACTER SET utf8mb4 '
         'COLLATE utf8mb4_unicode_ci; '
         "CREATE USER IF NOT EXISTS '$user'@'localhost' IDENTIFIED BY '$dbPass'; "
         'GRANT ALL PRIVILEGES ON `$db`.* TO \'$user\'@\'localhost\'; '
@@ -300,7 +293,8 @@ true
       throw StateError(_tail(dbOut));
     }
 
-    final script = '''
+    final script =
+        '''
 mkdir -p $p &&
 wp --allow-root --path=$p core download --force &&
 wp --allow-root --path=$p config create --force --dbname=${q(db)} --dbuser=${q(user)} --dbpass=${q(dbPassword)} --dbhost=localhost --skip-check &&
@@ -324,7 +318,8 @@ chown -R www-data:www-data $p 2>/dev/null || true
         final socket = socketOut.trim().isEmpty
             ? 'unix:/run/php/php-fpm.sock'
             : 'unix:${socketOut.trim()}';
-        final block = '''
+        final block =
+            '''
 server {
     listen 80;
     listen [::]:80;

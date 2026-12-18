@@ -8,12 +8,16 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_dock.dart';
+import '../core/glass.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/pin_prompt.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/models.dart';
 import '../services/ai_context_service.dart';
+import '../services/ai_slash_commands.dart';
 import '../services/ai_toolkit.dart';
 import '../services/opencode_api.dart';
 import '../services/platform_service.dart';
@@ -29,33 +33,45 @@ import 'logs_screen.dart';
 
 const _presetKeys = ['default', 'sysadmin', 'short', 'steps'];
 
-List<InlineSpan> _inlineSpans(String text, TextStyle base, {required bool dark}) {
+List<InlineSpan> _inlineSpans(
+  String text,
+  TextStyle base, {
+  required bool dark,
+}) {
   final spans = <InlineSpan>[];
   final pattern = RegExp(r'(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*)');
   var cursor = 0;
   for (final match in pattern.allMatches(text)) {
     if (match.start > cursor) {
-      spans.add(TextSpan(text: text.substring(cursor, match.start), style: base));
+      spans.add(
+        TextSpan(text: text.substring(cursor, match.start), style: base),
+      );
     }
     final token = match.group(0)!;
     if (token.startsWith('**') || token.startsWith('__')) {
-      spans.add(TextSpan(
-        text: token.substring(2, token.length - 2),
-        style: base.copyWith(fontWeight: FontWeight.w800),
-      ));
-    } else if (token.startsWith('`')) {
-      spans.add(TextSpan(
-        text: token.substring(1, token.length - 1),
-        style: base.copyWith(
-          fontFamily: 'monospace',
-          backgroundColor: dark ? Palette.surfaceDarkAlt : Palette.creamDeep,
+      spans.add(
+        TextSpan(
+          text: token.substring(2, token.length - 2),
+          style: base.copyWith(fontWeight: FontWeight.w800),
         ),
-      ));
+      );
+    } else if (token.startsWith('`')) {
+      spans.add(
+        TextSpan(
+          text: token.substring(1, token.length - 1),
+          style: base.copyWith(
+            fontFamily: 'monospace',
+            backgroundColor: dark ? Palette.surfaceDarkAlt : Palette.creamDeep,
+          ),
+        ),
+      );
     } else {
-      spans.add(TextSpan(
-        text: token.substring(1, token.length - 1),
-        style: base.copyWith(fontStyle: FontStyle.italic),
-      ));
+      spans.add(
+        TextSpan(
+          text: token.substring(1, token.length - 1),
+          style: base.copyWith(fontStyle: FontStyle.italic),
+        ),
+      );
     }
     cursor = match.end;
   }
@@ -66,11 +82,11 @@ List<InlineSpan> _inlineSpans(String text, TextStyle base, {required bool dark})
 }
 
 TextStyle _codeStyle(bool dark) => TextStyle(
-      fontFamily: 'monospace',
-      fontSize: 11.5,
-      height: 1.5,
-      color: dark ? Palette.cream : Palette.ink,
-    );
+  fontFamily: 'monospace',
+  fontSize: 11.5,
+  height: 1.5,
+  color: dark ? Palette.cream : Palette.ink,
+);
 
 final _codePattern = RegExp(
   r'''(#[^\n]*|//[^\n]*|/\*[\s\S]*?\*/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(if|else|elif|for|while|return|function|const|let|var|class|import|from|def|async|await|sudo|systemctl|apt|get|cd|ls|cat|grep|echo|export|mkdir|rm|docker|nginx|chmod|chown|curl|wget|tail|head|sed|awk|pgrep|pkill|nohup)\b''',
@@ -87,29 +103,35 @@ List<TextSpan> _codeSpans(String code, {required bool dark}) {
     final string = match.group(2);
     final keyword = match.group(3);
     if (comment != null) {
-      spans.add(TextSpan(
-        text: comment,
-        style: TextStyle(
-          color: dark ? const Color(0xFF9A8F84) : Palette.inkSoft,
-          fontStyle: FontStyle.italic,
+      spans.add(
+        TextSpan(
+          text: comment,
+          style: TextStyle(
+            color: dark ? const Color(0xFF9A8F84) : Palette.inkSoft,
+            fontStyle: FontStyle.italic,
+          ),
         ),
-      ));
+      );
     } else if (string != null) {
-      spans.add(TextSpan(
-        text: string,
-        style: TextStyle(
-          color: dark ? Palette.neoGreen : Palette.pine,
-          fontWeight: FontWeight.w700,
+      spans.add(
+        TextSpan(
+          text: string,
+          style: TextStyle(
+            color: dark ? Palette.neoGreen : Palette.pine,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      ));
+      );
     } else if (keyword != null) {
-      spans.add(TextSpan(
-        text: keyword,
-        style: TextStyle(
-          color: dark ? Palette.neoYellow : Palette.tangerineDeep,
-          fontWeight: FontWeight.w800,
+      spans.add(
+        TextSpan(
+          text: keyword,
+          style: TextStyle(
+            color: dark ? Palette.neoYellow : Palette.tangerineDeep,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-      ));
+      );
     }
     cursor = match.end;
   }
@@ -133,7 +155,9 @@ class _CodeBlock extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: dark ? Palette.surfaceDarkAlt : Palette.creamDeep.withValues(alpha: 0.55),
+        color: dark
+            ? Palette.surfaceDarkAlt
+            : Palette.creamDeep.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: dark ? const Color(0xFF574E46) : Palette.neoBorder,
@@ -155,8 +179,11 @@ class _CodeBlock extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.code_rounded, size: 14,
-                    color: dark ? Palette.neoYellow : Palette.tangerineDeep),
+                Icon(
+                  Icons.code_rounded,
+                  size: 14,
+                  color: dark ? Palette.neoYellow : Palette.tangerineDeep,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -176,9 +203,11 @@ class _CodeBlock extends StatelessWidget {
                   },
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: Icon(Icons.copy_rounded,
-                        size: 15,
-                        color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft),
+                    child: Icon(
+                      Icons.copy_rounded,
+                      size: 15,
+                      color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+                    ),
                   ),
                 ),
               ],
@@ -187,7 +216,10 @@ class _CodeBlock extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(10),
             child: SelectableText.rich(
-              TextSpan(style: _codeStyle(dark), children: _codeSpans(code, dark: dark)),
+              TextSpan(
+                style: _codeStyle(dark),
+                children: _codeSpans(code, dark: dark),
+              ),
             ),
           ),
         ],
@@ -198,7 +230,10 @@ class _CodeBlock extends StatelessWidget {
 
 Widget _markdownText(String text, TextStyle base, {required bool dark}) =>
     SelectableText.rich(
-      TextSpan(style: base, children: _inlineSpans(text, base, dark: dark)),
+      TextSpan(
+        style: base,
+        children: _inlineSpans(text, base, dark: dark),
+      ),
     );
 
 bool _isTableStart(List<String> lines, int index) {
@@ -244,19 +279,23 @@ Widget _markdownTable(List<List<String>> rows, {required bool dark}) {
                   ? BoxDecoration(
                       color: dark
                           ? const Color(0xFF5A4A16)
-                          : Palette.neoYellow.withValues(alpha: 0.55))
+                          : Palette.neoYellow.withValues(alpha: 0.55),
+                    )
                   : null,
               children: [
                 for (var c = 0; c < columns; c++)
                   Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
                     child: Text(
                       c < rows[r].length ? rows[r][c] : '',
                       style: TextStyle(
                         fontSize: 11.5,
-                        fontWeight:
-                            r == 0 ? FontWeight.w800 : FontWeight.normal,
+                        fontWeight: r == 0
+                            ? FontWeight.w800
+                            : FontWeight.normal,
                         color: dark ? Palette.cream : Palette.ink,
                       ),
                     ),
@@ -304,15 +343,11 @@ _CommandProposal? _parseCommandProposal(String raw, String language) {
         }
       }
     } catch (_) {
-      final line = raw.split('\n').firstWhere(
-            (l) => l.trim().isNotEmpty,
-            orElse: () => '',
-          );
+      final line = raw
+          .split('\n')
+          .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
       if (line.trim().isNotEmpty) {
-        return _CommandProposal(
-          command: line.trim(),
-          risk: _detectRisk(line),
-        );
+        return _CommandProposal(command: line.trim(), risk: _detectRisk(line));
       }
     }
     return null;
@@ -350,6 +385,15 @@ Widget? _structuredBlock(
       final plan = parseAiPlan(raw);
       if (plan == null || onRunStep == null) return null;
       return AiPlanCard(plan: plan, dark: dark, onRun: onRunStep);
+    case 'serversaku-command':
+    case 'command':
+      final proposal = _parseCommandProposal(raw, 'serversaku-command');
+      if (proposal == null || onRun == null) return null;
+      return _CommandCard(
+        proposal: proposal,
+        dark: dark,
+        onRun: () => onRun(proposal.command),
+      );
     case 'serversaku-action':
     case 'action':
       final action = parseAiAction(raw);
@@ -411,8 +455,8 @@ class _CommandCard extends StatelessWidget {
     final color = risk == 'high'
         ? Palette.rose
         : risk == 'medium'
-            ? Palette.neoYellow
-            : Palette.neoGreen;
+        ? Palette.neoYellow
+        : Palette.neoGreen;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -431,7 +475,7 @@ class _CommandCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  L10n.t('ai.copilot'),
+                  L10n.t('ai.agentProposal'),
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
@@ -465,7 +509,13 @@ class _CommandCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  L10n.t('ai.commandRisk.${risk == 'medium' ? 'medium' : risk == 'high' ? 'high' : 'low'}'),
+                  L10n.t(
+                    'ai.commandRisk.${risk == 'medium'
+                        ? 'medium'
+                        : risk == 'high'
+                        ? 'high'
+                        : 'low'}',
+                  ),
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
@@ -503,7 +553,9 @@ class _CommandCard extends StatelessWidget {
                 minimumSize: const Size(0, 34),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 textStyle: const TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w800),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
@@ -567,11 +619,13 @@ Widget _assistantMarkdown(
         if (structured != null) {
           nodes.add(structured);
         } else if (proposal != null && onRun != null) {
-          nodes.add(_CommandCard(
-            proposal: proposal,
-            dark: dark,
-            onRun: () => onRun(proposal.command),
-          ));
+          nodes.add(
+            _CommandCard(
+              proposal: proposal,
+              dark: dark,
+              onRun: () => onRun(proposal.command),
+            ),
+          );
         } else {
           nodes.add(_CodeBlock(code.join('\n'), language, dark: dark));
         }
@@ -604,10 +658,12 @@ Widget _assistantMarkdown(
     }
     if (RegExp(r'^(---|\*\*\*|___)$').hasMatch(trimmed)) {
       flushParagraph();
-      nodes.add(Divider(
-        height: 14,
-        color: dark ? const Color(0xFF574E46) : Palette.creamDeep,
-      ));
+      nodes.add(
+        Divider(
+          height: 14,
+          color: dark ? const Color(0xFF574E46) : Palette.creamDeep,
+        ),
+      );
       index++;
       continue;
     }
@@ -615,37 +671,43 @@ Widget _assistantMarkdown(
       flushParagraph();
       final level = RegExp(r'^#+').firstMatch(trimmed)?.group(0)?.length ?? 1;
       final content = trimmed.replaceFirst(RegExp(r'^#+\s*'), '');
-      nodes.add(Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 2),
-        child: _markdownText(
-          content,
-          base.copyWith(
-            fontWeight: FontWeight.w800,
-            fontSize: level <= 2 ? 16 : 14.5,
+      nodes.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 2),
+          child: _markdownText(
+            content,
+            base.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: level <= 2 ? 16 : 14.5,
+            ),
+            dark: dark,
           ),
-          dark: dark,
         ),
-      ));
+      );
       index++;
       continue;
     }
     if (trimmed.startsWith('> ')) {
       flushParagraph();
-      nodes.add(Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
-        decoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: Palette.tangerine, width: 3)),
-        ),
-        child: _markdownText(
-          trimmed.substring(2),
-          base.copyWith(
-            fontStyle: FontStyle.italic,
-            color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+      nodes.add(
+        Container(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+          decoration: const BoxDecoration(
+            border: Border(
+              left: BorderSide(color: Palette.tangerine, width: 3),
+            ),
           ),
-          dark: dark,
+          child: _markdownText(
+            trimmed.substring(2),
+            base.copyWith(
+              fontStyle: FontStyle.italic,
+              color: dark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
+            ),
+            dark: dark,
+          ),
         ),
-      ));
+      );
       index++;
       continue;
     }
@@ -659,23 +721,25 @@ Widget _assistantMarkdown(
       final marker = bullet
           ? '•  '
           : '${RegExp(r'^\d+').firstMatch(trimmed)?.group(0)}.  ';
-      nodes.add(Padding(
-        padding: const EdgeInsets.only(left: 8, top: 1, bottom: 1),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              marker,
-              style: TextStyle(
-                color: dark ? Palette.neoYellow : Palette.tangerineDeep,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
+      nodes.add(
+        Padding(
+          padding: const EdgeInsets.only(left: 8, top: 1, bottom: 1),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                marker,
+                style: TextStyle(
+                  color: dark ? Palette.neoYellow : Palette.tangerineDeep,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            Expanded(child: _markdownText(content, base, dark: dark)),
-          ],
+              Expanded(child: _markdownText(content, base, dark: dark)),
+            ],
+          ),
         ),
-      ));
+      );
       index++;
       continue;
     }
@@ -697,11 +761,13 @@ Widget _assistantMarkdown(
     if (structured != null) {
       nodes.add(structured);
     } else if (proposal != null && onRun != null) {
-      nodes.add(_CommandCard(
-        proposal: proposal,
-        dark: dark,
-        onRun: () => onRun(proposal.command),
-      ));
+      nodes.add(
+        _CommandCard(
+          proposal: proposal,
+          dark: dark,
+          onRun: () => onRun(proposal.command),
+        ),
+      );
     } else {
       nodes.add(_CodeBlock(code.join('\n'), language, dark: dark));
     }
@@ -723,9 +789,25 @@ _OutputKind _kindFor(String name) {
     return _OutputKind.video;
   }
   if (lower.endsWith('.pdf')) return _OutputKind.pdf;
-  if (['.txt', '.md', '.json', '.log', '.sh', '.py', '.js', '.ts', '.dart',
-          '.php', '.html', '.css', '.sql', '.yaml', '.yml', '.csv', '.xml']
-      .any(lower.endsWith)) {
+  if ([
+    '.txt',
+    '.md',
+    '.json',
+    '.log',
+    '.sh',
+    '.py',
+    '.js',
+    '.ts',
+    '.dart',
+    '.php',
+    '.html',
+    '.css',
+    '.sql',
+    '.yaml',
+    '.yml',
+    '.csv',
+    '.xml',
+  ].any(lower.endsWith)) {
     return _OutputKind.text;
   }
   return _OutputKind.doc;
@@ -946,7 +1028,7 @@ class _PhaseLogSheet extends StatefulWidget {
 }
 
 class _PhaseLogSheetState extends State<_PhaseLogSheet> {
-  final Set<int> _expandedRows = <int> {};
+  final Set<int> _expandedRows = <int>{};
 
   bool _isExpanded(int index) => _expandedRows.contains(index);
 
@@ -1039,7 +1121,10 @@ class _PhaseLogSheetState extends State<_PhaseLogSheet> {
                   final expanded = _isExpanded(index);
                   return Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: context.isDark
                           ? const Color(0xFF3A322B)
@@ -1054,8 +1139,11 @@ class _PhaseLogSheetState extends State<_PhaseLogSheet> {
                             GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: () => _toggleRow(index),
-                              child: Icon(_phaseIcon(event.phase),
-                                  size: 12, color: color),
+                              child: Icon(
+                                _phaseIcon(event.phase),
+                                size: 12,
+                                color: color,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -1070,7 +1158,9 @@ class _PhaseLogSheetState extends State<_PhaseLogSheet> {
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 5, vertical: 1),
+                                  horizontal: 5,
+                                  vertical: 1,
+                                ),
                                 decoration: BoxDecoration(
                                   color: color.withValues(alpha: 0.18),
                                   borderRadius: BorderRadius.circular(6),
@@ -1167,7 +1257,8 @@ class _Message {
     } else {
       final last = list.last;
       final samePhase = last.phase == event.phase && last.tool == event.tool;
-      final compact = event.phase == AiPhase.writing ||
+      final compact =
+          event.phase == AiPhase.writing ||
           event.phase == AiPhase.thinking ||
           event.phase == AiPhase.uploading;
       if (compact && samePhase) {
@@ -1205,7 +1296,8 @@ class _OutputFile {
 
   String get publicPath => '${L10n.t('ai.outputFolder')}/$name';
 
-  _OutputFile copyWith({String? thumbPath, String? publicLocation}) => _OutputFile(
+  _OutputFile copyWith({String? thumbPath, String? publicLocation}) =>
+      _OutputFile(
         name: name,
         localPath: localPath,
         remotePath: remotePath,
@@ -1233,7 +1325,8 @@ class _OutputCard extends StatelessWidget {
 
   Widget _thumb(BuildContext context) {
     final previewPath = file.thumbPath ?? file.localPath;
-    final canPreviewImage = file.kind == _OutputKind.image ||
+    final canPreviewImage =
+        file.kind == _OutputKind.image ||
         ((file.kind == _OutputKind.video || file.kind == _OutputKind.pdf) &&
             file.thumbPath != null);
     if (canPreviewImage && File(previewPath).existsSync()) {
@@ -1250,8 +1343,11 @@ class _OutputCard extends StatelessWidget {
           ),
           if (file.kind == _OutputKind.video)
             const Center(
-              child: Icon(Icons.play_circle_fill_rounded,
-                  color: Colors.white, size: 30),
+              child: Icon(
+                Icons.play_circle_fill_rounded,
+                color: Colors.white,
+                size: 30,
+              ),
             ),
         ],
       );
@@ -1272,8 +1368,7 @@ class _OutputCard extends StatelessWidget {
             child: Image.file(
               File(file.localPath),
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) =>
-                  Text(L10n.t('ai.outputNoPreview')),
+              errorBuilder: (_, __, ___) => Text(L10n.t('ai.outputNoPreview')),
             ),
           ),
         );
@@ -1300,8 +1395,11 @@ class _OutputCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 padding: const EdgeInsets.all(8),
-                child: const Icon(Icons.play_arrow_rounded,
-                    color: Colors.white, size: 28),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
             ],
           );
@@ -1325,7 +1423,9 @@ class _OutputCard extends StatelessWidget {
               );
             }
             final text = snapshot.data!.trim();
-            final shown = text.length > 1200 ? '${text.substring(0, 1200)}…' : text;
+            final shown = text.length > 1200
+                ? '${text.substring(0, 1200)}…'
+                : text;
             return Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -1350,7 +1450,11 @@ class _OutputCard extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              Icon(_kindIcon(file.kind), size: 30, color: Palette.tangerineDeep),
+              Icon(
+                _kindIcon(file.kind),
+                size: 30,
+                color: Palette.tangerineDeep,
+              ),
               const SizedBox(width: 10),
               Expanded(child: Text(L10n.t('ai.outputNoPreview'))),
             ],
@@ -1428,7 +1532,9 @@ class _OutputCard extends StatelessWidget {
                     minimumSize: const Size(0, 32),
                     foregroundColor: Palette.tangerineDeep,
                     textStyle: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w800),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 TextButton.icon(
@@ -1439,15 +1545,19 @@ class _OutputCard extends StatelessWidget {
                         : Icons.download_rounded,
                     size: 15,
                   ),
-                  label: Text(file.isSaved
-                      ? L10n.t('ai.outputSaved')
-                      : L10n.t('ai.outputDownload')),
+                  label: Text(
+                    file.isSaved
+                        ? L10n.t('ai.outputSaved')
+                        : L10n.t('ai.outputDownload'),
+                  ),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: const Size(0, 32),
                     foregroundColor: Palette.pine,
                     textStyle: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w800),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
@@ -1508,7 +1618,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final state = context.read<AppState>();
     _api = OpenCodeApi(state.ssh, reconnect: state.reconnect);
     _files = _api.files;
-    _serverKey = state.serverKey ??
+    _serverKey =
+        state.serverKey ??
         '${state.profile?.host ?? 'unknown'}:${state.profile?.port ?? 22}';
     _handoff = widget.initialContext.trim();
     _loadSessions();
@@ -1532,14 +1643,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
   }
 
   Future<void> _loadSessions() async {
-    final sessions =
-        await context.read<AppState>().store.loadChatSessions(_serverKey);
+    final sessions = await context.read<AppState>().store.loadChatSessions(
+      _serverKey,
+    );
     if (!mounted) return;
     setState(() => _sessions = sessions);
   }
 
   Future<void> _loadServerNote() async {
-    final note = await context.read<AppState>().store.loadServerNote(_serverKey);
+    final note = await context.read<AppState>().store.loadServerNote(
+      _serverKey,
+    );
     if (!mounted) return;
     setState(() => _note = note);
   }
@@ -1563,18 +1677,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
       summary: _compaction,
       messages: _messages
           .where((m) => !m.loading && m.text.trim().isNotEmpty)
-          .map((m) => ChatMessage(
-                isUser: m.isUser,
-                text: m.text,
-                time: m.time,
-                model: m.model,
-              ))
+          .map(
+            (m) => ChatMessage(
+              isUser: m.isUser,
+              text: m.text,
+              time: m.time,
+              model: m.model,
+            ),
+          )
           .toList(),
     );
-    final updated = [
-      session,
-      ..._sessions.where((s) => s.id != id),
-    ];
+    final updated = [session, ..._sessions.where((s) => s.id != id)];
     setState(() => _sessions = updated);
     await context.read<AppState>().store.saveChatSessions(_serverKey, updated);
   }
@@ -1613,23 +1726,30 @@ class _AiChatScreenState extends State<AiChatScreen> {
         _initError = null;
         _messages
           ..clear()
-          ..add(_Message(
-            false,
-            text: models.isEmpty
-                ? L10n.t('ai.noModels')
-                : L10n.t('ai.welcome', {'model': _selected!.label}),
-          ));
+          ..add(
+            _Message(
+              false,
+              text: models.isEmpty
+                  ? L10n.t('ai.noModels')
+                  : L10n.t('ai.welcome', {'model': _selected!.label}),
+            ),
+          );
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _initError = '$e';
+        _initError = errText(e);
         _initializing = false;
         _models = [];
         _selected = null;
         _messages
           ..clear()
-          ..add(_Message(false, text: L10n.t('ai.connectFailed', {'error': '$e'})));
+          ..add(
+            _Message(
+              false,
+              text: L10n.t('ai.connectFailed', {'error': errText(e)}),
+            ),
+          );
       });
     }
   }
@@ -1649,11 +1769,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _initError = '$e';
+        _initError = errText(e);
         _initializing = false;
         _healthBusy = false;
       });
-      snack(context, L10n.t('ai.restartFailed', {'error': '$e'}));
+      snack(context, L10n.t('ai.restartFailed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _healthBusy = false);
     }
@@ -1664,12 +1784,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
     setState(() {
       _messages
         ..clear()
-        ..add(_Message(
-          false,
-          text: _selected == null
-              ? L10n.t('ai.noModels')
-              : L10n.t('ai.welcome', {'model': _selected!.label}),
-        ));
+        ..add(
+          _Message(
+            false,
+            text: _selected == null
+                ? L10n.t('ai.noModels')
+                : L10n.t('ai.welcome', {'model': _selected!.label}),
+          ),
+        );
       _remoteSessionId = null;
       _localSessionId = null;
       _attachedName = null;
@@ -1694,12 +1816,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _compaction = session.summary;
       _messages
         ..clear()
-        ..addAll(session.messages.map((m) => _Message(
-              m.isUser,
-              text: m.text,
-              model: m.model,
-              time: m.time,
-            )));
+        ..addAll(
+          session.messages.map(
+            (m) =>
+                _Message(m.isUser, text: m.text, model: m.model, time: m.time),
+          ),
+        );
     });
     _scrollToBottom();
   }
@@ -1721,12 +1843,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
             if (query.isEmpty) return true;
             final needle = query.toLowerCase();
             return s.title.toLowerCase().contains(needle) ||
-                s.messages.any(
-                    (m) => m.text.toLowerCase().contains(needle));
+                s.messages.any((m) => m.text.toLowerCase().contains(needle));
           }).toList();
           return Padding(
             padding: EdgeInsets.fromLTRB(
-                16, 16, 16, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
+              16,
+              16,
+              16,
+              24 + MediaQuery.viewInsetsOf(ctx).bottom,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1734,8 +1859,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(L10n.t('ai.history'),
-                          style: ctx.theme.textTheme.titleLarge),
+                      child: Text(
+                        L10n.t('ai.history'),
+                        style: ctx.theme.textTheme.titleLarge,
+                      ),
                     ),
                     IconButton(
                       tooltip: L10n.t('ai.export'),
@@ -1774,10 +1901,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
                         final session = filtered[index];
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.chat_bubble_outline_rounded,
-                              color: Palette.tangerineDeep),
-                          title: Text(session.title,
-                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          leading: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            color: Palette.tangerineDeep,
+                          ),
+                          title: Text(
+                            session.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                           subtitle: Text(
                             '${session.messages.length} pesan • '
                             '${session.preset == 'default' ? L10n.t('ai.preset.default') : L10n.t('ai.preset.${session.preset}')} • '
@@ -1789,8 +1921,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           ),
                           trailing: IconButton(
                             tooltip: L10n.t('ai.deleteSession'),
-                            icon: const Icon(Icons.delete_outline_rounded,
-                                color: Palette.rose),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Palette.rose,
+                            ),
                             onPressed: () async {
                               final updated = _sessions
                                   .where((s) => s.id != session.id)
@@ -1836,8 +1970,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
         itemBuilder: (context, index) {
           final model = _models[index];
           return ListTile(
-            leading: const Icon(Icons.smart_toy_rounded,
-                color: Palette.tangerineDeep),
+            leading: const Icon(
+              Icons.smart_toy_rounded,
+              color: Palette.tangerineDeep,
+            ),
             title: Text(model.label),
             subtitle: Text(model.key),
             selected: model.key == _selected?.key,
@@ -1864,8 +2000,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(L10n.t('ai.presetTitle'),
-                style: ctx.theme.textTheme.titleLarge),
+            Text(
+              L10n.t('ai.presetTitle'),
+              style: ctx.theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: 8),
             for (final key in _presetKeys)
               RadioListTile<String>(
@@ -1908,8 +2046,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(L10n.t('ai.effortTitle'),
-                style: ctx.theme.textTheme.titleLarge),
+            Text(
+              L10n.t('ai.effortTitle'),
+              style: ctx.theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: 8),
             for (final key in ['low', 'medium', 'high'])
               RadioListTile<String>(
@@ -1938,7 +2078,31 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   Future<void> _editNote() async {
     final controller = TextEditingController(text: _note);
-    final saved = await confirmRisk(context, title: L10n.t('ai.noteTitle'), cancelLabel: L10n.t('common.cancel'), confirmLabel: L10n.t('common.save'), destructive: false, bodyWidget: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(L10n.t('ai.noteHint'), style: context.theme.textTheme.bodySmall), const SizedBox(height: 12), TextField(controller: controller, autofocus: true, maxLines: 5, maxLength: 1200, decoration: InputDecoration(hintText: 'Production VPS, jangan restart nginx…', fillColor: context.surfaceAlt)),]),);
+    final saved = await confirmRisk(
+      context,
+      title: L10n.t('ai.noteTitle'),
+      cancelLabel: L10n.t('common.cancel'),
+      confirmLabel: L10n.t('common.save'),
+      destructive: false,
+      bodyWidget: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(L10n.t('ai.noteHint'), style: context.theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: 5,
+            maxLength: 1200,
+            decoration: InputDecoration(
+              hintText: 'Production VPS, jangan restart nginx…',
+              fillColor: context.surfaceAlt,
+            ),
+          ),
+        ],
+      ),
+    );
     if (saved != true || !mounted) return;
     final note = controller.text.trim();
     await context.read<AppState>().store.saveServerNote(_serverKey, note);
@@ -1958,15 +2122,23 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (blocked != null) {
       _toast(L10n.t('ai.commandBlockedPattern', {'pattern': blocked}));
       await context.read<AppState>().audit.log(
-            'AI guardrail: blokir',
-            command,
-            server: _serverKey,
-            risk: 'danger',
-          );
+        'AI guardrail: blokir',
+        command,
+        server: _serverKey,
+        risk: 'danger',
+      );
       return;
     }
     final risk = _detectRisk(command);
-    final confirmed = await confirmRisk(context, title: L10n.t('ai.commandConfirm'), body: risk == 'low' ? L10n.t('ai.commandConfirmSafe', {'command': command}) : L10n.t('ai.commandConfirmBody', {'command': command}), confirmLabel: L10n.t('ai.commandRun'), destructive: false);
+    final confirmed = await confirmRisk(
+      context,
+      title: L10n.t('ai.commandConfirm'),
+      body: risk == 'low'
+          ? L10n.t('ai.commandConfirmSafe', {'command': command})
+          : L10n.t('ai.commandConfirmBody', {'command': command}),
+      confirmLabel: L10n.t('ai.commandRun'),
+      destructive: false,
+    );
     if (confirmed != true || !mounted) return;
     if (risk == 'high') {
       final pinOk = await confirmWithPin(
@@ -1977,11 +2149,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
       if (!pinOk || !mounted) return;
     }
     context.read<AppState>().audit.log(
-          'AI: jalankan perintah',
-          command,
-          server: _serverKey,
-          risk: risk == 'low' ? 'warn' : 'danger',
-        );
+      'AI: jalankan perintah',
+      command,
+      server: _serverKey,
+      risk: risk == 'low' ? 'warn' : 'danger',
+    );
     setState(() {
       _busy = true;
       _messages.add(_Message(true, text: '\$ $command'));
@@ -1999,14 +2171,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
       if (verify != null && verify.trim() != command.trim()) {
         try {
           final verifyOutput = await _api.runCommand(verify);
-          final passed =
-              AiCommandGuard.verificationPassed(verify, verifyOutput);
-          verification = '\n\n'
+          final passed = AiCommandGuard.verificationPassed(
+            verify,
+            verifyOutput,
+          );
+          verification =
+              '\n\n'
               '${L10n.t(passed ? 'ai.verifyPassed' : 'ai.verifyFailed')}\n\n'
               '```text\n$verifyOutput\n```';
         } catch (e) {
-          verification = '\n\n'
-              '${L10n.t('ai.verifyFailed')}\n\n```text\n$e\n```';
+          verification =
+              '\n\n'
+              '${L10n.t('ai.verifyFailed')}\n\n```text\n${errText(e)}\n```';
         }
       }
       if (!mounted) return;
@@ -2021,7 +2197,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       if (!mounted) return;
       setState(() {
         result.loading = false;
-        result.text = L10n.t('ai.commandFailed', {'error': '$e'});
+        result.text = L10n.t('ai.commandFailed', {'error': errText(e)});
       });
       _scrollToBottom();
     } finally {
@@ -2068,35 +2244,39 @@ class _AiChatScreenState extends State<AiChatScreen> {
       }
     }
     context.read<AppState>().audit.log(
-          'AI plan: ${step.label}',
-          step.command,
-          server: _serverKey,
-          risk: risk == 'low' ? 'warn' : 'danger',
-        );
+      'AI plan: ${step.label}',
+      step.command,
+      server: _serverKey,
+      risk: risk == 'low' ? 'warn' : 'danger',
+    );
     try {
       final output = await _api.runCommand(step.command);
       final verify = AiCommandGuard.verificationCommand(step.command);
       if (verify != null && verify.trim() != step.command.trim()) {
         try {
           final verifyOutput = await _api.runCommand(verify);
-          final passed =
-              AiCommandGuard.verificationPassed(verify, verifyOutput);
+          final passed = AiCommandGuard.verificationPassed(
+            verify,
+            verifyOutput,
+          );
           return AiStepOutcome(
             ok: passed,
-            output: '${output.trim()}\n\n'
+            output:
+                '${output.trim()}\n\n'
                 '${L10n.t(passed ? 'ai.verifyPassed' : 'ai.verifyFailed')}'
                 '${verifyOutput.trim().isEmpty ? '' : '\n${verifyOutput.trim()}'}',
           );
         } catch (e) {
           return AiStepOutcome(
             ok: false,
-            output: '${output.trim()}\n\n${L10n.t('ai.verifyFailed')}: $e',
+            output:
+                '${output.trim()}\n\n${L10n.t('ai.verifyFailed')}: ${errText(e)}',
           );
         }
       }
       return AiStepOutcome(ok: true, output: output.trim());
     } catch (e) {
-      return AiStepOutcome(ok: false, output: '$e');
+      return AiStepOutcome(ok: false, output: errText(e));
     }
   }
 
@@ -2107,16 +2287,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
       case 'playbooks':
         Navigator.of(context).pushNamed('/ops/playbooks');
       case 'cron':
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CronScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const CronScreen()));
       case 'log':
       case 'logs':
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => LogsScreen(
-              initialUnit: target.isEmpty ? null : target,
-            ),
+            builder: (_) =>
+                LogsScreen(initialUnit: target.isEmpty ? null : target),
           ),
         );
       case 'disk':
@@ -2235,9 +2414,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     await state.store.saveAiContextEnabled(next);
     if (!mounted) return;
     setState(() => _contextEnabled = next);
-    _toast(
-      L10n.t(next ? 'ai.contextOnHint' : 'ai.contextOffHint'),
-    );
+    _toast(L10n.t(next ? 'ai.contextOnHint' : 'ai.contextOffHint'));
   }
 
   Future<void> _askAllServers() async {
@@ -2250,19 +2427,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              L10n.t('ai.crossHint'),
-              style: ctx.theme.textTheme.bodySmall,
-            ),
+            Text(L10n.t('ai.crossHint'), style: ctx.theme.textTheme.bodySmall),
             const SizedBox(height: 10),
             TextField(
               controller: controller,
               autofocus: true,
               minLines: 2,
               maxLines: 4,
-              decoration: InputDecoration(
-                hintText: L10n.t('ai.crossExample'),
-              ),
+              decoration: InputDecoration(hintText: L10n.t('ai.crossExample')),
             ),
           ],
         ),
@@ -2338,17 +2510,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: context.surface,
-      builder: (ctx) => _PhaseLogSheet(
-        message: message,
-        modelLabel: modelLabel,
-      ),
+      builder: (ctx) =>
+          _PhaseLogSheet(message: message, modelLabel: modelLabel),
     );
   }
 
-  int get _tokenEstimate => _messages.fold<int>(
-        0,
-        (sum, m) => sum + (m.text.length / 4).ceil(),
-      );
+  int get _tokenEstimate =>
+      _messages.fold<int>(0, (sum, m) => sum + (m.text.length / 4).ceil());
 
   String get _tokenLabel {
     final tokens = _tokenEstimate;
@@ -2359,9 +2527,231 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Future<void> _send() async {
     final prompt = _controller.text.trim();
     if (prompt.isEmpty) return;
+    if (AiSlashCommands.looksLikeSlash(prompt)) {
+      final invocation = AiSlashCommands.parse(prompt);
+      if (invocation != null) {
+        _controller.clear();
+        _focus.unfocus();
+        await _runSlash(invocation);
+        return;
+      }
+    }
     _controller.clear();
     _focus.unfocus();
     await _sendPrompt(prompt);
+  }
+
+  IconData _slashIcon(String name) => switch (name) {
+    AiSlashCommands.cekDisk => Icons.storage_rounded,
+    AiSlashCommands.restartNginx => Icons.restart_alt_rounded,
+    AiSlashCommands.lihatLog => Icons.article_rounded,
+    AiSlashCommands.laporan => Icons.summarize_rounded,
+    _ => Icons.help_outline_rounded,
+  };
+
+  String _slashHelpText() {
+    final lines = <String>[L10n.t('ai.slash.helpTitle'), ''];
+    for (final command in AiSlashCommands.all) {
+      lines.add('- `${command.usage}` — ${L10n.t(command.descKey)}');
+    }
+    return lines.join('\n');
+  }
+
+  void _appendSlashPair(String userText, String replyText) {
+    HapticFeedback.lightImpact();
+    setState(() {
+      _localSessionId ??= '${DateTime.now().millisecondsSinceEpoch}';
+      _messages.add(_Message(true, text: userText));
+      _messages.add(_Message(false, text: replyText));
+    });
+    _scrollToBottom();
+    unawaited(_saveSession());
+  }
+
+  Future<void> _runSlash(AiSlashInvocation invocation) async {
+    if (_busy) {
+      _toast(L10n.t('common.busy'));
+      return;
+    }
+    final def = AiSlashCommands.find(invocation.name);
+    if (def == null) {
+      _appendSlashPair(
+        invocation.raw,
+        '${L10n.t('ai.slash.unknown', {'name': invocation.name})}\n\n'
+        '${_slashHelpText()}',
+      );
+      return;
+    }
+    switch (def.name) {
+      case AiSlashCommands.bantuan:
+        _appendSlashPair(invocation.raw, _slashHelpText());
+      case AiSlashCommands.restartNginx:
+        final command = 'systemctl restart nginx';
+        final payload = jsonEncode({
+          'command': command,
+          'risk': AiCommandGuard.detectRisk(command),
+          'note': L10n.t('ai.slash.restartNote'),
+        });
+        _appendSlashPair(
+          invocation.raw,
+          '${L10n.t('ai.slash.restartProposal')}\n\n'
+          '```serversaku-command\n$payload\n```',
+        );
+      case AiSlashCommands.cekDisk:
+        await _runSlashReadOnly(
+          invocation,
+          AiSlashCommands.diskCommand,
+          title: L10n.t('ai.slash.diskTitle'),
+          doneKey: 'ai.slash.diskDone',
+        );
+      case AiSlashCommands.lihatLog:
+        final unit = AiSlashCommands.safeUnit(
+          invocation.trimmedArg.isEmpty ? 'nginx' : invocation.trimmedArg,
+        );
+        if (unit == null) {
+          _toast(L10n.t('ai.slash.logUsage'));
+          return;
+        }
+        await _runSlashReadOnly(
+          invocation,
+          AiSlashCommands.logCommand(unit),
+          title: L10n.t('ai.slash.logTitle', {'unit': unit}),
+          doneKey: 'ai.slash.logDone',
+        );
+      case AiSlashCommands.laporan:
+        await _runSlashReport(invocation);
+      default:
+        _appendSlashPair(invocation.raw, _slashHelpText());
+    }
+  }
+
+  Future<void> _runSlashReadOnly(
+    AiSlashInvocation invocation,
+    String command, {
+    required String title,
+    required String doneKey,
+  }) async {
+    HapticFeedback.lightImpact();
+    setState(() {
+      _localSessionId ??= '${DateTime.now().millisecondsSinceEpoch}';
+      _messages.add(_Message(true, text: invocation.raw));
+      _busy = true;
+    });
+    final result = _Message(false, loading: true, phase: AiPhase.running);
+    result.addPhaseEvent(
+      AiPhaseEvent(AiPhase.running, tool: 'bash', detail: command),
+    );
+    setState(() => _messages.add(result));
+    _scrollToBottom();
+    try {
+      final output = await _api.runCommand(command);
+      final redacted = AiRedactor.redact(output.trim());
+      if (!mounted) return;
+      setState(() {
+        result.loading = false;
+        result.text =
+            '**$title**\n\n${L10n.t(doneKey)}\n\n'
+            '```text\n${redacted.text.isEmpty ? '—' : redacted.text}\n```';
+      });
+      _scrollToBottom();
+      await _saveSession();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        result.loading = false;
+        result.text = L10n.t('ai.slash.failed', {'error': errText(e)});
+      });
+      _scrollToBottom();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _runSlashReport(AiSlashInvocation invocation) async {
+    final state = context.read<AppState>();
+    HapticFeedback.lightImpact();
+    setState(() {
+      _localSessionId ??= '${DateTime.now().millisecondsSinceEpoch}';
+      _messages.add(_Message(true, text: invocation.raw));
+      _busy = true;
+    });
+    final result = _Message(false, loading: true, phase: AiPhase.running);
+    result.addPhaseEvent(
+      AiPhaseEvent(AiPhase.running, tool: 'context', detail: 'laporan server'),
+    );
+    setState(() => _messages.add(result));
+    _scrollToBottom();
+    try {
+      final report = await AiServerContext.buildReport(state);
+      if (!mounted) return;
+      setState(() {
+        result.loading = false;
+        result.text = report;
+      });
+      _scrollToBottom();
+      await _saveSession();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        result.loading = false;
+        result.text = L10n.t('ai.slash.failed', {'error': errText(e)});
+      });
+      _scrollToBottom();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _showSlashCommands() async {
+    final picked = await showModalBottomSheet<AiSlashCommandDef>(
+      context: context,
+      backgroundColor: context.surface,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                L10n.t('ai.slash.buttonTitle'),
+                style: ctx.theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                L10n.t('ai.slash.buttonHint'),
+                style: ctx.theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 10),
+              for (final command in AiSlashCommands.all)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    _slashIcon(command.name),
+                    color: Palette.tangerineDeep,
+                  ),
+                  title: Text(
+                    command.usage,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                  subtitle: Text(
+                    L10n.t(command.descKey),
+                    style: ctx.theme.textTheme.bodySmall,
+                  ),
+                  onTap: () => Navigator.pop(ctx, command),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final invocation = AiSlashCommands.parse(picked.usage);
+    if (invocation != null) await _runSlash(invocation);
   }
 
   Future<void> _sendPrompt(String prompt) async {
@@ -2399,9 +2789,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
         } catch (e) {
           if (mounted) {
             setState(() {
-              _messages.add(_Message(false,
-                  text: '⚠️ Lampiran gagal di-upload: $e. '
-                      'Chat tetap dilanjutkan tanpa lampiran.'));
+              _messages.add(
+                _Message(
+                  false,
+                  text:
+                      '⚠️ Lampiran gagal di-upload: ${errText(e)}. '
+                      'Chat tetap dilanjutkan tanpa lampiran.',
+                ),
+              );
             });
           }
         }
@@ -2409,17 +2804,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
       final startedAt = DateTime.now();
       final redaction = AiRedactor.redact(prompt);
       if (redaction.count > 0 && mounted) {
-        snack(
-          context,
-          L10n.t('ai.redacted', {'count': '${redaction.count}'}),
-        );
+        snack(context, L10n.t('ai.redacted', {'count': '${redaction.count}'}));
       }
-      final contextText = _contextEnabled
-          ? await AiServerContext.build(
-              context.read<AppState>(),
-              note: _note,
-            )
-          : '';
+      var contextText = '';
+      if (_contextEnabled) {
+        try {
+          contextText = await AiServerContext.build(
+            context.read<AppState>(),
+            note: _note,
+          );
+        } catch (_) {
+          contextText = '';
+        }
+      }
       final prefixes = [
         _presetPrompt,
         contextText,
@@ -2470,7 +2867,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       if (!mounted) return;
       setState(() {
         assistant.loading = false;
-        assistant.text = 'Error: $e';
+        assistant.text = 'Error: ${errText(e)}';
       });
     } finally {
       if (mounted) {
@@ -2510,7 +2907,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
         setState(() {
           _controller.text = message.text;
           _controller.selection = TextSelection.collapsed(
-              offset: message.text.length);
+            offset: message.text.length,
+          );
           _messages.removeRange(index, _messages.length);
           _remoteSessionId = null;
         });
@@ -2537,14 +2935,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
       ..writeln('- Model: ${_selected?.key ?? '-'}')
       ..writeln('- Preset: ${L10n.t('ai.preset.$_preset')}')
       ..writeln('- Effort: ${L10n.t('ai.effort.$_effort')}')
-      ..writeln('- Copilot: ${_copilot ? L10n.t('common.enabled') : L10n.t('common.disabled')}')
+      ..writeln(
+        '- ${L10n.t('ai.copilot')}: '
+        '${_copilot ? L10n.t('common.enabled') : L10n.t('common.disabled')}',
+      )
       ..writeln('- Catatan server: ${_note.isEmpty ? '-' : _note}')
       ..writeln('- Diekspor: ${DateTime.now().toIso8601String()}')
       ..writeln()
       ..writeln('---');
     for (final message in _messages) {
       if (message.loading || message.text.trim().isEmpty) continue;
-      final time = '${message.time.hour.toString().padLeft(2, '0')}:'
+      final time =
+          '${message.time.hour.toString().padLeft(2, '0')}:'
           '${message.time.minute.toString().padLeft(2, '0')}';
       buffer
         ..writeln()
@@ -2555,17 +2957,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
     try {
       final path = await FilePicker.saveFile(
         dialogTitle: L10n.t('ai.export'),
-        fileName:
-            'serversaku-chat-${DateTime.now().millisecondsSinceEpoch}.md',
+        fileName: 'serversaku-chat-${DateTime.now().millisecondsSinceEpoch}.md',
         bytes: Uint8List.fromList(utf8.encode(buffer.toString())),
       );
       if (!mounted) return;
-      snack(context, path == null
-              ? L10n.t('common.cancel')
-              : L10n.t('ai.exportDone'));
+      snack(
+        context,
+        path == null ? L10n.t('common.cancel') : L10n.t('ai.exportDone'),
+      );
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -2579,8 +2981,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _toast(L10n.t('ai.outputSavedTo', {'path': file.publicPath}));
       return;
     }
-    final location =
-        await PlatformService.copyToDownloads(file.localPath, file.name);
+    final location = await PlatformService.copyToDownloads(
+      file.localPath,
+      file.name,
+    );
     if (location == null) {
       _toast(L10n.t('ai.outputSaveFailed'));
       return;
@@ -2606,8 +3010,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     }
     if (!mounted) return;
     final location = target.isSaved ? target.publicLocation! : target.localPath;
-    final opened =
-        await PlatformService.openFile(location, name: target.name);
+    final opened = await PlatformService.openFile(location, name: target.name);
     if (!opened) _toast(L10n.t('ai.outputSaveFailed'));
   }
 
@@ -2633,8 +3036,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           } else if (kind == _OutputKind.pdf) {
             thumb = await PlatformService.pdfThumbnail(local);
           }
-          final location =
-              await PlatformService.copyToDownloads(local, out.name);
+          final location = await PlatformService.copyToDownloads(
+            local,
+            out.name,
+          );
           final file = _OutputFile(
             name: out.name,
             localPath: local,
@@ -2668,7 +3073,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
-            16, 16, 16, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
+          16,
+          16,
+          16,
+          24 + MediaQuery.viewInsetsOf(ctx).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2676,8 +3085,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(L10n.t('ai.outputs'),
-                      style: ctx.theme.textTheme.titleLarge),
+                  child: Text(
+                    L10n.t('ai.outputs'),
+                    style: ctx.theme.textTheme.titleLarge,
+                  ),
                 ),
                 if (_outputs.isNotEmpty)
                   TextButton.icon(
@@ -2694,8 +3105,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
             const SizedBox(height: 2),
             Text(
               L10n.t('ai.outputFolder'),
-              style: ctx.theme.textTheme.bodySmall
-                  ?.copyWith(color: Palette.tangerineDeep),
+              style: ctx.theme.textTheme.bodySmall?.copyWith(
+                color: Palette.tangerineDeep,
+              ),
             ),
             const SizedBox(height: 8),
             if (_outputs.isEmpty)
@@ -2756,7 +3168,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
     required VoidCallback onTap,
     bool active = false,
   }) {
-    final borderColor = active ? Palette.tangerineDeep : Palette.neoBorder;
+    final c = GlassColors.of(context);
+    final fg = active ? Glass.ink : c.fg2;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
@@ -2764,24 +3177,29 @@ class _AiChatScreenState extends State<AiChatScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
           color: active
-              ? Palette.neoYellow.withValues(alpha: 0.45)
-              : (context.isDark ? Palette.surfaceDarkAlt : Colors.white),
+              ? Glass.lime
+              : (c.isDark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : Colors.white.withValues(alpha: 0.62)),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: borderColor, width: 1.5),
+          border: Border.all(
+            color: active
+                ? (c.isDark ? Glass.lime : Glass.ink)
+                : (c.isDark ? c.hairline : c.edge),
+            width: active && !c.isDark ? 1.2 : 1,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: Palette.tangerineDeep),
+            Icon(icon, size: 13, color: fg),
             const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,
-                color: context.isDark && !active
-                    ? Palette.cream
-                    : Palette.ink,
+                color: fg,
               ),
             ),
           ],
@@ -2791,37 +3209,45 @@ class _AiChatScreenState extends State<AiChatScreen> {
   }
 
   Widget _modelBanner() {
-    return Material(
-      color: Palette.tangerine.withValues(alpha: 0.12),
+    final c = GlassColors.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.isDark
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.white.withValues(alpha: 0.42),
+        border: Border(
+          bottom: BorderSide(color: c.isDark ? c.hairline : c.edge),
+        ),
+      ),
       child: Column(
         children: [
           InkWell(
             onTap: _pickModel,
             child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(Icons.auto_awesome_rounded,
-                      size: 16, color: Palette.tangerineDeep),
+                  Icon(Icons.auto_awesome_rounded, size: 16, color: c.fg2),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _initializing
                           ? L10n.t('ai.loadingModels')
                           : L10n.t('ai.model', {
-                              'model': '${_selected?.label ?? L10n.t('ai.noModel')}'
+                              'model':
+                                  '${_selected?.label ?? L10n.t('ai.noModel')}'
                                   '  •  ${_selected?.key ?? "-"}',
                             }),
                       style: context.theme.textTheme.bodySmall?.copyWith(
-                        color: Palette.tangerineDeep,
+                        color: c.fg2,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                  Text('~$_tokenLabel ${L10n.t('ai.tokens')}',
-                      style: const TextStyle(
-                          fontSize: 10, color: Palette.inkSoft)),
+                  Text(
+                    '~$_tokenLabel ${L10n.t('ai.tokens')}',
+                    style: TextStyle(fontSize: 10, color: c.fg3),
+                  ),
                   const SizedBox(width: 4),
                   const Icon(Icons.expand_more_rounded, size: 18),
                 ],
@@ -2831,8 +3257,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
           LinearProgressIndicator(
             value: (_tokenEstimate / 128000).clamp(0.0, 1.0),
             minHeight: 3,
-            backgroundColor: Palette.creamDeep,
-            color: Palette.tangerine,
+            backgroundColor: c.track,
+            color: Glass.lime,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
@@ -2843,18 +3269,22 @@ class _AiChatScreenState extends State<AiChatScreen> {
               children: [
                 _bannerChip(
                   icon: Icons.tune_rounded,
-                  label: '${L10n.t('ai.preset')}: ${L10n.t('ai.preset.$_preset')}',
+                  label:
+                      '${L10n.t('ai.preset')}: ${L10n.t('ai.preset.$_preset')}',
                   onTap: _pickPreset,
                 ),
                 _bannerChip(
                   icon: Icons.bolt_rounded,
-                  label: '${L10n.t('ai.effort')}: ${L10n.t('ai.effort.$_effort').split(' • ').first}',
+                  label:
+                      '${L10n.t('ai.effort')}: ${L10n.t('ai.effort.$_effort').split(' • ').first}',
                   onTap: _pickEffort,
                   active: _effort == 'high',
                 ),
                 _bannerChip(
                   icon: Icons.terminal_rounded,
-                  label: _copilot ? L10n.t('ai.copilotOn') : L10n.t('ai.copilot'),
+                  label: _copilot
+                      ? L10n.t('ai.copilotOn')
+                      : L10n.t('ai.copilot'),
                   onTap: _toggleCopilot,
                   active: _copilot,
                 ),
@@ -2894,10 +3324,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 ),
                 Text(
                   '${_messages.where((m) => !m.loading).length} ${L10n.t('ai.messages')}',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: context.isDark ? const Color(0xFFB8ADA0) : Palette.inkSoft,
-                  ),
+                  style: TextStyle(fontSize: 10, color: c.fg3),
                 ),
               ],
             ),
@@ -2921,14 +3348,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.warning_amber_rounded,
-                    size: 18, color: Palette.rose),
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  size: 18,
+                  color: Palette.rose,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     L10n.t('ai.healthTitle'),
                     style: const TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 13),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -2938,7 +3370,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
               message,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: Palette.inkSoft),
+              style: TextStyle(fontSize: 11, color: context.textSoft),
             ),
             const SizedBox(height: 8),
             Row(
@@ -2998,8 +3430,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     padding: const EdgeInsets.only(right: 7),
                     child: Material(
                       color: context.isDark
-                          ? Palette.surfaceDarkAlt
-                          : Colors.white,
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.white.withValues(alpha: 0.62),
                       borderRadius: BorderRadius.circular(11),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(11),
@@ -3008,21 +3440,22 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             : () => _sendPrompt(L10n.t('ai.quickPrompt.$key')),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 11, vertical: 6),
+                            horizontal: 11,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(11),
                             border: Border.all(
                               color: context.isDark
-                                  ? const Color(0xFF5B5149)
-                                  : const Color(0xFFD8C8B0),
+                                  ? Colors.white.withValues(alpha: 0.14)
+                                  : Colors.white,
                             ),
                           ),
                           child: Center(
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(icon,
-                                    size: 14, color: Palette.tangerineDeep),
+                                Icon(icon, size: 14, color: context.textSoft),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
@@ -3056,7 +3489,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(L10n.t('ai.title')),
         actions: [
@@ -3084,9 +3517,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
             tooltip: L10n.t('settings.outputFolder'),
             onPressed: () async {
               final ok = await PlatformService.ensureOutputFolder();
-              _toast(ok
-                  ? L10n.t('ai.outputFolderReady')
-                  : L10n.t('ai.outputSaveFailed'));
+              _toast(
+                ok
+                    ? L10n.t('ai.outputFolderReady')
+                    : L10n.t('ai.outputSaveFailed'),
+              );
             },
             icon: const Icon(Icons.create_new_folder_rounded),
           ),
@@ -3110,10 +3545,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: Chip(
                 avatar: const Icon(Icons.attach_file_rounded, size: 16),
-                label: Text(
-                  _attachedName!,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                label: Text(_attachedName!, overflow: TextOverflow.ellipsis),
                 onDeleted: () => setState(() {
                   _attachedName = null;
                   _attachedBytes = null;
@@ -3128,16 +3560,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
               itemBuilder: (context, index) {
                 final message = _messages[index];
                 final isUser = message.isUser;
-                final bubbleColor = isUser
-                    ? Palette.neoYellow
-                    : (context.isDark ? Palette.surfaceDark : Palette.neoPink);
+                final c = GlassColors.of(context);
                 final timeText =
                     '${message.time.hour.toString().padLeft(2, '0')}:'
                     '${message.time.minute.toString().padLeft(2, '0')}';
                 final elapsed = message.elapsed;
                 return Align(
-                  alignment:
-                      isUser ? Alignment.centerRight : Alignment.centerLeft,
+                  alignment: isUser
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: MediaQuery.of(context).size.width * 0.86,
@@ -3146,7 +3577,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       margin: const EdgeInsets.symmetric(vertical: 6),
                       padding: const EdgeInsets.all(13),
                       decoration: BoxDecoration(
-                        color: bubbleColor,
+                        color: isUser
+                            ? Glass.lime
+                            : (c.isDark
+                                  ? Colors.white.withValues(alpha: 0.07)
+                                  : Colors.white.withValues(alpha: 0.74)),
                         borderRadius: BorderRadius.only(
                           topLeft: const Radius.circular(18),
                           topRight: const Radius.circular(18),
@@ -3154,20 +3589,31 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           bottomRight: Radius.circular(isUser ? 4 : 18),
                         ),
                         border: Border.all(
-                          color: context.isDark
-                              ? const Color(0xFF574E46)
-                              : Palette.neoBorder,
-                          width: 2,
+                          color: isUser
+                              ? Glass.ink
+                              : (c.isDark ? c.hairline : c.edge),
+                          width: isUser ? 1.4 : 1,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: context.isDark
-                                ? const Color(0xFF574E46)
-                                : Palette.neoBorder,
-                            offset: const Offset(4, 4),
-                            blurRadius: 0,
-                          ),
-                        ],
+                        boxShadow: isUser
+                            ? [
+                                BoxShadow(
+                                  color: Glass.ink.withValues(
+                                    alpha: c.isDark ? 0.55 : 0.22,
+                                  ),
+                                  offset: const Offset(0, 3),
+                                  blurRadius: 0,
+                                ),
+                              ]
+                            : [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: c.isDark ? 0.35 : 0.07,
+                                  ),
+                                  offset: const Offset(0, 10),
+                                  blurRadius: 24,
+                                  spreadRadius: -12,
+                                ),
+                              ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3216,19 +3662,22 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              if (!message.loading &&
-                                  message.text.isNotEmpty)
+                              if (!message.loading && message.text.isNotEmpty)
                                 PopupMenuButton<_MsgAction>(
                                   tooltip: L10n.t('common.more'),
                                   padding: EdgeInsets.zero,
                                   iconSize: 18,
                                   constraints: const BoxConstraints(
-                                      minWidth: 26, minHeight: 26),
-                                  icon: Icon(Icons.more_horiz_rounded,
-                                      size: 18,
-                                      color: isUser || !context.isDark
-                                          ? Palette.inkSoft
-                                          : const Color(0xFFB8ADA0)),
+                                    minWidth: 26,
+                                    minHeight: 26,
+                                  ),
+                                  icon: Icon(
+                                    Icons.more_horiz_rounded,
+                                    size: 18,
+                                    color: isUser || !context.isDark
+                                        ? Palette.inkSoft
+                                        : const Color(0xFFB8ADA0),
+                                  ),
                                   onSelected: (action) =>
                                       _onMessageAction(action, index),
                                   itemBuilder: (ctx) => [
@@ -3288,8 +3737,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                                   dark: context.isDark,
                                   copilot: _copilot,
                                   onRun: _runCommand,
-                                  onRunStep:
-                                      _canRunStructured ? _runPlanStep : null,
+                                  onRunStep: _canRunStructured
+                                      ? _runPlanStep
+                                      : null,
                                   onAction: _openAction,
                                 ),
                           if (!isUser) _outputPreview(message.outputs),
@@ -3302,17 +3752,95 @@ class _AiChatScreenState extends State<AiChatScreen> {
             ),
           ),
           if (!_busy && _messages.every((m) => !m.isUser)) _quickPrompts(),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _controller,
+            builder: (context, value, _) {
+              if (_busy) return const SizedBox.shrink();
+              final suggestions = AiSlashCommands.suggest(value.text);
+              if (suggestions.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 2),
+                child: SizedBox(
+                  height: 36,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: suggestions.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 7),
+                    itemBuilder: (context, index) {
+                      final command = suggestions[index];
+                      return Material(
+                        color: context.isDark
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : Colors.white.withValues(alpha: 0.62),
+                        borderRadius: BorderRadius.circular(11),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: () {
+                            _controller.text = command.usage;
+                            _controller.selection = TextSelection.collapsed(
+                              offset: _controller.text.length,
+                            );
+                            _focus.requestFocus();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: context.isDark
+                                    ? Colors.white.withValues(alpha: 0.14)
+                                    : Colors.white,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _slashIcon(command.name),
+                                  size: 14,
+                                  color: context.textSoft,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  command.usage,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: context.text,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            padding: EdgeInsets.fromLTRB(12, 4, 12, 12 + appDockInset(context)),
             child: SoftCard(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: Row(
                 children: [
                   IconButton(
+                    tooltip: L10n.t('ai.slash.button'),
+                    onPressed: _busy ? null : _showSlashCommands,
+                    icon: Icon(Icons.bolt_rounded, color: context.textSoft),
+                  ),
+                  IconButton(
                     tooltip: L10n.t('ai.attach'),
                     onPressed: _busy ? null : _pickFile,
-                    icon: const Icon(Icons.attach_file_rounded,
-                        color: Palette.tangerineDeep),
+                    icon: Icon(
+                      Icons.attach_file_rounded,
+                      color: context.textSoft,
+                    ),
                   ),
                   Expanded(
                     child: TextField(
@@ -3339,14 +3867,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
                               snack(context, L10n.t('ai.stopping'));
                             }
                           },
-                          icon: const Icon(Icons.stop_circle_rounded,
-                              color: Palette.rose),
+                          icon: const Icon(
+                            Icons.stop_circle_rounded,
+                            color: Palette.rose,
+                          ),
                         )
                       : IconButton(
                           tooltip: L10n.t('ai.send'),
                           onPressed: _send,
-                          icon: const Icon(Icons.send_rounded,
-                              color: Palette.tangerineDeep),
+                          icon: Icon(
+                            Icons.send_rounded,
+                            color: context.isDark ? Glass.lime : Glass.ink,
+                          ),
                         ),
                 ],
               ),

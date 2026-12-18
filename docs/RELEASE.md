@@ -2,7 +2,7 @@
 
 ## Versi
 
-Versi dibaca dari `app/pubspec.yaml` (`version: 1.2.0+3`). Naikkan `versionCode` setiap kali upload ke Play Console.
+Versi dibaca dari `app/pubspec.yaml` (`version: 1.16.0+37`). Naikkan `versionCode` setiap kali upload ke Play Console.
 
 ## Build release
 

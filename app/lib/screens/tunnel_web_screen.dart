@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -48,12 +49,14 @@ class _TunnelWebScreenState extends State<TunnelWebScreen> {
     final background = context.background;
     try {
       final tunnel = await context.read<AppState>().ssh.openTunnel(
-            widget.remoteHost,
-            widget.remotePort,
-          );
+        widget.remoteHost,
+        widget.remotePort,
+      );
       _tunnel = tunnel;
       final scheme = widget.https ? 'https' : 'http';
-      final path = widget.path.startsWith('/') ? widget.path : '/${widget.path}';
+      final path = widget.path.startsWith('/')
+          ? widget.path
+          : '/${widget.path}';
       final url = '$scheme://127.0.0.1:${tunnel.port}$path';
       final controller = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -75,7 +78,7 @@ class _TunnelWebScreenState extends State<TunnelWebScreen> {
       setState(() => _controller = controller);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errText(e));
     }
   }
 
@@ -88,7 +91,7 @@ class _TunnelWebScreenState extends State<TunnelWebScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(widget.title),
         actions: [
@@ -160,8 +163,8 @@ class _TunnelWebScreenState extends State<TunnelWebScreen> {
                     ),
                   )
                 : controller == null
-                    ? const Center(child: CircularProgressIndicator())
-                    : WebViewWidget(controller: controller),
+                ? const Center(child: CircularProgressIndicator())
+                : WebViewWidget(controller: controller),
           ),
         ],
       ),

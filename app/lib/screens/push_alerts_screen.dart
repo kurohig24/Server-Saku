@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -52,11 +53,11 @@ class _PushAlertsScreenState extends State<PushAlertsScreen> {
   }
 
   PushConfig _fromForm() => _config.copyWith(
-        ntfy: _ntfy.text.trim(),
-        telegramToken: _token.text.trim(),
-        telegramChat: _chat.text.trim(),
-        webhook: _webhook.text.trim(),
-      );
+    ntfy: _ntfy.text.trim(),
+    telegramToken: _token.text.trim(),
+    telegramChat: _chat.text.trim(),
+    webhook: _webhook.text.trim(),
+  );
 
   Future<void> _save({bool test = false}) async {
     final config = _fromForm();
@@ -76,7 +77,7 @@ class _PushAlertsScreenState extends State<PushAlertsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -84,9 +85,8 @@ class _PushAlertsScreenState extends State<PushAlertsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('push.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('push.test'),
@@ -117,8 +117,9 @@ class _PushAlertsScreenState extends State<PushAlertsScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _config.enabled,
-                    onChanged: (value) =>
-                        setState(() => _config = _config.copyWith(enabled: value)),
+                    onChanged: (value) => setState(
+                      () => _config = _config.copyWith(enabled: value),
+                    ),
                     title: Text(
                       L10n.t('push.enabled'),
                       style: const TextStyle(fontSize: 13),
@@ -149,7 +150,8 @@ class _PushAlertsScreenState extends State<PushAlertsScreen> {
                       ),
                     ],
                     onChanged: (value) => setState(
-                      () => _config = _config.copyWith(channel: value ?? 'ntfy'),
+                      () =>
+                          _config = _config.copyWith(channel: value ?? 'ntfy'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -196,8 +198,7 @@ class _PushAlertsScreenState extends State<PushAlertsScreen> {
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
-                        onPressed:
-                            _busy ? null : () => _save(test: true),
+                        onPressed: _busy ? null : () => _save(test: true),
                         icon: const Icon(Icons.send_rounded),
                         label: Text(L10n.t('push.test')),
                       ),

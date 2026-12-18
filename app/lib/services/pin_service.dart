@@ -80,9 +80,8 @@ class PinService {
   }
 
   Future<void> _recordFailure() async {
-    final count = (int.tryParse(await _storage.read(key: _failCountKey) ?? '') ??
-            0) +
-        1;
+    final count =
+        (int.tryParse(await _storage.read(key: _failCountKey) ?? '') ?? 0) + 1;
     await _storage.write(key: _failCountKey, value: '$count');
 
     if (count >= maxAttempts) {
@@ -91,7 +90,8 @@ class PinService {
       final duration = Duration(
         milliseconds: baseLockDuration.inMilliseconds * escalation,
       );
-      final until = DateTime.now().millisecondsSinceEpoch + duration.inMilliseconds;
+      final until =
+          DateTime.now().millisecondsSinceEpoch + duration.inMilliseconds;
       await _storage.write(key: _lockedUntilKey, value: '$until');
     }
   }

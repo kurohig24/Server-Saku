@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -46,7 +47,7 @@ class _WpToolkitScreenState extends State<WpToolkitScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -71,7 +72,7 @@ class _WpToolkitScreenState extends State<WpToolkitScreen> {
     } catch (e) {
       closed();
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busyPath = null);
     }
@@ -104,23 +105,23 @@ class _WpToolkitScreenState extends State<WpToolkitScreen> {
     } catch (e) {
       closed();
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busyPath = null);
     }
   }
 
   Future<void> _createSite() async {
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const WpCreateScreen()),
-    );
+    final created = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => const WpCreateScreen()));
     if (created == true && mounted) await _load();
   }
 
   Future<void> _openSite(WpSite site) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => WpSiteScreen(site: site)),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => WpSiteScreen(site: site)));
     if (mounted) await _load();
   }
 
@@ -162,9 +163,8 @@ class _WpToolkitScreenState extends State<WpToolkitScreen> {
   @override
   Widget build(BuildContext context) {
     final toolkit = _toolkit;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('wp.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -220,8 +220,11 @@ class _WpToolkitScreenState extends State<WpToolkitScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.warning_amber_rounded,
-                              color: Palette.tangerineDeep, size: 20),
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            color: Palette.tangerineDeep,
+                            size: 20,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -243,8 +246,9 @@ class _WpToolkitScreenState extends State<WpToolkitScreen> {
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Icon(Icons.download_rounded),
                         label: Text(L10n.t('wp.installCli')),
@@ -257,8 +261,11 @@ class _WpToolkitScreenState extends State<WpToolkitScreen> {
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     children: [
-                      const Icon(Icons.wordpress_rounded,
-                          size: 38, color: Palette.sky),
+                      const Icon(
+                        Icons.wordpress_rounded,
+                        size: 38,
+                        color: Palette.sky,
+                      ),
                       const SizedBox(height: 10),
                       Text(
                         L10n.t('wp.empty'),

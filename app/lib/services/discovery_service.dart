@@ -23,8 +23,7 @@ class DiscoveryService {
   static const _opencodeStop = "pkill -f 'opencode serve' || true";
 
   /// Port yang listen di VPS (web app lokal dibuka lewat tunnel SSH).
-  static const _portsScan =
-      'ss -tulpn 2>/dev/null | grep LISTEN | head -120';
+  static const _portsScan = 'ss -tulpn 2>/dev/null | grep LISTEN | head -120';
 
   /// Kumpulkan domain dari sumber yang umum dipakai VPS/panel:
   /// Nginx (aaPanel, CyberPanel, CloudPanel), Apache, LiteSpeed,
@@ -42,25 +41,67 @@ class DiscoveryService {
 ''';
 
   static const _ignoreUnits = {
-    'acpid.service', 'apport.service', 'blk-availability.service',
-    'chrony.service', 'chronyd.service', 'cloud-config.service',
-    'cloud-final.service', 'cloud-init.service', 'cloud-init-local.service',
-    'console-setup.service', 'cron.service', 'dbus.service', 'dmesg.service',
-    'e2scrub_reap.service', 'finalrd.service', 'fwupd.service', 'getty@tty1.service',
-    'gpu-manager.service', 'grub-initrd-fallback.service', 'grub2-common.service',
-    'kdump-tools.service', 'keyboard-setup.service', 'lvm2-monitor.service',
-    'ModemManager.service', 'multipathd.service', 'netplan-configure.service',
-    'networkd-dispatcher.service', 'open-iscsi.service', 'open-vm-tools.service',
-    'pollinate.service', 'polkit.service', 'rsyslog.service', 'serial-getty@ttyS0.service',
-    'snapd.apparmor.service', 'snapd.autoimport.service', 'snapd.core-fixup.service',
-    'snapd.seeded.service', 'snapd.service', 'snapd.system-shutdown.service',
-    'ssh.service', 'sshd.service', 'ssl-cert.service', 'sysstat.service',
-    'systemd-journald.service', 'systemd-logind.service', 'systemd-networkd.service',
-    'systemd-networkd-wait-online.service', 'systemd-pstore.service',
-    'systemd-resolved.service', 'systemd-udevd.service', 'tat_agent.service',
-    'thermald.service', 'ua-reboot-cmds.service', 'ubuntu-advantage.service',
-    'udisks2.service', 'ufw.service', 'unattended-upgrades.service',
-    'upower.service', 'user@0.service', 'vgauth.service', 'vmtoolsd.service',
+    'acpid.service',
+    'apport.service',
+    'blk-availability.service',
+    'chrony.service',
+    'chronyd.service',
+    'cloud-config.service',
+    'cloud-final.service',
+    'cloud-init.service',
+    'cloud-init-local.service',
+    'console-setup.service',
+    'cron.service',
+    'dbus.service',
+    'dmesg.service',
+    'e2scrub_reap.service',
+    'finalrd.service',
+    'fwupd.service',
+    'getty@tty1.service',
+    'gpu-manager.service',
+    'grub-initrd-fallback.service',
+    'grub2-common.service',
+    'kdump-tools.service',
+    'keyboard-setup.service',
+    'lvm2-monitor.service',
+    'ModemManager.service',
+    'multipathd.service',
+    'netplan-configure.service',
+    'networkd-dispatcher.service',
+    'open-iscsi.service',
+    'open-vm-tools.service',
+    'pollinate.service',
+    'polkit.service',
+    'rsyslog.service',
+    'serial-getty@ttyS0.service',
+    'snapd.apparmor.service',
+    'snapd.autoimport.service',
+    'snapd.core-fixup.service',
+    'snapd.seeded.service',
+    'snapd.service',
+    'snapd.system-shutdown.service',
+    'ssh.service',
+    'sshd.service',
+    'ssl-cert.service',
+    'sysstat.service',
+    'systemd-journald.service',
+    'systemd-logind.service',
+    'systemd-networkd.service',
+    'systemd-networkd-wait-online.service',
+    'systemd-pstore.service',
+    'systemd-resolved.service',
+    'systemd-udevd.service',
+    'tat_agent.service',
+    'thermald.service',
+    'ua-reboot-cmds.service',
+    'ubuntu-advantage.service',
+    'udisks2.service',
+    'ufw.service',
+    'unattended-upgrades.service',
+    'upower.service',
+    'user@0.service',
+    'vgauth.service',
+    'vmtoolsd.service',
   };
 
   final SshService _ssh;
@@ -68,7 +109,9 @@ class DiscoveryService {
 
   Future<DiscoveredSetup> discover() async {
     final results = await Future.wait([
-      _run('''systemctl list-units --type=service --state=running --no-pager --plain 2>/dev/null | awk '{print \$1}' | grep '\\.service\$' | head -80'''),
+      _run(
+        '''systemctl list-units --type=service --state=running --no-pager --plain 2>/dev/null | awk '{print \$1}' | grep '\\.service\$' | head -80''',
+      ),
       _run(_portsScan),
       _run(_domainScan),
       _run('''ps -eo comm=,args= --sort=-%cpu 2>/dev/null | head -50'''),
@@ -87,10 +130,7 @@ class DiscoveryService {
   /// Pemindaian ringan khusus web app + domain. Dipakai watcher realtime
   /// supaya tidak ikut memindai systemd/proses setiap beberapa detik.
   Future<List<WebAppDef>> discoverWebApps() async {
-    final results = await Future.wait([
-      _run(_portsScan),
-      _run(_domainScan),
-    ]);
+    final results = await Future.wait([_run(_portsScan), _run(_domainScan)]);
     return _webAppsFromPortsAndDomains(results[0], results[1]);
   }
 
@@ -113,12 +153,14 @@ class DiscoveryService {
       final unit = line.trim();
       if (unit.isEmpty || _ignoreUnits.contains(unit)) continue;
       final name = _prettyName(unit);
-      result.add(ServiceDef(
-        name: name,
-        unit: unit,
-        description: 'Unit systemd',
-        iconKey: _iconFor(unit),
-      ));
+      result.add(
+        ServiceDef(
+          name: name,
+          unit: unit,
+          description: 'Unit systemd',
+          iconKey: _iconFor(unit),
+        ),
+      );
     }
 
     // Proses yang tidak punya unit systemd (misalnya OpenCode serve).
@@ -130,11 +172,13 @@ class DiscoveryService {
           unit: 'opencode-process',
           description: 'Proses AI coding',
           iconKey: 'bot',
-          checkCommand: "pgrep -f 'opencode serve' >/dev/null && echo active || echo inactive",
+          checkCommand:
+              "pgrep -f 'opencode serve' >/dev/null && echo active || echo inactive",
           startCommand: _opencodeStart,
           stopCommand: _opencodeStop,
           restartCommand: "$_opencodeStop; sleep 1; $_opencodeStart",
-          logCommand: 'tail -n 80 /root/.opencode/serve.log 2>/dev/null || echo "Tidak ada log."',
+          logCommand:
+              'tail -n 80 /root/.opencode/serve.log 2>/dev/null || echo "Tidak ada log."',
         ),
       );
     }
@@ -145,8 +189,22 @@ class DiscoveryService {
 
   /// Port infrastruktur yang tidak perlu tampil sebagai web app.
   static const _skipPorts = {
-    22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995,
-    3306, 5432, 6379, 11211, 27017,
+    22,
+    25,
+    53,
+    80,
+    110,
+    143,
+    443,
+    465,
+    587,
+    993,
+    995,
+    3306,
+    5432,
+    6379,
+    11211,
+    27017,
   };
 
   static final _ipv4 = RegExp(r'^\d{1,3}(\.\d{1,3}){3}$');
@@ -155,7 +213,9 @@ class DiscoveryService {
   );
 
   static List<WebAppDef> _webAppsFromPortsAndDomains(
-      String portsRaw, String domainsRaw) {
+    String portsRaw,
+    String domainsRaw,
+  ) {
     final apps = <WebAppDef>[];
     final seen = <String>{};
 
@@ -166,8 +226,9 @@ class DiscoveryService {
       if (line.isEmpty) continue;
       final colon = line.indexOf(':');
       final source = colon > 0 ? line.substring(0, colon) : 'server';
-      var domain =
-          (colon > 0 ? line.substring(colon + 1) : line).trim().toLowerCase();
+      var domain = (colon > 0 ? line.substring(colon + 1) : line)
+          .trim()
+          .toLowerCase();
       if (domain.endsWith('.')) {
         domain = domain.substring(0, domain.length - 1);
       }
@@ -184,13 +245,15 @@ class DiscoveryService {
       final domain = entry.key;
       if (seen.contains(domain)) continue;
       seen.add(domain);
-      apps.add(WebAppDef(
-        name: _prettyDomain(domain),
-        description: '',
-        iconKey: 'globe',
-        url: 'https://$domain',
-        sourceKey: entry.value,
-      ));
+      apps.add(
+        WebAppDef(
+          name: _prettyDomain(domain),
+          description: '',
+          iconKey: 'globe',
+          url: 'https://$domain',
+          sourceKey: entry.value,
+        ),
+      );
     }
 
     for (final line in portsRaw.split('\n')) {
@@ -210,15 +273,17 @@ class DiscoveryService {
           RegExp(r'\("([^"]+)"').firstMatch(user)?.group(1) ?? 'port';
       if (seen.contains('port:$port')) continue;
       seen.add('port:$port');
-      apps.add(WebAppDef(
-        name: '${_prettyName(processName)} :$port',
-        description: '',
-        iconKey: processName == 'port' ? 'globe' : _iconFor(processName),
-        url: '',
-        remoteHost: '127.0.0.1',
-        remotePort: port,
-        sourceKey: 'port',
-      ));
+      apps.add(
+        WebAppDef(
+          name: '${_prettyName(processName)} :$port',
+          description: '',
+          iconKey: processName == 'port' ? 'globe' : _iconFor(processName),
+          url: '',
+          remoteHost: '127.0.0.1',
+          remotePort: port,
+          sourceKey: 'port',
+        ),
+      );
     }
 
     return apps.take(32).toList();
@@ -242,17 +307,19 @@ class DiscoveryService {
   }
 
   static int _sourcePriority(String source) => switch (source) {
-        'nginx' => 0,
-        'litespeed' => 1,
-        'apache' => 2,
-        'cloudflared' => 3,
-        'caddy' => 4,
-        'certbot' => 5,
-        _ => 6,
-      };
+    'nginx' => 0,
+    'litespeed' => 1,
+    'apache' => 2,
+    'cloudflared' => 3,
+    'caddy' => 4,
+    'certbot' => 5,
+    _ => 6,
+  };
 
   static String _prettyName(String value) {
-    final cleaned = value.replaceAll(RegExp(r'\.service$'), '').replaceAll('@', ' ');
+    final cleaned = value
+        .replaceAll(RegExp(r'\.service$'), '')
+        .replaceAll('@', ' ');
     return cleaned
         .split(RegExp(r'[_\-]'))
         .map((p) => p.isEmpty ? p : p[0].toUpperCase() + p.substring(1))
@@ -266,9 +333,12 @@ class DiscoveryService {
 
   static String _iconFor(String key) {
     final k = key.toLowerCase();
-    if (k.contains('opencode') || k.contains('bot') || k.contains('ai')) return 'bot';
-    if (k.contains('nginx') || k.contains('apache') || k.contains('http')) return 'globe';
-    if (k.contains('postgres') || k.contains('mysql') || k.contains('maria')) return 'database';
+    if (k.contains('opencode') || k.contains('bot') || k.contains('ai'))
+      return 'bot';
+    if (k.contains('nginx') || k.contains('apache') || k.contains('http'))
+      return 'globe';
+    if (k.contains('postgres') || k.contains('mysql') || k.contains('maria'))
+      return 'database';
     if (k.contains('node') || k.contains('api')) return 'code';
     if (k.contains('php')) return 'code';
     if (k.contains('ssh') || k.contains('term')) return 'terminal';

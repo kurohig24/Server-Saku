@@ -160,10 +160,7 @@ class DatabaseService {
       final parts = line.split('|');
       if (parts.length < 2) continue;
       final bytes = int.tryParse(parts[1].trim()) ?? 0;
-      result.add(DbInfo(
-        name: parts[0].trim(),
-        sizeMb: bytes / 1048576,
-      ));
+      result.add(DbInfo(name: parts[0].trim(), sizeMb: bytes / 1048576));
     }
     return result;
   }
@@ -248,17 +245,17 @@ class DatabaseService {
     required String name,
   }) async {
     final db = _checkIdentifier(name, 'Nama database');
-    final stamp = DateTime.now()
-        .toUtc()
-        .toIso8601String()
-        .replaceAll(RegExp(r'[:.]'), '-');
+    final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(
+      RegExp(r'[:.]'),
+      '-',
+    );
     final path = '/tmp/serversaku-$db-$stamp.sql';
     final errFile = '/tmp/servaku-dump.err';
     final command = engine == 'mysql'
         ? '$_mysqlClient --single-transaction --quick --routines --triggers '
-            '--no-tablespaces ${SshService.quote(db)} > ${SshService.quote(path)}'
+              '--no-tablespaces ${SshService.quote(db)} > ${SshService.quote(path)}'
         : 'sudo -u postgres pg_dump --no-owner --no-privileges '
-            '${SshService.quote(db)} > ${SshService.quote(path)}';
+              '${SshService.quote(db)} > ${SshService.quote(path)}';
     final out = await ssh.runSudo(
       '$command 2>${SshService.quote(errFile)}; '
       'code=\$?; cat ${SshService.quote(errFile)} 2>/dev/null; '
@@ -266,9 +263,9 @@ class DatabaseService {
       timeout: const Duration(minutes: 10),
     );
     if (!out.contains('__SAKU_EXIT__0')) {
-      await ssh.runSudo('rm -f ${SshService.quote(path)}').catchError(
-            (_) => '',
-          );
+      await ssh
+          .runSudo('rm -f ${SshService.quote(path)}')
+          .catchError((_) => '');
       throw StateError(_tail(out));
     }
     await ssh.runSudo('chmod 644 ${SshService.quote(path)}');
@@ -287,12 +284,14 @@ class DatabaseService {
       final db = database == null || database.trim().isEmpty
           ? ''
           : _checkIdentifier(database, 'Nama database');
-      command = '$_mysqlClient ${db.isEmpty ? '' : SshService.quote(db)} < $path';
+      command =
+          '$_mysqlClient ${db.isEmpty ? '' : SshService.quote(db)} < $path';
     } else {
       final db = database == null || database.trim().isEmpty
           ? ''
           : _checkIdentifier(database, 'Nama database');
-      command = 'sudo -u postgres psql -v ON_ERROR_STOP=1 '
+      command =
+          'sudo -u postgres psql -v ON_ERROR_STOP=1 '
           '${db.isEmpty ? '' : '-d ${SshService.quote(db)}'} -f $path';
     }
     final out = await ssh.runSudo(
@@ -305,9 +304,7 @@ class DatabaseService {
   }
 
   Future<void> removeRemoteFile(String path) async {
-    await ssh.runSudo('rm -f ${SshService.quote(path)}').catchError(
-          (_) => '',
-        );
+    await ssh.runSudo('rm -f ${SshService.quote(path)}').catchError((_) => '');
   }
 
   /// Daftar hak akses user (baris teks siap tampil).
@@ -334,10 +331,12 @@ class DatabaseService {
           "'${_escapeMysqlPassword(host)}'",
         );
         _throwIfError(out);
-        result.addAll(out
-            .split('\n')
-            .map((line) => line.trim())
-            .where((line) => line.isNotEmpty));
+        result.addAll(
+          out
+              .split('\n')
+              .map((line) => line.trim())
+              .where((line) => line.isNotEmpty),
+        );
       }
       return result;
     }
@@ -435,10 +434,7 @@ class DatabaseService {
     _throwIfError(out);
   }
 
-  Future<void> dropUser({
-    required String engine,
-    required String user,
-  }) async {
+  Future<void> dropUser({required String engine, required String user}) async {
     final account = _checkIdentifier(user, 'Username');
     if (engine == 'mysql') {
       final hostsOut = await _mysql(
@@ -487,9 +483,9 @@ class DatabaseService {
   }
 
   Future<String> _psqlOn(String database, String sql) => ssh.runSudo(
-        'sudo -u postgres psql -d ${SshService.quote(database)} '
-        '-c ${SshService.quote(sql)}',
-      );
+    'sudo -u postgres psql -d ${SshService.quote(database)} '
+    '-c ${SshService.quote(sql)}',
+  );
 
   static String _tail(String output) {
     final lines = output
@@ -513,18 +509,21 @@ class DatabaseService {
       if (line.isEmpty) continue;
       final parts = line.split('\t');
       if (parts.length < 2) continue;
-      result.add(DbInfo(
-        name: parts[0].trim(),
-        sizeMb: double.tryParse(parts[1].trim()) ?? 0,
-      ));
+      result.add(
+        DbInfo(
+          name: parts[0].trim(),
+          sizeMb: double.tryParse(parts[1].trim()) ?? 0,
+        ),
+      );
     }
     return result;
   }
 
   static void _throwIfError(String out) {
-    final match = RegExp(r'(ERROR \d+[^\n]*|psql: error:[^\n]*)',
-            caseSensitive: false)
-        .firstMatch(out);
+    final match = RegExp(
+      r'(ERROR \d+[^\n]*|psql: error:[^\n]*)',
+      caseSensitive: false,
+    ).firstMatch(out);
     if (match != null) throw StateError(match.group(1)!.trim());
   }
 

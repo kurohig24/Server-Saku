@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -103,10 +104,7 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
     setState(() => _busy = true);
     try {
       await BackupService.saveConfig(config);
-      await state.store.saveSecret(
-        BackupService.passwordKey,
-        password.trim(),
-      );
+      await state.store.saveSecret(BackupService.passwordKey, password.trim());
       await _service.writeEnv(config, password.trim());
       if (applySchedule) await _service.applySchedule(config);
       if (!mounted) return;
@@ -114,7 +112,7 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
       snack(context, L10n.t('backup.saved'));
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -131,8 +129,8 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _log = L10n.t('common.failed', {'error': '$e'}));
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      setState(() => _log = L10n.t('common.failed', {'error': errText(e)}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -155,10 +153,7 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
 
   Future<void> _backupNow() async {
     final config = _fromForm();
-    await _run(
-      L10n.t('backup.done'),
-      () => _service.backup(config),
-    );
+    await _run(L10n.t('backup.done'), () => _service.backup(config));
   }
 
   Future<void> _copyRemote() async {
@@ -192,9 +187,7 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: target,
-              decoration: InputDecoration(
-                labelText: L10n.t('backup.target'),
-              ),
+              decoration: InputDecoration(labelText: L10n.t('backup.target')),
             ),
           ],
         ),
@@ -222,9 +215,8 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('backup.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -257,11 +249,17 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _field(_repo, L10n.t('backup.repo'),
-                        hint: L10n.t('backup.repoHint')),
+                    _field(
+                      _repo,
+                      L10n.t('backup.repo'),
+                      hint: L10n.t('backup.repoHint'),
+                    ),
                     const SizedBox(height: 10),
-                    _field(_paths, L10n.t('backup.paths'),
-                        hint: L10n.t('backup.pathsHint')),
+                    _field(
+                      _paths,
+                      L10n.t('backup.paths'),
+                      hint: L10n.t('backup.pathsHint'),
+                    ),
                     const SizedBox(height: 10),
                     _field(
                       _password,
@@ -271,8 +269,11 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
                       helper: L10n.t('backup.passwordHelp'),
                     ),
                     const SizedBox(height: 10),
-                    _field(_remote, L10n.t('backup.rclone'),
-                        hint: L10n.t('backup.rcloneHint')),
+                    _field(
+                      _remote,
+                      L10n.t('backup.rclone'),
+                      hint: L10n.t('backup.rcloneHint'),
+                    ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
@@ -298,20 +299,20 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
                       contentPadding: EdgeInsets.zero,
                       value: _config.enabled,
                       onChanged: (value) {
-                        setState(() => _config = _config.copyWith(
-                              enabled: value,
-                            ));
+                        setState(
+                          () => _config = _config.copyWith(enabled: value),
+                        );
                       },
                       title: Text(
                         L10n.t('backup.schedule'),
                         style: const TextStyle(fontSize: 13),
                       ),
                       subtitle: Text(
-                        L10n.t(
-                          'backup.scheduleSub',
-                          {'time': '${_hour.text.padLeft(2, '0')}:'
-                              '${_minute.text.padLeft(2, '0')}'},
-                        ),
+                        L10n.t('backup.scheduleSub', {
+                          'time':
+                              '${_hour.text.padLeft(2, '0')}:'
+                              '${_minute.text.padLeft(2, '0')}',
+                        }),
                         style: const TextStyle(fontSize: 11),
                       ),
                     ),
@@ -338,8 +339,10 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
                   children: [
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _initRepo,
-                      icon: const Icon(Icons.create_new_folder_rounded,
-                          size: 18),
+                      icon: const Icon(
+                        Icons.create_new_folder_rounded,
+                        size: 18,
+                      ),
                       label: Text(L10n.t('backup.init')),
                     ),
                     FilledButton.icon(
@@ -348,15 +351,18 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
                       label: Text(L10n.t('backup.run')),
                     ),
                     OutlinedButton.icon(
-                      onPressed:
-                          _busy || !_status.rcloneInstalled ? null : _copyRemote,
+                      onPressed: _busy || !_status.rcloneInstalled
+                          ? null
+                          : _copyRemote,
                       icon: const Icon(Icons.cloud_upload_rounded, size: 18),
                       label: Text(L10n.t('backup.copyRemote')),
                     ),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _forget,
-                      icon: const Icon(Icons.cleaning_services_rounded,
-                          size: 18),
+                      icon: const Icon(
+                        Icons.cleaning_services_rounded,
+                        size: 18,
+                      ),
                       label: Text(L10n.t('backup.forget')),
                     ),
                   ],
@@ -405,8 +411,9 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
                             ),
                           ),
                           trailing: TextButton(
-                            onPressed:
-                                _busy ? null : () => _restore(_snapshots[i]),
+                            onPressed: _busy
+                                ? null
+                                : () => _restore(_snapshots[i]),
                             child: Text(L10n.t('backup.restore')),
                           ),
                         ),
@@ -446,10 +453,7 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
         L10n.t('backup.rclone'),
         _status.rcloneInstalled ? 'OK' : L10n.t('backup.rcloneMissing'),
       ),
-      (
-        L10n.t('backup.snapshots'),
-        '${_status.snapshotCount}',
-      ),
+      (L10n.t('backup.snapshots'), '${_status.snapshotCount}'),
       (
         L10n.t('backup.schedule'),
         _status.scheduleActive ? _config.scheduleLabel : '—',

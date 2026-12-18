@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_dock.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -82,9 +84,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     super.dispose();
   }
 
-  String get _path => _pathController.text.trim().isEmpty
-      ? '/'
-      : _pathController.text.trim();
+  String get _path =>
+      _pathController.text.trim().isEmpty ? '/' : _pathController.text.trim();
 
   bool get _inTrash => RemoteFileService.isTrashPath(_path);
 
@@ -92,9 +93,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     final query = _searchController.text.trim().toLowerCase();
     if (_remoteSearch) return _searchResults;
     if (query.isEmpty) return _entries;
-    return _entries
-        .where((e) => e.name.toLowerCase().contains(query))
-        .toList();
+    return _entries.where((e) => e.name.toLowerCase().contains(query)).toList();
   }
 
   Future<void> _load() async {
@@ -121,7 +120,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   }
 
   String _describeError(Object error) {
-    final text = '$error'.toLowerCase();
+    final raw = error is StateError ? error.message : '$error';
+    final text = raw.toLowerCase();
     if (text.contains('no such file')) {
       return L10n.t('file.errNoSuch', {'path': _path});
     }
@@ -131,7 +131,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     if (text.contains('open failed') || text.contains('channelopen')) {
       return L10n.t('file.errChannel');
     }
-    return '$error';
+    return raw;
   }
 
   void _go(String path) {
@@ -187,16 +187,17 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   }
 
   void _openTransfersToast(String message) {
-    snack(context, message, action: SnackBarAction(
-          label: 'Lihat antrean',
-          onPressed: _openTransfers,
-        ));
+    snack(
+      context,
+      message,
+      action: SnackBarAction(label: 'Lihat antrean', onPressed: _openTransfers),
+    );
   }
 
   void _openTransfers() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const TransfersScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const TransfersScreen()));
   }
 
   Future<void> _openEditor(RemoteEntry entry, {bool readOnly = false}) async {
@@ -269,7 +270,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       _toast(L10n.t('file.created'));
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -286,7 +287,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       _toast(L10n.t('file.created'));
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -305,18 +306,15 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       _toast('${entry.name}: $owner');
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
   Future<String?> _pickDirectory(String title) {
     return showDialog<String>(
       context: context,
-      builder: (_) => _DirectoryPicker(
-        files: _files,
-        title: title,
-        initialPath: _path,
-      ),
+      builder: (_) =>
+          _DirectoryPicker(files: _files, title: title, initialPath: _path),
     );
   }
 
@@ -330,7 +328,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       _toast(L10n.t('file.copied', {'path': target}));
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -344,7 +342,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       _toast(L10n.t('file.moved', {'path': target}));
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -370,7 +368,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         }
         done++;
       } catch (e) {
-        failed.add('${path.split('/').last}: $e');
+        failed.add('${path.split('/').last}: ${errText(e)}');
       }
     }
     if (!mounted) return;
@@ -380,9 +378,11 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     });
     await _load();
     if (!mounted) return;
-    _toast(failed.isEmpty
-        ? L10n.t(move ? 'file.moved' : 'file.copied', {'path': target})
-        : '$done/${paths.length} — ${failed.first}');
+    _toast(
+      failed.isEmpty
+          ? L10n.t(move ? 'file.moved' : 'file.copied', {'path': target})
+          : '$done/${paths.length} — ${failed.first}',
+    );
   }
 
   Future<void> _downloadSelected() async {
@@ -430,9 +430,20 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     final type = entry.isDir
         ? (L10n.current == AppLanguage.id ? 'folder' : 'folder')
         : (L10n.current == AppLanguage.id ? 'file' : 'file');
-    final confirmed = await confirmRisk(context, title: permanent ? L10n.t('file.deletePermanentTitle') : L10n.t('file.deleteTitle', {'type': type}), body: permanent ? L10n.t('file.deletePermanentBody', {'path': entry.path}) : L10n.t('file.deleteBody', {'path': entry.path}), confirmLabel: permanent ? L10n.t('file.deletePermanent') : L10n.t('common.delete'));
+    final confirmed = await confirmRisk(
+      context,
+      title: permanent
+          ? L10n.t('file.deletePermanentTitle')
+          : L10n.t('file.deleteTitle', {'type': type}),
+      body: permanent
+          ? L10n.t('file.deletePermanentBody', {'path': entry.path})
+          : L10n.t('file.deleteBody', {'path': entry.path}),
+      confirmLabel: permanent
+          ? L10n.t('file.deletePermanent')
+          : L10n.t('common.delete'),
+    );
     if (confirmed != true || !mounted) return;
-        try {
+    try {
       String? trashPath;
       if (permanent) {
         await _files.delete(entry.path);
@@ -447,22 +458,26 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       );
       await _load();
       if (!mounted) return;
-      snack(context, permanent
-              ? '${entry.name} — ${L10n.t('file.deletedPermanent')}'
-              : '${entry.name} — ${L10n.t('file.trashed')}', action: trashPath == null
-              ? null
-              : SnackBarAction(
-                  label: L10n.t('file.undo'),
-                  onPressed: () async {
-                    try {
-                      await _files.restore(trashPath!, entry.path);
-                      await _load();
-                    } catch (_) {}
-                  },
-                ));
+      snack(
+        context,
+        permanent
+            ? '${entry.name} — ${L10n.t('file.deletedPermanent')}'
+            : '${entry.name} — ${L10n.t('file.trashed')}',
+        action: trashPath == null
+            ? null
+            : SnackBarAction(
+                label: L10n.t('file.undo'),
+                onPressed: () async {
+                  try {
+                    await _files.restore(trashPath!, entry.path);
+                    await _load();
+                  } catch (_) {}
+                },
+              ),
+      );
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -488,9 +503,17 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     final trashedPaths = _selected
         .where((path) => !RemoteFileService.isTrashPath(path))
         .toList();
-    final confirmed = await confirmRisk(context, title: L10n.t('file.deleteSelected'), body: L10n.t('file.deleteSelectedBody', {'permanent': '${permanentPaths.length}', 'trashed': '${trashedPaths.length}'}), confirmLabel: L10n.t('common.delete'));
+    final confirmed = await confirmRisk(
+      context,
+      title: L10n.t('file.deleteSelected'),
+      body: L10n.t('file.deleteSelectedBody', {
+        'permanent': '${permanentPaths.length}',
+        'trashed': '${trashedPaths.length}',
+      }),
+      confirmLabel: L10n.t('common.delete'),
+    );
     if (confirmed != true || !mounted) return;
-        final total = permanentPaths.length + trashedPaths.length;
+    final total = permanentPaths.length + trashedPaths.length;
     final moved = <MapEntry<String, String>>[];
     var deleted = 0;
     final failed = <String>[];
@@ -516,35 +539,44 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     });
     await _load();
     if (!mounted) return;
-    snack(context, '${deleted + moved.length}/$total berhasil'
-          '${deleted > 0 ? ' • $deleted permanen' : ''}'
-          '${moved.isNotEmpty ? ' • ${moved.length} ${L10n.t('file.trashed')}' : ''}'
-          '${failed.isEmpty ? '' : ' • ${failed.length} gagal'}', action: moved.isEmpty
-            ? null
-            : SnackBarAction(
-                label: L10n.t('file.undo'),
-                onPressed: () async {
-                  for (final item in moved) {
-                    try {
-                      await _files.restore(item.key, item.value);
-                    } catch (_) {}
-                  }
-                  await _load();
-                },
-              ));
+    snack(
+      context,
+      '${deleted + moved.length}/$total berhasil'
+      '${deleted > 0 ? ' • $deleted permanen' : ''}'
+      '${moved.isNotEmpty ? ' • ${moved.length} ${L10n.t('file.trashed')}' : ''}'
+      '${failed.isEmpty ? '' : ' • ${failed.length} gagal'}',
+      action: moved.isEmpty
+          ? null
+          : SnackBarAction(
+              label: L10n.t('file.undo'),
+              onPressed: () async {
+                for (final item in moved) {
+                  try {
+                    await _files.restore(item.key, item.value);
+                  } catch (_) {}
+                }
+                await _load();
+              },
+            ),
+    );
   }
 
   Future<void> _emptyTrash() async {
-    final confirmed = await confirmRisk(context, title: L10n.t('file.emptyTrashTitle'), body: L10n.t('file.emptyTrashBody'), confirmLabel: L10n.t('common.run'));
+    final confirmed = await confirmRisk(
+      context,
+      title: L10n.t('file.emptyTrashTitle'),
+      body: L10n.t('file.emptyTrashBody'),
+      confirmLabel: L10n.t('common.run'),
+    );
     if (confirmed != true || !mounted) return;
-        try {
+    try {
       await _files.emptyTrash();
       await _load();
       if (!mounted) return;
       snack(context, L10n.t('file.emptyTrashDone'));
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -569,29 +601,29 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
           }
 
           Widget row(String label, String value) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 104,
-                      child: Text(
-                        label,
-                        style: ctx.theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: ctx.theme.colorScheme.primary,
-                        ),
-                      ),
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 104,
+                  child: Text(
+                    label,
+                    style: ctx.theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: ctx.theme.colorScheme.primary,
                     ),
-                    Expanded(
-                      child: SelectableText(
-                        value,
-                        style: ctx.theme.textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              );
+                Expanded(
+                  child: SelectableText(
+                    value,
+                    style: ctx.theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          );
 
           final perm = info.mode.isEmpty
               ? '—'
@@ -630,18 +662,13 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                row(L10n.t('file.type'),
-                    L10n.t('file.kind.${info.kind}')),
+                row(L10n.t('file.type'), L10n.t('file.kind.${info.kind}')),
                 row(L10n.t('file.path'), entry.path),
                 row(
                   L10n.t('file.size'),
-                  entry.isDir
-                      ? '—'
-                      : _size(info.size ?? entry.size ?? 0),
+                  entry.isDir ? '—' : _size(info.size ?? entry.size ?? 0),
                 ),
-                row(
-                    L10n.t('file.permissions'),
-                    perm),
+                row(L10n.t('file.permissions'), perm),
                 row(L10n.t('file.owner'), '${info.uid ?? '—'}'),
                 row(L10n.t('file.group'), '${info.gid ?? '—'}'),
                 row(L10n.t('file.modified'), formatDate(info.modified)),
@@ -669,7 +696,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -684,7 +711,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       _openTransfersToast('${entry.name} masuk antrean unduh.');
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -709,7 +736,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       _toast(message);
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -719,7 +746,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   }) async {
     if (paths.isEmpty) return;
     final controller = TextEditingController(
-      text: suggestedName ?? 'arsip-${DateTime.now().millisecondsSinceEpoch}.tar.gz',
+      text:
+          suggestedName ??
+          'arsip-${DateTime.now().millisecondsSinceEpoch}.tar.gz',
     );
     final name = await showDialog<String>(
       context: context,
@@ -761,8 +790,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         RemoteFileService.archiveExtension(finalName) == null) {
       finalName = '$finalName.tar.gz';
     }
-    final target =
-        _path == '/' ? '/$finalName' : '$_path/$finalName';
+    final target = _path == '/' ? '/$finalName' : '$_path/$finalName';
     setState(() => _loading = true);
     try {
       final output = await _files.compressArchive(
@@ -782,7 +810,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -861,7 +889,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
     );
   }
 
-  Future<void> _rename(RemoteEntry entry) async {    final controller = TextEditingController(text: entry.name);
+  Future<void> _rename(RemoteEntry entry) async {
+    final controller = TextEditingController(text: entry.name);
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -875,11 +904,13 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(L10n.t('common.cancel'))),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.t('common.cancel')),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: Text(L10n.t('common.save'))),
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(L10n.t('common.save')),
+          ),
         ],
       ),
     );
@@ -891,14 +922,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       snack(context, L10n.t('file.renamed'));
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
   Future<void> _chmod(RemoteEntry entry) async {
-    final controller = TextEditingController(
-      text: entry.isDir ? '755' : '644',
-    );
+    final controller = TextEditingController(text: entry.isDir ? '755' : '644');
     final mode = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -909,10 +938,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(entry.path,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: ctx.theme.textTheme.bodySmall),
+            Text(
+              entry.path,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ctx.theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
@@ -935,11 +966,13 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(L10n.t('common.cancel'))),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.t('common.cancel')),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: Text(L10n.t('common.save'))),
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(L10n.t('common.save')),
+          ),
         ],
       ),
     );
@@ -951,7 +984,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       snack(context, L10n.t('file.chmodDone', {'mode': mode}));
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -968,9 +1001,31 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   static bool _isText(String name) {
     final lower = name.toLowerCase();
     const extensions = [
-      '.txt', '.md', '.log', '.json', '.yaml', '.yml', '.conf', '.ini',
-      '.env', '.sh', '.py', '.js', '.ts', '.dart', '.php', '.html', '.css',
-      '.sql', '.xml', '.toml', '.service', '.rs', '.go', '.java', '.kt',
+      '.txt',
+      '.md',
+      '.log',
+      '.json',
+      '.yaml',
+      '.yml',
+      '.conf',
+      '.ini',
+      '.env',
+      '.sh',
+      '.py',
+      '.js',
+      '.ts',
+      '.dart',
+      '.php',
+      '.html',
+      '.css',
+      '.sql',
+      '.xml',
+      '.toml',
+      '.service',
+      '.rs',
+      '.go',
+      '.java',
+      '.kt',
     ];
     return extensions.any(lower.endsWith);
   }
@@ -1016,11 +1071,15 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       snack(context, L10n.t('file.previewUnsupported'));
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
-  void _showSheet(RemoteEntry entry, {required Widget child, double height = 400}) {
+  void _showSheet(
+    RemoteEntry entry, {
+    required Widget child,
+    double height = 400,
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1037,10 +1096,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(entry.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ctx.theme.textTheme.titleLarge),
+                  child: Text(
+                    entry.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ctx.theme.textTheme.titleLarge,
+                  ),
                 ),
                 IconButton(
                   tooltip: L10n.t('common.download'),
@@ -1066,13 +1127,15 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       entry.isDir
           ? Icons.folder_rounded
           : _isImage(entry.name)
-              ? Icons.image_rounded
-              : Icons.insert_drive_file_rounded,
-      color: colorFor(entry.isDir
-          ? 'globe'
-          : _isImage(entry.name)
-              ? 'sparkles'
-              : 'code'),
+          ? Icons.image_rounded
+          : Icons.insert_drive_file_rounded,
+      color: colorFor(
+        entry.isDir
+            ? 'globe'
+            : _isImage(entry.name)
+            ? 'sparkles'
+            : 'code',
+      ),
       size: grid ? 34 : 24,
     );
     final menu = PopupMenuButton<String>(
@@ -1111,42 +1174,44 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       },
       itemBuilder: (context) => [
         PopupMenuItem(
-            value: 'view',
-            child: Text(entry.isDir
-                ? L10n.t('common.open')
-                : L10n.t('common.view'))),
+          value: 'view',
+          child: Text(
+            entry.isDir ? L10n.t('common.open') : L10n.t('common.view'),
+          ),
+        ),
         if (!entry.isDir && _isText(entry.name))
-          PopupMenuItem(
-              value: 'edit', child: Text(L10n.t('file.edit'))),
+          PopupMenuItem(value: 'edit', child: Text(L10n.t('file.edit'))),
         if (!entry.isDir && RemoteFileService.isArchive(entry.name)) ...[
+          const PopupMenuItem(value: 'extract', child: Text('Ekstrak di sini')),
           const PopupMenuItem(
-              value: 'extract', child: Text('Ekstrak di sini')),
-          const PopupMenuItem(
-              value: 'archiveList', child: Text('Lihat isi arsip')),
+            value: 'archiveList',
+            child: Text('Lihat isi arsip'),
+          ),
         ],
         if (!entry.isDir)
           PopupMenuItem(
-              value: 'download', child: Text(L10n.t('common.download'))),
+            value: 'download',
+            child: Text(L10n.t('common.download')),
+          ),
+        PopupMenuItem(value: 'compress', child: const Text('Buat arsip')),
+        PopupMenuItem(value: 'rename', child: Text(L10n.t('common.rename'))),
+        PopupMenuItem(value: 'copy', child: Text(L10n.t('file.copyTo'))),
+        PopupMenuItem(value: 'move', child: Text(L10n.t('file.moveTo'))),
+        PopupMenuItem(value: 'chmod', child: Text(L10n.t('common.chmod'))),
+        PopupMenuItem(value: 'chown', child: Text(L10n.t('file.chownTitle'))),
         PopupMenuItem(
-            value: 'compress', child: const Text('Buat arsip')),
+          value: 'properties',
+          child: Text(L10n.t('file.properties')),
+        ),
         PopupMenuItem(
-            value: 'rename', child: Text(L10n.t('common.rename'))),
-        PopupMenuItem(
-            value: 'copy', child: Text(L10n.t('file.copyTo'))),
-        PopupMenuItem(
-            value: 'move', child: Text(L10n.t('file.moveTo'))),
-        PopupMenuItem(
-            value: 'chmod', child: Text(L10n.t('common.chmod'))),
-        PopupMenuItem(
-            value: 'chown', child: Text(L10n.t('file.chownTitle'))),
-        PopupMenuItem(
-            value: 'properties', child: Text(L10n.t('file.properties'))),
-        PopupMenuItem(
-            value: 'delete',
-            child: Text(RemoteFileService.isTrashPath(entry.path)
+          value: 'delete',
+          child: Text(
+            RemoteFileService.isTrashPath(entry.path)
                 ? L10n.t('file.deletePermanent')
                 : L10n.t('common.delete'),
-                style: const TextStyle(color: Palette.rose))),
+            style: const TextStyle(color: Palette.rose),
+          ),
+        ),
       ],
     );
 
@@ -1156,19 +1221,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         color: _selected.contains(entry.path)
             ? Palette.tangerine.withValues(alpha: context.isDark ? 0.22 : 0.12)
             : null,
-        borderColor:
-            _selected.contains(entry.path) ? Palette.tangerine : null,
+        borderColor: _selected.contains(entry.path) ? Palette.tangerine : null,
         onTap: () => _tapEntry(entry),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                icon,
-                const Spacer(),
-                menu,
-              ],
-            ),
+            Row(children: [icon, const Spacer(), menu]),
             const SizedBox(height: 8),
             Text(
               entry.name,
@@ -1179,8 +1237,10 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
               ),
             ),
             if (entry.size != null && !entry.isDir)
-              Text(_size(entry.size!),
-                  style: context.theme.textTheme.bodySmall),
+              Text(
+                _size(entry.size!),
+                style: context.theme.textTheme.bodySmall,
+              ),
           ],
         ),
       );
@@ -1201,10 +1261,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.theme.textTheme.bodyLarge),
+                Text(
+                  entry.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.theme.textTheme.bodyLarge,
+                ),
                 Text(
                   entry.isDir
                       ? entry.path
@@ -1233,9 +1295,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
   @override
   Widget build(BuildContext context) {
     final entries = _visibleEntries;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('file.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('common.search'),
@@ -1247,7 +1308,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                 _remoteSearch = false;
               }
             },
-            icon: Icon(_searching ? Icons.search_off_rounded : Icons.search_rounded),
+            icon: Icon(
+              _searching ? Icons.search_off_rounded : Icons.search_rounded,
+            ),
           ),
           IconButton(
             tooltip: _isGrid ? L10n.t('file.list') : L10n.t('file.grid'),
@@ -1278,10 +1341,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                 value: 'folder',
                 child: Text(L10n.t('file.newFolder')),
               ),
-              PopupMenuItem(
-                value: 'file',
-                child: Text(L10n.t('file.newFile')),
-              ),
+              PopupMenuItem(value: 'file', child: Text(L10n.t('file.newFile'))),
               const PopupMenuItem(
                 value: 'archive',
                 child: Text('Kompres pilihan'),
@@ -1311,16 +1371,18 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
               _selecting = !_selecting;
               _selected.clear();
             }),
-            icon: Icon(_selecting
-                ? Icons.checklist_rounded
-                : Icons.check_box_outlined),
+            icon: Icon(
+              _selecting ? Icons.checklist_rounded : Icons.check_box_outlined,
+            ),
           ),
           if (_inTrash)
             IconButton(
               tooltip: L10n.t('file.emptyTrash'),
               onPressed: _emptyTrash,
-              icon: const Icon(Icons.delete_forever_rounded,
-                  color: Palette.rose),
+              icon: const Icon(
+                Icons.delete_forever_rounded,
+                color: Palette.rose,
+              ),
             ),
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -1332,7 +1394,16 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+            child: PageHeader(
+              eyebrow: L10n.t('file.eyebrow'),
+              icon: Icons.folder_copy_rounded,
+              title: L10n.t('file.title'),
+              subtitle: L10n.t('file.subtitle'),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
             child: Row(
               children: [
                 IconButton(
@@ -1357,14 +1428,19 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: SoftCard(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 radius: 14,
                 color: Palette.rose.withValues(alpha: 0.10),
                 child: Row(
                   children: [
-                    const Icon(Icons.delete_forever_rounded,
-                        size: 17, color: Palette.rose),
+                    const Icon(
+                      Icons.delete_forever_rounded,
+                      size: 17,
+                      color: Palette.rose,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -1402,8 +1478,11 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Row(
                 children: [
-                  const Icon(Icons.travel_explore_rounded,
-                      size: 15, color: Palette.tangerineDeep),
+                  const Icon(
+                    Icons.travel_explore_rounded,
+                    size: 15,
+                    color: Palette.tangerineDeep,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -1429,8 +1508,11 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.checklist_rounded,
-                            size: 18, color: Palette.tangerineDeep),
+                        Icon(
+                          Icons.checklist_rounded,
+                          size: 18,
+                          color: Palette.tangerineDeep,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           '${_selected.length} ${L10n.t('file.selected')}',
@@ -1482,8 +1564,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
                             icon: Icons.download_rounded,
                             label: L10n.t('file.downloadSelected'),
                             color: Palette.pine,
-                            onTap:
-                                _selected.isEmpty ? null : _downloadSelected,
+                            onTap: _selected.isEmpty ? null : _downloadSelected,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -1505,31 +1586,41 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : entries.isEmpty
-                    ? Center(child: Text(L10n.t('common.empty')))
-                    : _isGrid && !_remoteSearch
-                        ? GridView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                            keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                              childAspectRatio: 0.82,
-                            ),
-                            itemCount: entries.length,
-                            itemBuilder: (context, index) =>
-                                _entryCard(entries[index], grid: true),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                            keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
-                            itemCount: entries.length,
-                            itemBuilder: (context, index) =>
-                                _entryCard(entries[index], grid: false),
-                          ),
+                ? Center(child: Text(L10n.t('common.empty')))
+                : _isGrid && !_remoteSearch
+                ? GridView.builder(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      24 + appDockInset(context),
+                    ),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 0.82,
+                        ),
+                    itemCount: entries.length,
+                    itemBuilder: (context, index) =>
+                        _entryCard(entries[index], grid: true),
+                  )
+                : ListView.builder(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      24 + appDockInset(context),
+                    ),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    itemCount: entries.length,
+                    itemBuilder: (context, index) =>
+                        _entryCard(entries[index], grid: false),
+                  ),
           ),
         ],
       ),
@@ -1564,11 +1655,13 @@ class _BatchAction extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon,
-                  size: 18,
-                  color: enabled
-                      ? color
-                      : context.textSoft.withValues(alpha: 0.5)),
+              Icon(
+                icon,
+                size: 18,
+                color: enabled
+                    ? color
+                    : context.textSoft.withValues(alpha: 0.5),
+              ),
               const SizedBox(height: 3),
               Text(
                 label,
@@ -1628,14 +1721,15 @@ class _DirectoryPickerState extends State<_DirectoryPicker> {
       if (!mounted) return;
       setState(() {
         _entries = entries.where((e) => e.isDir).toList()
-          ..sort((a, b) =>
-              a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -1696,10 +1790,15 @@ class _DirectoryPickerState extends State<_DirectoryPicker> {
                           ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.folder_rounded,
-                                color: Palette.tangerineDeep),
-                            title: Text(dir.name,
-                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                            leading: const Icon(
+                              Icons.folder_rounded,
+                              color: Palette.tangerineDeep,
+                            ),
+                            title: Text(
+                              dir.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             onTap: () => _open(dir.path),
                           ),
                         if (_entries.isEmpty)

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/glass.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -51,11 +52,13 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(L10n.t('common.cancel'))),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.t('common.cancel')),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: Text(L10n.t('common.save'))),
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(L10n.t('common.save')),
+          ),
         ],
       ),
     );
@@ -124,7 +127,7 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(L10n.t('pinSettings.title'))),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
@@ -143,10 +146,14 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
                           color: _enabled ? Palette.pine : Palette.inkSoft,
                           shape: BoxShape.circle,
                           border: Border.all(
-                              color: Palette.neoBorder, width: 2.5),
+                            color: Palette.neoBorder,
+                            width: 2.5,
+                          ),
                         ),
                         child: Icon(
-                          _enabled ? Icons.lock_rounded : Icons.lock_open_rounded,
+                          _enabled
+                              ? Icons.lock_rounded
+                              : Icons.lock_open_rounded,
                           color: Colors.white,
                         ),
                       ),
@@ -159,19 +166,18 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
                               _enabled
                                   ? L10n.t('pinSettings.on')
                                   : L10n.t('pinSettings.off'),
-                              style: const TextStyle(
-                                color: Palette.ink,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 17,
-                              ),
+                              style: context.theme.textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: context.text,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 17,
+                                  ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               L10n.t('settings.pinLockSub'),
-                              style: const TextStyle(
-                                color: Palette.inkSoft,
-                                fontSize: 12,
-                              ),
+                              style: context.theme.textTheme.bodySmall
+                                  ?.copyWith(color: context.textSoft),
                             ),
                           ],
                         ),
@@ -182,16 +188,23 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
                 const SizedBox(height: 18),
                 FilledButton.icon(
                   onPressed: _enabled ? _change : _create,
-                  icon: Icon(_enabled ? Icons.password_rounded : Icons.add_rounded),
-                  label: Text(_enabled
-                      ? L10n.t('pinSettings.change')
-                      : L10n.t('pinSettings.set')),
+                  icon: Icon(
+                    _enabled ? Icons.password_rounded : Icons.add_rounded,
+                  ),
+                  label: Text(
+                    _enabled
+                        ? L10n.t('pinSettings.change')
+                        : L10n.t('pinSettings.set'),
+                  ),
                 ),
                 if (_enabled) ...[
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
                     onPressed: _disable,
-                    icon: const Icon(Icons.lock_open_rounded, color: Palette.rose),
+                    icon: const Icon(
+                      Icons.lock_open_rounded,
+                      color: Palette.rose,
+                    ),
                     label: Text(
                       L10n.t('pinSettings.disable'),
                       style: const TextStyle(color: Palette.rose),
@@ -205,14 +218,18 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_rounded,
-                          color: Palette.tangerineDeep),
+                      Icon(
+                        Icons.info_rounded,
+                        color: context.isDark
+                            ? Glass.lime
+                            : Palette.tangerineDeep,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           L10n.t('pinSettings.recovery'),
-                          style: const TextStyle(
-                            color: Palette.ink,
+                          style: TextStyle(
+                            color: context.text,
                             fontSize: 12,
                             height: 1.45,
                           ),

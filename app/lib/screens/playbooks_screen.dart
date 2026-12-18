@@ -104,9 +104,8 @@ class _PlaybooksScreenState extends State<PlaybooksScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.read<AppState>();
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Playbooks'),
         actions: [
           IconButton(
             tooltip: 'Playbook baru',
@@ -343,10 +342,7 @@ class _PlaybookCard extends StatelessWidget {
               ],
             )
           else
-            const Icon(
-              Icons.play_circle_outline_rounded,
-              color: Palette.inkSoft,
-            ),
+            Icon(Icons.play_circle_outline_rounded, color: context.textSoft),
         ],
       ),
     );

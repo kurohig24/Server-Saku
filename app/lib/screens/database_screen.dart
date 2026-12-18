@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -46,7 +47,8 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     });
     try {
       final engines = await _service.detect();
-      final chosen = engine ??
+      final chosen =
+          engine ??
           (engines.mysql ? 'mysql' : (engines.postgres ? 'postgres' : 'mysql'));
       if (!engines.any) {
         if (!mounted) return;
@@ -76,7 +78,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -144,7 +146,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       await _load(engine: _engine);
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -167,7 +169,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       await _load(engine: _engine);
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -182,9 +184,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (!ok || !mounted) return;
     final state = context.read<AppState>();
     setState(() => _busy = true);
-    final close = await _progress(
-      L10n.t('db.exporting', {'name': db.name}),
-    );
+    final close = await _progress(L10n.t('db.exporting', {'name': db.name}));
     String? remote;
     try {
       remote = await _service.exportDatabase(engine: _engine, name: db.name);
@@ -208,7 +208,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       close();
       if (remote != null) await _service.removeRemoteFile(remote);
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -271,7 +271,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       close();
       await _service.removeRemoteFile(remote);
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -287,22 +287,16 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (result == null || !mounted) return;
     try {
       if (_engine == 'mysql') {
-        await _service.createMysqlUser(
-          user: result.$1,
-          password: result.$2,
-        );
+        await _service.createMysqlUser(user: result.$1, password: result.$2);
       } else {
-        await _service.createPostgresUser(
-          user: result.$1,
-          password: result.$2,
-        );
+        await _service.createPostgresUser(user: result.$1, password: result.$2);
       }
       if (!mounted) return;
       snack(context, L10n.t('db.userCreated', {'name': result.$1}));
       await _load(engine: _engine);
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     }
   }
 
@@ -335,9 +329,8 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   @override
   Widget build(BuildContext context) {
     final hasEngine = _engines.any;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('db.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('db.queryTitle'),
@@ -351,9 +344,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           ),
           IconButton(
             tooltip: L10n.t('common.refresh'),
-            onPressed: _loading || _busy
-                ? null
-                : () => _load(engine: _engine),
+            onPressed: _loading || _busy ? null : () => _load(engine: _engine),
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
@@ -386,8 +377,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    const Icon(Icons.storage_rounded,
-                        size: 38, color: Palette.sky),
+                    const Icon(
+                      Icons.storage_rounded,
+                      size: 38,
+                      color: Palette.sky,
+                    ),
                     const SizedBox(height: 10),
                     Text(
                       L10n.t('db.noneTitle'),
@@ -452,10 +446,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
               else ...[
                 SectionHeader(
                   title: L10n.t('db.databases'),
-                  subtitle: L10n.t(
-                    'db.count',
-                    {'count': '${_databases.length}'},
-                  ),
+                  subtitle: L10n.t('db.count', {
+                    'count': '${_databases.length}',
+                  }),
                 ),
                 const SizedBox(height: 8),
                 if (_databases.isEmpty)
@@ -557,14 +550,15 @@ class _DatabaseCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(db.name,
-                    style: context.theme.textTheme.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  db.name,
+                  style: context.theme.textTheme.titleMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 2),
                 Text(
-                  L10n.t('db.size',
-                      {'size': db.sizeMb.toStringAsFixed(1)}),
+                  L10n.t('db.size', {'size': db.sizeMb.toStringAsFixed(1)}),
                   style: context.theme.textTheme.bodySmall,
                 ),
               ],
@@ -578,8 +572,11 @@ class _DatabaseCard extends StatelessWidget {
           IconButton(
             tooltip: L10n.t('db.drop'),
             onPressed: busy ? null : onDelete,
-            icon: const Icon(Icons.delete_outline_rounded,
-                color: Palette.rose, size: 20),
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: Palette.rose,
+              size: 20,
+            ),
           ),
         ],
       ),
@@ -598,8 +595,9 @@ class _ImportTargetDialog extends StatefulWidget {
 }
 
 class _ImportTargetDialogState extends State<_ImportTargetDialog> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.initial);
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initial,
+  );
   String? _error;
 
   @override
@@ -635,10 +633,7 @@ class _ImportTargetDialogState extends State<_ImportTargetDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(L10n.t('common.cancel')),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(L10n.t('common.save')),
-        ),
+        FilledButton(onPressed: _submit, child: Text(L10n.t('common.save'))),
       ],
     );
   }
@@ -687,9 +682,9 @@ class _AddDatabaseSheetState extends State<_AddDatabaseSheet> {
         return;
       }
     }
-    Navigator.of(context).pop(
-      (name, _createUser ? user : null, _createUser ? password : null),
-    );
+    Navigator.of(
+      context,
+    ).pop((name, _createUser ? user : null, _createUser ? password : null));
   }
 
   @override
@@ -702,8 +697,10 @@ class _AddDatabaseSheetState extends State<_AddDatabaseSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(L10n.t('db.addTitle'),
-                style: context.theme.textTheme.titleLarge),
+            Text(
+              L10n.t('db.addTitle'),
+              style: context.theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: 14),
             TextField(
               controller: _name,
@@ -739,17 +736,21 @@ class _AddDatabaseSheetState extends State<_AddDatabaseSheet> {
                   labelText: L10n.t('db.password'),
                   suffixIcon: IconButton(
                     onPressed: () => setState(() => _obscure = !_obscure),
-                    icon: Icon(_obscure
-                        ? Icons.visibility_rounded
-                        : Icons.visibility_off_rounded),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_rounded
+                          : Icons.visibility_off_rounded,
+                    ),
                   ),
                 ),
               ),
             ],
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!,
-                  style: const TextStyle(color: Palette.rose, fontSize: 12)),
+              Text(
+                _error!,
+                style: const TextStyle(color: Palette.rose, fontSize: 12),
+              ),
             ],
             const SizedBox(height: 16),
             Row(
@@ -822,8 +823,10 @@ class _AddUserSheetState extends State<_AddUserSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(L10n.t('db.addUserTitle'),
-                style: context.theme.textTheme.titleLarge),
+            Text(
+              L10n.t('db.addUserTitle'),
+              style: context.theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: 14),
             TextField(
               controller: _user,
@@ -840,16 +843,20 @@ class _AddUserSheetState extends State<_AddUserSheet> {
                 labelText: L10n.t('db.password'),
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(_obscure
-                      ? Icons.visibility_rounded
-                      : Icons.visibility_off_rounded),
+                  icon: Icon(
+                    _obscure
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded,
+                  ),
                 ),
               ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!,
-                  style: const TextStyle(color: Palette.rose, fontSize: 12)),
+              Text(
+                _error!,
+                style: const TextStyle(color: Palette.rose, fontSize: 12),
+              ),
             ],
             const SizedBox(height: 16),
             Row(

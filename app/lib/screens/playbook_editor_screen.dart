@@ -106,7 +106,7 @@ class _PlaybookEditorScreenState extends State<PlaybookEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.initial != null;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(editing ? 'Edit playbook' : 'Playbook baru'),
         actions: [

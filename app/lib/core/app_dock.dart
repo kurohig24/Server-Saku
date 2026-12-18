@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../core/l10n.dart';
-import '../core/theme.dart';
+import 'glass.dart';
+import 'l10n.dart';
 
 class _Destination {
   const _Destination(this.icon, this.activeIcon, this.label);
@@ -10,6 +10,38 @@ class _Destination {
   final IconData icon;
   final IconData activeIcon;
   final String label;
+}
+
+/// Tinggi visual dock mengambang (tanpa safe area bawah): margin 12 + panel 64.
+const double appDockHeight = 76;
+
+/// Menandai apakah dock sedang tampil di bawah layar tab. Saat keyboard
+/// terbuka dock disembunyikan, dan Scaffold akar menghapus `viewInsets` dari
+/// MediaQuery anak, jadi status ini diteruskan lewat InheritedWidget.
+class AppDockScope extends InheritedWidget {
+  const AppDockScope({super.key, required this.visible, required super.child});
+
+  final bool visible;
+
+  static bool? maybeVisibleOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppDockScope>()?.visible;
+
+  @override
+  bool updateShouldNotify(AppDockScope oldWidget) =>
+      visible != oldWidget.visible;
+}
+
+/// Ruang bawah yang harus disediakan konten tab supaya tidak tertutup dock.
+/// Hanya layar di dalam [MainShell] yang punya dock; layar yang dibuka sebagai
+/// rute mandiri (mis. AI dari Hermes) tidak perlu ruang tambahan.
+///
+/// Scaffold akar dengan `extendBody: true` sudah memasukkan tinggi dock
+/// (termasuk safe area) ke `MediaQuery.padding.bottom` body, jadi angka itu
+/// dipakai langsung agar tidak terhitung dua kali.
+double appDockInset(BuildContext context) {
+  if (AppDockScope.maybeVisibleOf(context) != true) return 0;
+  final reserved = MediaQuery.paddingOf(context).bottom;
+  return reserved > 0 ? reserved : appDockHeight;
 }
 
 /// Dock bawah mengambang: lima tujuan utama + setelan.
@@ -27,14 +59,33 @@ class AppDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
     final destinations = <_Destination>[
-      _Destination(Icons.space_dashboard_outlined, Icons.space_dashboard_rounded,
-          L10n.t('nav.dashboard')),
-      _Destination(Icons.tune_rounded, Icons.tune_rounded, L10n.t('nav.services')),
-      _Destination(Icons.language_rounded, Icons.language_rounded, L10n.t('nav.web')),
-      _Destination(Icons.folder_outlined, Icons.folder_rounded, L10n.t('nav.files')),
-      _Destination(Icons.auto_awesome_outlined, Icons.auto_awesome_rounded,
-          L10n.t('nav.ai')),
+      _Destination(
+        Icons.space_dashboard_outlined,
+        Icons.space_dashboard_rounded,
+        L10n.t('nav.dashboard'),
+      ),
+      _Destination(
+        Icons.tune_rounded,
+        Icons.tune_rounded,
+        L10n.t('nav.services'),
+      ),
+      _Destination(
+        Icons.language_rounded,
+        Icons.language_rounded,
+        L10n.t('nav.web'),
+      ),
+      _Destination(
+        Icons.folder_outlined,
+        Icons.folder_rounded,
+        L10n.t('nav.files'),
+      ),
+      _Destination(
+        Icons.auto_awesome_outlined,
+        Icons.auto_awesome_rounded,
+        L10n.t('nav.ai'),
+      ),
     ];
 
     return SafeArea(
@@ -43,24 +94,12 @@ class AppDock extends StatelessWidget {
       right: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          decoration: BoxDecoration(
-            color: context.isDark
-                ? Palette.surfaceDark.withValues(alpha: 0.96)
-                : Colors.white.withValues(alpha: 0.97),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: context.border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: context.isDark ? 0.4 : 0.10),
-                blurRadius: 28,
-                offset: const Offset(0, 12),
-              ),
-            ],
-          ),
+        child: GlassPanel(
+          blur: 24,
+          radius: 24,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
           child: SizedBox(
-            height: 60,
+            height: 64,
             child: Row(
               children: [
                 for (var i = 0; i < destinations.length; i++) ...[
@@ -68,18 +107,25 @@ class AppDock extends StatelessWidget {
                     child: _DockTab(
                       destination: destinations[i],
                       active: i == index,
+                      colors: c,
                       onTap: () {
                         HapticFeedback.selectionClick();
                         onDestination(i);
                       },
                     ),
                   ),
-                  if (i != destinations.length - 1) const SizedBox(width: 2),
+                  if (i != destinations.length - 1) const SizedBox(width: 1),
                 ],
-                const SizedBox(width: 4),
+                Container(
+                  width: 1,
+                  height: 26,
+                  margin: const EdgeInsets.only(left: 3),
+                  color: c.track,
+                ),
                 _DockButton(
                   icon: Icons.settings_rounded,
                   tooltip: L10n.t('settings.title'),
+                  colors: c,
                   onTap: () {
                     HapticFeedback.selectionClick();
                     onSettings();
@@ -98,52 +144,59 @@ class _DockTab extends StatelessWidget {
   const _DockTab({
     required this.destination,
     required this.active,
+    required this.colors,
     required this.onTap,
   });
 
   final _Destination destination;
   final bool active;
+  final GlassColors colors;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? Colors.white : context.textSoft;
+    final style = GlassThemeExt.of(context).style;
+    final color = active ? colors.onAccent : colors.fg2;
     return Semantics(
       selected: active,
       button: true,
-      child: InkWell(
+      child: GestureDetector(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
+          height: 48,
+          margin: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            gradient: active ? Palette.brandGradient : null,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: active
-                ? [
-                    BoxShadow(
-                      color: Palette.themePreset.accentDeep.withValues(alpha: 0.28),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
+            color: active ? colors.accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(
+              17 * GlassThemeExt.of(context).radiusScale,
+            ),
+            border: active && style == GlassStyle.glass && !colors.isDark
+                ? Border.all(color: Glass.ink, width: 1.5)
+                : null,
+            boxShadow: active && style == GlassStyle.glass && !colors.isDark
+                ? const [BoxShadow(color: Glass.ink, offset: Offset(2, 2))]
                 : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(active ? destination.activeIcon : destination.icon,
-                  size: 20, color: color),
+              Icon(
+                active ? destination.activeIcon : destination.icon,
+                size: 18,
+                color: color,
+              ),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   destination.label,
                   maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                  style: GlassText.body(
+                    8.5,
+                    weight: FontWeight.w700,
                     color: color,
                   ),
                 ),
@@ -160,11 +213,13 @@ class _DockButton extends StatelessWidget {
   const _DockButton({
     required this.icon,
     required this.tooltip,
+    required this.colors,
     required this.onTap,
   });
 
   final IconData icon;
   final String tooltip;
+  final GlassColors colors;
   final VoidCallback onTap;
 
   @override
@@ -174,19 +229,13 @@ class _DockButton extends StatelessWidget {
       label: tooltip,
       child: Tooltip(
         message: tooltip,
-        child: InkWell(
+        child: GestureDetector(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
+          behavior: HitTestBehavior.opaque,
+          child: SizedBox(
             width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: context.isDark
-                  ? Palette.surfaceDarkAlt
-                  : Palette.tangerine.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(icon, size: 20, color: context.text),
+            height: 48,
+            child: Icon(icon, size: 18, color: colors.fg2),
           ),
         ),
       ),

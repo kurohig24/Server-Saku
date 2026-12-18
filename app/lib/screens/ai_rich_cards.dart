@@ -38,16 +38,16 @@ class _AiPlanCardState extends State<AiPlanCard> {
   bool _cancelled = false;
 
   Color _riskColor(String risk) => switch (risk) {
-        'high' => Palette.rose,
-        'medium' => Palette.tangerineDeep,
-        _ => Palette.pine,
-      };
+    'high' => Palette.rose,
+    'medium' => Palette.tangerineDeep,
+    _ => Palette.pine,
+  };
 
   String _riskLabel(String risk) => switch (risk) {
-        'high' => L10n.t('ai.commandRisk.high'),
-        'medium' => L10n.t('ai.commandRisk.medium'),
-        _ => L10n.t('ai.commandRisk.low'),
-      };
+    'high' => L10n.t('ai.commandRisk.high'),
+    'medium' => L10n.t('ai.commandRisk.medium'),
+    _ => L10n.t('ai.commandRisk.low'),
+  };
 
   Future<void> _run() async {
     if (_busy) return;
@@ -79,10 +79,9 @@ class _AiPlanCardState extends State<AiPlanCard> {
         }
       } catch (error) {
         if (!mounted) return;
-        setState(() => _outcomes[index] = AiStepOutcome(
-              ok: false,
-              output: '$error',
-            ));
+        setState(
+          () => _outcomes[index] = AiStepOutcome(ok: false, output: '$error'),
+        );
         failed = true;
         break;
       }
@@ -112,8 +111,11 @@ class _AiPlanCardState extends State<AiPlanCard> {
         children: [
           Row(
             children: [
-              const Icon(Icons.account_tree_rounded,
-                  size: 17, color: Palette.lavender),
+              const Icon(
+                Icons.account_tree_rounded,
+                size: 17,
+                color: Palette.lavender,
+              ),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
@@ -203,22 +205,22 @@ class _AiPlanCardState extends State<AiPlanCard> {
     final running = _running == index;
     final color = outcome == null
         ? (stopped
-            ? context.textSoft
-            : running
-                ? Palette.tangerineDeep
-                : _riskColor(step.risk))
+              ? context.textSoft
+              : running
+              ? Palette.tangerineDeep
+              : _riskColor(step.risk))
         : outcome.ok
-            ? Palette.pine
-            : Palette.rose;
+        ? Palette.pine
+        : Palette.rose;
     final icon = outcome == null
         ? (stopped
-            ? Icons.remove_circle_outline_rounded
-            : running
-                ? Icons.pending_rounded
-                : Icons.radio_button_unchecked_rounded)
+              ? Icons.remove_circle_outline_rounded
+              : running
+              ? Icons.pending_rounded
+              : Icons.radio_button_unchecked_rounded)
         : outcome.ok
-            ? Icons.check_circle_rounded
-            : Icons.error_rounded;
+        ? Icons.check_circle_rounded
+        : Icons.error_rounded;
     return Container(
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
@@ -324,23 +326,21 @@ class AiActionCard extends StatelessWidget {
   });
 
   IconData get _icon => switch (action.kind) {
-        'playbook' || 'playbooks' => Icons.bolt_rounded,
-        'cron' => Icons.schedule_rounded,
-        'logs' || 'log' => Icons.receipt_long_rounded,
-        'disk' => Icons.cleaning_services_rounded,
-        'services' => Icons.settings_suggest_rounded,
-        'files' => Icons.folder_open_rounded,
-        'terminal' => Icons.terminal_rounded,
-        _ => Icons.open_in_new_rounded,
-      };
+    'playbook' || 'playbooks' => Icons.bolt_rounded,
+    'cron' => Icons.schedule_rounded,
+    'logs' || 'log' => Icons.receipt_long_rounded,
+    'disk' => Icons.cleaning_services_rounded,
+    'services' => Icons.settings_suggest_rounded,
+    'files' => Icons.folder_open_rounded,
+    'terminal' => Icons.terminal_rounded,
+    _ => Icons.open_in_new_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
     return SoftCard(
       padding: const EdgeInsets.all(12),
-      color: dark
-          ? Palette.surfaceDark
-          : Palette.sky.withValues(alpha: 0.08),
+      color: dark ? Palette.surfaceDark : Palette.sky.withValues(alpha: 0.08),
       borderColor: Palette.sky.withValues(alpha: 0.5),
       child: Row(
         children: [
@@ -350,10 +350,7 @@ class AiActionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  action.label,
-                  style: context.theme.textTheme.titleSmall,
-                ),
+                Text(action.label, style: context.theme.textTheme.titleSmall),
                 Text(
                   action.target.isEmpty
                       ? L10n.t('ai.actionHint')
@@ -400,8 +397,11 @@ class AiDiffCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.difference_rounded,
-                  size: 15, color: Palette.sky),
+              const Icon(
+                Icons.difference_rounded,
+                size: 15,
+                color: Palette.sky,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -422,8 +422,11 @@ class AiDiffCard extends StatelessWidget {
                   await Clipboard.setData(ClipboardData(text: diff));
                   if (context.mounted) snack(context, L10n.t('common.copied'));
                 },
-                icon: const Icon(Icons.copy_rounded,
-                    size: 15, color: Palette.cream),
+                icon: const Icon(
+                  Icons.copy_rounded,
+                  size: 15,
+                  color: Palette.cream,
+                ),
               ),
               if (onOpen != null)
                 TextButton(
@@ -457,8 +460,7 @@ class AiDiffCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final line in lines.take(400))
-                    _diffLine(context, line),
+                  for (final line in lines.take(400)) _diffLine(context, line),
                 ],
               ),
             ),
@@ -475,17 +477,17 @@ class AiDiffCard extends StatelessWidget {
     final color = added
         ? const Color(0xFF7EE787)
         : removed
-            ? const Color(0xFFFFA198)
-            : hunk
-                ? const Color(0xFFA5D6FF)
-                : const Color(0xFFC9D1D9);
+        ? const Color(0xFFFFA198)
+        : hunk
+        ? const Color(0xFFA5D6FF)
+        : const Color(0xFFC9D1D9);
     return Container(
       width: double.infinity,
       color: added
           ? const Color(0xFF12261E)
           : removed
-              ? const Color(0xFF2D1219)
-              : Colors.transparent,
+          ? const Color(0xFF2D1219)
+          : Colors.transparent,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       child: Text(
         line.isEmpty ? ' ' : line,
@@ -535,15 +537,20 @@ class _AiTableCardState extends State<AiTableCard> {
   Widget build(BuildContext context) {
     return SoftCard(
       padding: const EdgeInsets.all(11),
-      color: widget.dark ? Palette.surfaceDark : Palette.sky.withValues(alpha: 0.06),
+      color: widget.dark
+          ? Palette.surfaceDark
+          : Palette.sky.withValues(alpha: 0.06),
       borderColor: Palette.sky.withValues(alpha: 0.45),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.table_chart_rounded,
-                  size: 15, color: Palette.sky),
+              const Icon(
+                Icons.table_chart_rounded,
+                size: 15,
+                color: Palette.sky,
+              ),
               const SizedBox(width: 6),
               Text(
                 L10n.t('ai.tableTitle'),
@@ -593,10 +600,12 @@ class _AiTableCardState extends State<AiTableCard> {
                   DataRow(
                     cells: [
                       for (var i = 0; i < widget.data.columns.length; i++)
-                        DataCell(Text(
-                          i < row.length ? row[i] : '',
-                          style: const TextStyle(fontSize: 10.5),
-                        )),
+                        DataCell(
+                          Text(
+                            i < row.length ? row[i] : '',
+                            style: const TextStyle(fontSize: 10.5),
+                          ),
+                        ),
                     ],
                   ),
               ],

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -65,7 +66,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _installHermes() async {
     final state = context.read<AppState>();
     if (!state.isConnected) {
-      snack(context, L10n.t('common.failed', {'error': 'Tidak ada server terhubung'}));
+      snack(
+        context,
+        L10n.t('common.failed', {'error': 'Tidak ada server terhubung'}),
+      );
       return;
     }
     await Navigator.of(context).push<bool>(
@@ -78,7 +82,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_opencodeBusy) return;
     final state = context.read<AppState>();
     if (!state.isConnected) {
-      snack(context, L10n.t('common.failed', {'error': 'Tidak ada server terhubung'}));
+      snack(
+        context,
+        L10n.t('common.failed', {'error': 'Tidak ada server terhubung'}),
+      );
       return;
     }
     HapticFeedback.mediumImpact();
@@ -97,7 +104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       snack(context, result);
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _opencodeBusy = false);
     }
@@ -135,15 +142,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final line = await _keys.publicKeyLine();
       final quoted = SshService.quote(line);
       final output = await context.read<AppState>().ssh.run(
-            'mkdir -p ~/.ssh && chmod 700 ~/.ssh && '
-            '(grep -qF $quoted ~/.ssh/authorized_keys 2>/dev/null || echo $quoted >> ~/.ssh/authorized_keys); '
-            'chmod 600 ~/.ssh/authorized_keys; echo OK',
-          );
+        'mkdir -p ~/.ssh && chmod 700 ~/.ssh && '
+        '(grep -qF $quoted ~/.ssh/authorized_keys 2>/dev/null || echo $quoted >> ~/.ssh/authorized_keys); '
+        'chmod 600 ~/.ssh/authorized_keys; echo OK',
+      );
       if (!mounted) return;
       snack(context, 'SSH key terpasang $output');
     } catch (e) {
       if (!mounted) return;
-      snack(context, 'Gagal: $e');
+      snack(context, 'Gagal: ${errText(e)}');
     }
   }
 
@@ -156,7 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      snack(context, 'Gagal: $e');
+      snack(context, 'Gagal: ${errText(e)}');
     }
   }
 
@@ -168,20 +175,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: ctx.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(confirm
-            ? L10n.t('settings.export')
-            : L10n.t('settings.import')),
+        title: Text(
+          confirm ? L10n.t('settings.export') : L10n.t('settings.import'),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               confirm
                   ? (L10n.current == AppLanguage.id
-                      ? 'Masukkan password untuk mengenkripsi file. Minimal 8 karakter.'
-                      : 'Enter a passphrase to encrypt the file. At least 8 characters.')
+                        ? 'Masukkan password untuk mengenkripsi file. Minimal 8 karakter.'
+                        : 'Enter a passphrase to encrypt the file. At least 8 characters.')
                   : (L10n.current == AppLanguage.id
-                      ? 'Masukkan password yang dipakai saat ekspor.'
-                      : 'Enter the passphrase used when exporting.'),
+                        ? 'Masukkan password yang dipakai saat ekspor.'
+                        : 'Enter the passphrase used when exporting.'),
               style: ctx.theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
@@ -203,8 +210,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(L10n.t('common.cancel'))),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L10n.t('common.cancel')),
+          ),
           FilledButton(
             onPressed: () {
               if (first.text.length < 8) {
@@ -239,12 +247,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         bytes: bytes,
       );
       if (!mounted) return;
-      snack(context, path == null
-              ? L10n.t('common.cancel')
-              : '${L10n.t('common.saved')} ${path.isEmpty ? '' : path}');
+      snack(
+        context,
+        path == null
+            ? L10n.t('common.cancel')
+            : '${L10n.t('common.saved')} ${path.isEmpty ? '' : path}',
+      );
     } catch (e) {
       if (!mounted) return;
-      snack(context, 'Gagal: $e');
+      snack(context, 'Gagal: ${errText(e)}');
     }
   }
 
@@ -259,205 +270,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final count = await ConfigTransfer(state.store).import(bytes, pass);
       await state.bootstrap();
       if (!mounted) return;
-      snack(context, L10n.current == AppLanguage.id
-              ? '$count server dipulihkan.'
-              : '$count servers restored.');
+      snack(
+        context,
+        L10n.current == AppLanguage.id
+            ? '$count server dipulihkan.'
+            : '$count servers restored.',
+      );
     } catch (e) {
       if (!mounted) return;
-      snack(context, 'Gagal impor: $e');
+      snack(context, 'Gagal impor: ${errText(e)}');
     }
   }
 
-  Future<void> _pickTheme() async {
+  Future<void> _pickLanguage() async {
     final state = context.read<AppState>();
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (ctx) {
-        final current = state.themeId;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: SingleChildScrollView(
-              child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  L10n.t('theme.pickTitle'),
-                  style: ctx.theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  L10n.t('theme.pickHint'),
-                  style: ctx.theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 14),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 2.35,
-                  children: [
-                    for (final preset in AppThemes.all)
-                      _ThemeTile(
-                        preset: preset,
-                        selected: preset.id == current,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  ThemePreviewScreen(themeId: preset.id),
-                            ),
-                          );
-                        },
-                      ),
-                  ],
-                ),
-              ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  static const _accentOptions = <Color>[
-    Palette.tangerine,
-    Color(0xFF2C7DA0),
-    Palette.pine,
-    Palette.rose,
-    Palette.lavender,
-    Palette.mint,
-    Color(0xFFE86FA6),
-    Color(0xFFF4C542),
-    Color(0xFF4C6FBF),
-    Color(0xFF2AA84A),
-    Color(0xFF8E6CEF),
-    Color(0xFF00A6A6),
-  ];
-
-  Future<void> _pickAccent() async {
-    final state = context.read<AppState>();
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        final current = state.customAccent;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  L10n.t('settings.accent'),
-                  style: ctx.theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  L10n.t('settings.accentSub'),
-                  style: ctx.theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    _AccentDot(
-                      color: state.dark ? Palette.cream : Palette.ink,
-                      label: L10n.t('theme.followPreset'),
-                      selected: current == null,
-                      onTap: () async {
-                        await state.setCustomAccent(null);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                      },
-                    ),
-                    for (final color in _accentOptions)
-                      _AccentDot(
-                        color: color,
-                        label: _hex(color),
-                        selected: current == color.toARGB32(),
-                        onTap: () async {
-                          await state.setCustomAccent(color.toARGB32());
-                          if (ctx.mounted) Navigator.pop(ctx);
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  static String _hex(Color color) =>
-      '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
-
-  Future<void> _pickFont() async {
-    final state = context.read<AppState>();
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  L10n.t('settings.font'),
-                  style: ctx.theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  L10n.t('settings.fontSub'),
-                  style: ctx.theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                for (final id in AppFonts.all)
-                  RadioListTile<String>(
-                    value: id,
-                    groupValue: state.fontPair,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      L10n.t('font.$id'),
-                      style: AppFonts.display(id).copyWith(fontSize: 15),
-                    ),
-                    subtitle: Text(
-                      'The quick brown fox · 1234567890',
-                      style: AppFonts.body(id).copyWith(
-                        fontSize: 11.5,
-                        color: ctx.theme.textTheme.bodySmall?.color,
-                      ),
-                    ),
-                    onChanged: (value) async {
-                      if (value == null) return;
-                      await state.setFontPair(value);
-                      if (ctx.mounted) Navigator.pop(ctx);
-                    },
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _pickLanguage() async {    final state = context.read<AppState>();
     final picked = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -486,7 +312,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final state = context.read<AppState>();
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: state.backupHour, minute: state.backupMinute),
+      initialTime: TimeOfDay(
+        hour: state.backupHour,
+        minute: state.backupMinute,
+      ),
       helpText: L10n.t('settings.backupSchedule'),
     );
     if (picked == null) return;
@@ -496,9 +325,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _ensureOutputFolder() async {
     final ok = await PlatformService.ensureOutputFolder();
     if (!mounted) return;
-    snack(context, ok
-            ? L10n.t('ai.outputFolderReady')
-            : L10n.t('ai.outputSaveFailed'));
+    snack(
+      context,
+      ok ? L10n.t('ai.outputFolderReady') : L10n.t('ai.outputSaveFailed'),
+    );
   }
 
   Future<void> _checkUpdate() async {
@@ -509,27 +339,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final message = release == null
         ? L10n.t('update.failed')
         : (state.updateAvailable
-            ? '${L10n.t('update.title')}: ${release.tag}'
-            : L10n.t('update.none'));
-    snack(context, message, action: release == null || !state.updateAvailable
-            ? null
-            : SnackBarAction(
-                label: L10n.t('update.open'),
-                onPressed: () => launchUrl(
-                  Uri.parse(release.url),
-                  mode: LaunchMode.externalApplication,
-                ),
-              ));
+              ? '${L10n.t('update.title')}: ${release.tag}'
+              : L10n.t('update.none'));
+    snack(
+      context,
+      message,
+      action: release == null || !state.updateAvailable
+          ? null
+          : SnackBarAction(
+              label: L10n.t('update.open'),
+              onPressed: () => launchUrl(
+                Uri.parse(release.url),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
+    );
   }
 
-Future<void> _editServerNote() async {
+  Future<void> _editServerNote() async {
     final state = context.read<AppState>();
     final key = state.serverKey ?? '';
     final controller = TextEditingController(
       text: await state.store.loadServerNote(key),
     );
     if (!mounted) return;
-    final saved = await confirmRisk(context, title: L10n.t('ai.noteTitle'), cancelLabel: L10n.t('common.cancel'), confirmLabel: L10n.t('common.save'), destructive: false, bodyWidget: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(L10n.t('ai.noteHint'), style: context.theme.textTheme.bodySmall), const SizedBox(height: 12), TextField(controller: controller, autofocus: true, maxLines: 5, maxLength: 1200, decoration: InputDecoration(hintText: 'Production VPS, jangan restart nginx…', fillColor: context.surfaceAlt)),]),);
+    final saved = await confirmRisk(
+      context,
+      title: L10n.t('ai.noteTitle'),
+      cancelLabel: L10n.t('common.cancel'),
+      confirmLabel: L10n.t('common.save'),
+      destructive: false,
+      bodyWidget: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(L10n.t('ai.noteHint'), style: context.theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: 5,
+            maxLength: 1200,
+            decoration: InputDecoration(
+              hintText: 'Production VPS, jangan restart nginx…',
+              fillColor: context.surfaceAlt,
+            ),
+          ),
+        ],
+      ),
+    );
     if (saved != true || !mounted) return;
     await state.store.saveServerNote(key, controller.text);
     if (!mounted) return;
@@ -537,27 +395,60 @@ Future<void> _editServerNote() async {
   }
 
   Future<void> _systemUpdate() async {
-    final confirmed = await confirmRisk(context, title: 'Update sistem?', body: 'Menjalankan apt-get update && apt-get upgrade di VPS. Ini bisa memakan waktu beberapa menit dan mungkin perlu reboot.', confirmLabel: L10n.t('common.run'));
+    final confirmed = await confirmRisk(
+      context,
+      title: 'Update sistem?',
+      body:
+          'Menjalankan apt-get update && apt-get upgrade di VPS. Ini bisa memakan waktu beberapa menit dan mungkin perlu reboot.',
+      confirmLabel: L10n.t('common.run'),
+    );
     if (confirmed != true || !mounted) return;
     snack(context, 'Update berjalan… cek log di server.');
     try {
       final output = await context.read<AppState>().ssh.runLong(
-            'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade',
-          );
+        'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade',
+      );
       if (!mounted) return;
-      snack(context, output.isEmpty
-                ? 'Update selesai.'
-                : output.substring(0, output.length.clamp(0, 240)),);
+      snack(
+        context,
+        output.isEmpty
+            ? 'Update selesai.'
+            : output.substring(0, output.length.clamp(0, 240)),
+      );
     } catch (e) {
       if (!mounted) return;
-      snack(context, 'Gagal: $e');
+      snack(context, 'Gagal: ${errText(e)}');
     }
   }
 
   Future<void> _changePassword() async {
     final first = TextEditingController();
     final second = TextEditingController();
-    final saved = await confirmRisk(context, title: 'Ganti password SSH', cancelLabel: 'Batal', confirmLabel: 'Simpan', destructive: false, bodyWidget: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: first, obscureText: true, decoration: const InputDecoration(labelText: 'Password baru')), const SizedBox(height: 12), TextField(controller: second, obscureText: true, decoration: const InputDecoration(labelText: 'Ulangi password baru')),]),);
+    final saved = await confirmRisk(
+      context,
+      title: 'Ganti password SSH',
+      cancelLabel: 'Batal',
+      confirmLabel: 'Simpan',
+      destructive: false,
+      bodyWidget: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: first,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Password baru'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: second,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'Ulangi password baru',
+            ),
+          ),
+        ],
+      ),
+    );
     if (saved != true || !mounted) return;
     if (first.text.isEmpty || first.text != second.text) {
       if (mounted) {
@@ -571,10 +462,10 @@ Future<void> _editServerNote() async {
       final profile = state.profile?.copyWith(password: first.text);
       if (profile != null) await state.store.saveProfile(profile);
       if (!mounted) return;
-      snack(context, output.isEmpty ? 'Password berhasil diganti.' : output,);
+      snack(context, output.isEmpty ? 'Password berhasil diganti.' : output);
     } catch (e) {
       if (!mounted) return;
-      snack(context, 'Gagal: $e');
+      snack(context, 'Gagal: ${errText(e)}');
     }
   }
 
@@ -590,8 +481,7 @@ Future<void> _editServerNote() async {
             color: Palette.tangerineDeep,
             keywords: 'server profile nama grup warna model',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (_) => const ServerSettingsScreen()),
+              MaterialPageRoute(builder: (_) => const ServerSettingsScreen()),
             ),
           ),
           _SettingsEntry(
@@ -624,7 +514,8 @@ Future<void> _editServerNote() async {
           ),
           _SettingsEntry(
             title: L10n.t('settings.disconnect'),
-            subtitle: '${state.profile?.username ?? '-'}@${state.profile?.address ?? '-'}',
+            subtitle:
+                '${state.profile?.username ?? '-'}@${state.profile?.address ?? '-'}',
             icon: Icons.logout_rounded,
             color: Palette.rose,
             keywords: 'putus ganti server logout',
@@ -641,28 +532,13 @@ Future<void> _editServerNote() async {
           _SettingsEntry(
             title: L10n.t('settings.theme'),
             subtitle: L10n.t('theme.${state.themeId}'),
-            icon: Icons.auto_awesome_rounded,
-            color: Palette.lavender,
-            keywords: 'tema theme warna palet palette warna latar',
-            onTap: _pickTheme,
-          ),
-          _SettingsEntry(
-            title: L10n.t('settings.accent'),
-            subtitle: state.customAccent == null
-                ? L10n.t('theme.followPreset')
-                : _hex(Color(state.customAccent!)),
-            icon: Icons.color_lens_rounded,
-            color: Palette.rose,
-            keywords: 'aksen accent warna utama custom',
-            onTap: _pickAccent,
-          ),
-          _SettingsEntry(
-            title: L10n.t('settings.font'),
-            subtitle: L10n.t('font.${state.fontPair}'),
-            icon: Icons.text_fields_rounded,
-            color: Palette.lavender,
-            keywords: 'font huruf tipografi typography',
-            onTap: _pickFont,
+            icon: Icons.palette_rounded,
+            color: Palette.tangerineDeep,
+            keywords:
+                'tema theme warna palette ios one ui hyperos gelap terang',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ThemePickerScreen()),
+            ),
           ),
           _SettingsEntry(
             title: L10n.t('settings.dark'),
@@ -673,15 +549,6 @@ Future<void> _editServerNote() async {
             keywords: 'gelap terang tema dark light',
             switchValue: state.dark,
             onSwitch: state.setDark,
-          ),
-          _SettingsEntry(
-            title: L10n.t('settings.dynamicColor'),
-            subtitle: L10n.t('settings.dynamicColorSub'),
-            icon: Icons.palette_rounded,
-            color: Palette.tangerineDeep,
-            keywords: 'warna dinamis material you wallpaper',
-            switchValue: state.dynamicColor,
-            onSwitch: state.setDynamicColor,
           ),
           _SettingsEntry(
             title: L10n.t('settings.language'),
@@ -751,7 +618,9 @@ Future<void> _editServerNote() async {
             trailing: IconButton(
               tooltip: L10n.t('common.refresh'),
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              onPressed: state.isConnected ? () => state.refreshPermissions() : null,
+              onPressed: state.isConnected
+                  ? () => state.refreshPermissions()
+                  : null,
             ),
             onTap: state.isConnected ? () => state.refreshPermissions() : null,
           ),
@@ -785,18 +654,24 @@ Future<void> _editServerNote() async {
             icon: Icons.vpn_key_rounded,
             color: Palette.pine,
             keywords: 'ssh key key auth',
-            trailing: _StatusDot(active: state.profile?.useKey == true && _hasKey),
+            trailing: _StatusDot(
+              active: state.profile?.useKey == true && _hasKey,
+            ),
           ),
           _SettingsEntry(
             title: L10n.t('panel.pinLockout'),
-            subtitle: L10n.t('panel.pinLockoutSub', {'n': '${PinService.maxAttempts}'}),
+            subtitle: L10n.t('panel.pinLockoutSub', {
+              'n': '${PinService.maxAttempts}',
+            }),
             icon: Icons.lock_clock_rounded,
             color: Palette.rose,
             keywords: 'rate limit lockout pin',
           ),
           _SettingsEntry(
             title: L10n.t('panel.importLockout'),
-            subtitle: L10n.t('panel.importLockoutSub', {'n': '${ConfigTransfer.maxImportAttempts}'}),
+            subtitle: L10n.t('panel.importLockoutSub', {
+              'n': '${ConfigTransfer.maxImportAttempts}',
+            }),
             icon: Icons.shield_rounded,
             color: Palette.tangerineDeep,
             keywords: 'rate limit lockout impor',
@@ -816,6 +691,35 @@ Future<void> _editServerNote() async {
             color: Palette.sky,
             keywords: 'update versi update',
             onTap: _checkUpdate,
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.domain'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('settings.dnsCheck'),
+            subtitle: L10n.t('settings.dnsCheckSub'),
+            icon: Icons.travel_explore_rounded,
+            color: Palette.sky,
+            keywords: 'dns domain spf dkim dmarc rdap cek propagasi',
+            onTap: () => Navigator.of(context).pushNamed('/settings/dns'),
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.renewals'),
+            subtitle: L10n.t('settings.renewalsSub'),
+            icon: Icons.event_repeat_rounded,
+            color: Palette.tangerineDeep,
+            keywords: 'pengingat perpanjangan renewal vps domain ssl',
+            onTap: () => Navigator.of(context).pushNamed('/settings/renewals'),
+          ),
+          _SettingsEntry(
+            title: L10n.t('settings.deploy'),
+            subtitle: L10n.t('settings.deploySub'),
+            icon: Icons.rocket_launch_rounded,
+            color: Palette.lavender,
+            keywords: 'deploy docker compose app sekali ketuk pasang',
+            onTap: () => Navigator.of(context).pushNamed('/settings/deploy'),
           ),
         ],
       ),
@@ -842,8 +746,9 @@ Future<void> _editServerNote() async {
           _SettingsEntry(
             title: L10n.t('settings.aiHermes'),
             subtitle: _hermes?.installed == true
-                ? L10n.t('settings.aiHermesInstalled',
-                    {'version': _hermes!.version})
+                ? L10n.t('settings.aiHermesInstalled', {
+                    'version': _hermes!.version,
+                  })
                 : L10n.t('settings.aiHermesMissing'),
             icon: Icons.smart_toy_rounded,
             color: Palette.lavender,
@@ -905,7 +810,8 @@ Future<void> _editServerNote() async {
                 'ambang CPU ${state.cpuThreshold}%, disk ${state.diskThreshold}%',
             icon: Icons.monitor_heart_rounded,
             color: Palette.sky,
-            keywords: 'monitoring latar belakang background interval ambang '
+            keywords:
+                'monitoring latar belakang background interval ambang '
                 'threshold cpu disk memori ssl alert',
             onTap: () =>
                 Navigator.of(context).pushNamed('/settings/monitoring'),
@@ -978,7 +884,8 @@ Future<void> _editServerNote() async {
             icon: Icons.monitor_heart_rounded,
             color: Palette.pine,
             keywords: 'diagnostik log latensi opencode storage',
-            onTap: () => Navigator.of(context).pushNamed('/settings/diagnostics'),
+            onTap: () =>
+                Navigator.of(context).pushNamed('/settings/diagnostics'),
           ),
         ],
       ),
@@ -1007,43 +914,44 @@ Future<void> _editServerNote() async {
         .where((group) => group.entries.isNotEmpty)
         .toList();
 
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: context.background,
-            surfaceTintColor: Colors.transparent,
-            title: Text(L10n.t('settings.title')),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(58),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: TextField(
-                  controller: _search,
-                  onChanged: (value) => setState(() => _query = value),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: L10n.t('settings.searchHint'),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: L10n.t('common.close'),
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            onPressed: () {
-                              _search.clear();
-                              setState(() => _query = '');
-                            },
-                          ),
-                    isDense: true,
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  ),
+    return GlassScaffold(
+      // Judul dan kolom cari berada di AppBar Scaffold (bukan sliver) supaya
+      // benar-benar tetap di atas saat daftar setelan di-scroll.
+      appBar: AppBar(
+        title: Text(L10n.t('settings.title')),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(58),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: TextField(
+              controller: _search,
+              onChanged: (value) => setState(() => _query = value),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: L10n.t('settings.searchHint'),
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: L10n.t('common.close'),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
                 ),
               ),
             ),
           ),
+        ),
+      ),
+      body: CustomScrollView(
+        slivers: [
           if (query.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
@@ -1060,8 +968,11 @@ Future<void> _editServerNote() async {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.search_off_rounded,
-                          size: 48, color: Palette.inkSoft),
+                      const Icon(
+                        Icons.search_off_rounded,
+                        size: 48,
+                        color: Palette.inkSoft,
+                      ),
                       const SizedBox(height: 10),
                       Text(L10n.t('settings.noResults')),
                     ],
@@ -1084,8 +995,10 @@ Future<void> _editServerNote() async {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: SoftCard(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 2,
+                    ),
                     child: Column(
                       children: [
                         for (var i = 0; i < group.entries.length; i++) ...[
@@ -1143,8 +1056,10 @@ class _ServerHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(profile?.name ?? 'VPS',
-                        style: context.theme.textTheme.titleMedium),
+                    Text(
+                      profile?.name ?? 'VPS',
+                      style: context.theme.textTheme.titleMedium,
+                    ),
                     Text(
                       '${profile?.username ?? '-'}@${profile?.address ?? '-'}'
                       '  •  ${profile?.group ?? 'Umum'}',
@@ -1157,7 +1072,8 @@ class _ServerHero extends StatelessWidget {
                 tooltip: L10n.t('settings.serverSettings'),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                      builder: (_) => const ServerSettingsScreen()),
+                    builder: (_) => const ServerSettingsScreen(),
+                  ),
                 ),
                 icon: const Icon(Icons.edit_rounded, size: 20),
               ),
@@ -1213,7 +1129,9 @@ class _HeroPill extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                    fontSize: 10.5, fontWeight: FontWeight.w800),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -1243,11 +1161,7 @@ class _StatusDot extends StatelessWidget {
 }
 
 class _SettingsGroup {
-  _SettingsGroup({
-    required this.title,
-    required this.entries,
-    this.action,
-  });
+  _SettingsGroup({required this.title, required this.entries, this.action});
 
   final String title;
   final List<_SettingsEntry> entries;
@@ -1256,10 +1170,12 @@ class _SettingsGroup {
   _SettingsGroup filter(String query) {
     if (query.isEmpty) return this;
     final matched = entries
-        .where((entry) =>
-            entry.title.toLowerCase().contains(query) ||
-            (entry.subtitle ?? '').toLowerCase().contains(query) ||
-            entry.keywords.toLowerCase().contains(query))
+        .where(
+          (entry) =>
+              entry.title.toLowerCase().contains(query) ||
+              (entry.subtitle ?? '').toLowerCase().contains(query) ||
+              entry.keywords.toLowerCase().contains(query),
+        )
         .toList();
     return _SettingsGroup(title: title, entries: matched, action: action);
   }
@@ -1314,123 +1230,3 @@ class _SettingsEntry {
 }
 
 /// Kartu pilihan tema dengan pratinjau gradasi dan ceklis.
-class _ThemeTile extends StatelessWidget {
-  const _ThemeTile({
-    required this.preset,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final AppThemePreset preset;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: context.surfaceAlt,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? preset.seed : context.border,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  gradient: preset.brandGradient,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: selected
-                    ? const Icon(Icons.check_rounded,
-                        size: 18, color: Colors.white)
-                    : null,
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  L10n.t('theme.${preset.id}'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.2,
-                    fontWeight: FontWeight.w800,
-                    color: context.text,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AccentDot extends StatelessWidget {
-  const _AccentDot({
-    required this.color,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Color color;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: selected ? context.text : context.border,
-                width: selected ? 3 : 1,
-              ),
-            ),
-            child: selected
-                ? Icon(
-                    Icons.check_rounded,
-                    size: 22,
-                    color: color.computeLuminance() > 0.6
-                        ? Palette.ink
-                        : Colors.white,
-                  )
-                : null,
-          ),
-          const SizedBox(height: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              color: selected ? context.text : context.textSoft,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

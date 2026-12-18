@@ -92,9 +92,7 @@ class SshService {
           continue;
         }
         final callback = onReconnect;
-        if (_isConnectionError(error) &&
-            callback != null &&
-            await callback()) {
+        if (_isConnectionError(error) && callback != null && await callback()) {
           return action();
         }
         rethrow;
@@ -130,7 +128,9 @@ class SshService {
       return approved;
     }
 
-    final identities = profile.useKey ? await KeyService().identities() : const <SSHIdentity>[];
+    final identities = profile.useKey
+        ? await KeyService().identities()
+        : const <SSHIdentity>[];
     final client = SSHClient(
       socket,
       username: profile.username,
@@ -167,14 +167,14 @@ class SshService {
   Future<String> runLong(
     String command, {
     Duration timeout = const Duration(minutes: 20),
-  }) =>
-      _withCommandSlot(
-        () => _retry(() async {
-          final output =
-              await _required.run(command, stderr: true).timeout(timeout);
-          return utf8.decode(output, allowMalformed: true).trim();
-        }),
-      );
+  }) => _withCommandSlot(
+    () => _retry(() async {
+      final output = await _required
+          .run(command, stderr: true)
+          .timeout(timeout);
+      return utf8.decode(output, allowMalformed: true).trim();
+    }),
+  );
 
   /// Ganti password user SSH sekarang (root tidak perlu password lama).
   Future<String> changePassword(String newPassword) async {
@@ -193,12 +193,16 @@ class SshService {
     String command, {
     Duration timeout = const Duration(seconds: 45),
   }) async {
-    final profile = _profile!;
+    _required;
+    final profile = _profile;
+    if (profile == null) throw StateError('Belum terhubung ke server.');
     if (profile.username == 'root') return runLong(command, timeout: timeout);
     return _withCommandSlot(
       () => _retry(() async {
-        final session = await _required.execute('sudo -S -p "" bash -c '
-            '${_shellQuote(command)} 2>&1');
+        final session = await _required.execute(
+          'sudo -S -p "" bash -c '
+          '${_shellQuote(command)} 2>&1',
+        );
         session.stdin.add(utf8.encode('${profile.password}\n'));
         await session.stdin.close();
         final stdout = await _collect(session.stdout).timeout(timeout);
@@ -217,44 +221,43 @@ class SshService {
   Future<RemoteCommand> streamCommand(
     String command, {
     bool includeStderr = true,
-  }) =>
-      _retry(() async {
-        final session = await _required.execute(command);
-        final controller = StreamController<String>();
-        final subscriptions = <StreamSubscription<Uint8List>>[];
+  }) => _retry(() async {
+    final session = await _required.execute(command);
+    final controller = StreamController<String>();
+    final subscriptions = <StreamSubscription<Uint8List>>[];
 
-        void forward(Uint8List chunk) {
-          if (controller.isClosed) return;
-          controller.add(utf8.decode(chunk, allowMalformed: true));
+    void forward(Uint8List chunk) {
+      if (controller.isClosed) return;
+      controller.add(utf8.decode(chunk, allowMalformed: true));
+    }
+
+    subscriptions.add(
+      session.stdout.listen(forward, onError: controller.addError),
+    );
+    if (includeStderr) {
+      subscriptions.add(
+        session.stderr.listen(forward, onError: controller.addError),
+      );
+    }
+    unawaited(
+      session.done.then((_) {
+        if (!controller.isClosed) controller.close();
+      }),
+    );
+
+    return RemoteCommand(
+      stream: controller.stream,
+      close: () async {
+        for (final sub in subscriptions) {
+          await sub.cancel();
         }
-
-        subscriptions.add(session.stdout.listen(
-          forward,
-          onError: controller.addError,
-        ));
-        if (includeStderr) {
-          subscriptions.add(session.stderr.listen(
-            forward,
-            onError: controller.addError,
-          ));
-        }
-        unawaited(session.done.then((_) {
-          if (!controller.isClosed) controller.close();
-        }));
-
-        return RemoteCommand(
-          stream: controller.stream,
-          close: () async {
-            for (final sub in subscriptions) {
-              await sub.cancel();
-            }
-            if (!controller.isClosed) await controller.close();
-            try {
-              session.close();
-            } catch (_) {}
-          },
-        );
-      });
+        if (!controller.isClosed) await controller.close();
+        try {
+          session.close();
+        } catch (_) {}
+      },
+    );
+  });
 
   /// Jalankan perintah systemd. Untuk user non-root, password dikirim lewat
   /// stdin (bukan argv) agar tidak terlihat di `ps`.
@@ -286,34 +289,34 @@ class SshService {
   /// Membuka port lokal yang diteruskan ke port di VPS (seperti `ssh -L`).
   Future<TunnelHandle> openTunnel(String remoteHost, int remotePort) =>
       _retry(() async {
-    final server = await ServerSocket.bind('127.0.0.1', 0);
-    final client = _required;
+        final server = await ServerSocket.bind('127.0.0.1', 0);
+        final client = _required;
 
-    void onSocket(Socket socket) async {
-      try {
-        final forward = await client.forwardLocal(remoteHost, remotePort);
-        _forwards.add(forward);
-        final inputSub = socket.listen(
-          (data) => forward.sink.add(data),
-          onError: (_) => forward.sink.close(),
-          onDone: () => forward.sink.close(),
-          cancelOnError: true,
-        );
-        final outputSub = forward.stream.listen(
-          (data) => socket.add(data),
-          onError: (_) => socket.close(),
-          onDone: () => socket.close(),
-          cancelOnError: true,
-        );
-        _tunnelSubs.addAll([inputSub, outputSub]);
-      } catch (_) {
-        socket.close();
-      }
-    }
+        void onSocket(Socket socket) async {
+          try {
+            final forward = await client.forwardLocal(remoteHost, remotePort);
+            _forwards.add(forward);
+            final inputSub = socket.listen(
+              (data) => forward.sink.add(data),
+              onError: (_) => forward.sink.close(),
+              onDone: () => forward.sink.close(),
+              cancelOnError: true,
+            );
+            final outputSub = forward.stream.listen(
+              (data) => socket.add(data),
+              onError: (_) => socket.close(),
+              onDone: () => socket.close(),
+              cancelOnError: true,
+            );
+            _tunnelSubs.addAll([inputSub, outputSub]);
+          } catch (_) {
+            socket.close();
+          }
+        }
 
-    final serverSub = server.listen(onSocket);
-    return TunnelHandle(server, serverSub);
-  });
+        final serverSub = server.listen(onSocket);
+        return TunnelHandle(server, serverSub);
+      });
 
   static String quote(String value) => _shellQuote(value);
 
@@ -357,7 +360,7 @@ class RemoteCommand {
   bool _closed = false;
 
   RemoteCommand({required this.stream, required Future<void> Function() close})
-      : _close = close;
+    : _close = close;
 
   Future<void> close() async {
     if (_closed) return;

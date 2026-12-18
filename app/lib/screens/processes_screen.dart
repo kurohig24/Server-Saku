@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -64,7 +65,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -81,17 +82,18 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
           process.user.toLowerCase().contains(query) ||
           process.pid.toString() == query;
     }).toList();
-    list.sort((a, b) => switch (_sort) {
-          _Sort.cpu => b.cpu.compareTo(a.cpu),
-          _Sort.memory => b.rssKb.compareTo(a.rssKb),
-          _Sort.pid => a.pid.compareTo(b.pid),
-        });
+    list.sort(
+      (a, b) => switch (_sort) {
+        _Sort.cpu => b.cpu.compareTo(a.cpu),
+        _Sort.memory => b.rssKb.compareTo(a.rssKb),
+        _Sort.pid => a.pid.compareTo(b.pid),
+      },
+    );
     return list;
   }
 
   Future<void> _kill(ProcessInfo process, {bool force = false}) async {
-    final protected =
-        _snapshot?.protectedPids.contains(process.pid) ?? false;
+    final protected = _snapshot?.protectedPids.contains(process.pid) ?? false;
     if (protected || ProcessService.isCritical(process)) {
       await showDialog<void>(
         context: context,
@@ -108,12 +110,21 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
       );
       return;
     }
-    final confirmed = await confirmRisk(context, title: L10n.t('proc.killTitle', {'pid': '${process.pid}'}), body: '${L10n.t('proc.killBody', {'name': process.name})}\n\n${process.command}', confirmLabel: force ? L10n.t('proc.forceKill') : L10n.t('proc.kill'));
+    final confirmed = await confirmRisk(
+      context,
+      title: L10n.t('proc.killTitle', {'pid': '${process.pid}'}),
+      body:
+          '${L10n.t('proc.killBody', {'name': process.name})}\n\n${process.command}',
+      confirmLabel: force ? L10n.t('proc.forceKill') : L10n.t('proc.kill'),
+    );
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      final output =
-          await _service.kill(process.pid, force: force, confirm: true);
+      final output = await _service.kill(
+        process.pid,
+        force: force,
+        confirm: true,
+      );
       AuditService.record(
         force ? 'Paksa hentikan proses' : 'Hentikan proses',
         '${process.name} (PID ${process.pid})',
@@ -121,13 +132,15 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
         risk: 'danger',
       );
       if (!mounted) return;
-      _toast(output.isEmpty
-          ? L10n.t('proc.killed', {'pid': '${process.pid}'})
-          : output);
+      _toast(
+        output.isEmpty
+            ? L10n.t('proc.killed', {'pid': '${process.pid}'})
+            : output,
+      );
       await _load(silent: true);
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -158,10 +171,14 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(process.name,
-                            style: ctx.theme.textTheme.titleLarge),
-                        Text('PID ${process.pid} • PPID ${process.ppid}',
-                            style: ctx.theme.textTheme.bodySmall),
+                        Text(
+                          process.name,
+                          style: ctx.theme.textTheme.titleLarge,
+                        ),
+                        Text(
+                          'PID ${process.pid} • PPID ${process.ppid}',
+                          style: ctx.theme.textTheme.bodySmall,
+                        ),
                       ],
                     ),
                   ),
@@ -199,8 +216,10 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(L10n.t('proc.command'),
-                  style: ctx.theme.textTheme.bodySmall),
+              Text(
+                L10n.t('proc.command'),
+                style: ctx.theme.textTheme.bodySmall,
+              ),
               const SizedBox(height: 4),
               Container(
                 width: double.infinity,
@@ -227,8 +246,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
-                        Clipboard.setData(
-                            ClipboardData(text: process.command));
+                        Clipboard.setData(ClipboardData(text: process.command));
                         Navigator.pop(ctx);
                         _toast(L10n.t('common.copied'));
                       },
@@ -246,8 +264,10 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                         Navigator.pop(ctx);
                         _kill(process);
                       },
-                      icon: const Icon(Icons.power_settings_new_rounded,
-                          size: 18),
+                      icon: const Icon(
+                        Icons.power_settings_new_rounded,
+                        size: 18,
+                      ),
                       label: Text(L10n.t('proc.kill')),
                     ),
                   ),
@@ -269,7 +289,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
     final visible = _visible;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(L10n.t('proc.title')),
         actions: [
@@ -277,7 +297,9 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
             tooltip: L10n.t('proc.autoRefresh'),
             onPressed: () => setState(() => _autoRefresh = !_autoRefresh),
             icon: Icon(
-              _autoRefresh ? Icons.pause_circle_rounded : Icons.play_circle_rounded,
+              _autoRefresh
+                  ? Icons.pause_circle_rounded
+                  : Icons.play_circle_rounded,
               color: _autoRefresh ? Palette.pine : null,
             ),
           ),
@@ -343,8 +365,9 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                             L10n.t('proc.total', {
                               'count': '${snapshot!.total}',
                             }),
-                            style: context.theme.textTheme.bodySmall
-                                ?.copyWith(fontSize: 10),
+                            style: context.theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 10,
+                            ),
                           ),
                       ],
                     ),
@@ -356,8 +379,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                   child: Text(
                     _error!,
-                    style:
-                        const TextStyle(color: Palette.rose, fontSize: 11.5),
+                    style: const TextStyle(color: Palette.rose, fontSize: 11.5),
                   ),
                 ),
               Expanded(
@@ -372,9 +394,11 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                             final process = visible[index];
                             return _ProcessRow(
                               process: process,
-                              protected: (snapshot?.protectedPids
-                                      .contains(process.pid) ??
-                                  false) ||
+                              protected:
+                                  (snapshot?.protectedPids.contains(
+                                        process.pid,
+                                      ) ??
+                                      false) ||
                                   ProcessService.isCritical(process),
                               onTap: () => _showDetails(process),
                               onKill: () => _kill(process),
@@ -452,9 +476,7 @@ class _ProcessRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (protected) ...const [
-                        SizedBox(width: 6),
-                      ],
+                      if (protected) ...const [SizedBox(width: 6)],
                       const SizedBox(width: 6),
                       Text(
                         '${process.pid}',
@@ -492,8 +514,9 @@ class _ProcessRow extends StatelessWidget {
                 ),
                 Text(
                   process.memoryText,
-                  style: context.theme.textTheme.bodySmall
-                      ?.copyWith(fontSize: 9.5),
+                  style: context.theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 9.5,
+                  ),
                 ),
               ],
             ),

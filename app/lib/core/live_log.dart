@@ -7,6 +7,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../data/ops_models.dart';
 import '../services/ssh_service.dart';
+import 'format.dart';
 
 /// Penampil log ringkas dengan snapshot + live follow, dipakai untuk log
 /// container dan layar lain yang butuh tail cepat.
@@ -77,7 +78,7 @@ class _LiveLogViewState extends State<LiveLogView> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -163,8 +164,8 @@ class _LiveLogViewState extends State<LiveLogView> {
               _paused
                   ? L10n.t('logs.pause')
                   : _live
-                      ? L10n.t('logs.live')
-                      : L10n.t('logs.snapshot'),
+                  ? L10n.t('logs.live')
+                  : L10n.t('logs.snapshot'),
               style: context.theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 color: _live && !_paused ? Palette.pine : context.textSoft,
@@ -229,69 +230,68 @@ class _LiveLogViewState extends State<LiveLogView> {
                     ),
                   )
                 : _lines.isEmpty
-                    ? Center(
-                        child: Text(
-                          _error ??
-                              widget.emptyText ??
-                              L10n.t('logs.empty'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Color(0xFF9C9188),
-                            fontSize: 12,
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: _controller,
-                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
-                        itemCount: _lines.length,
-                        itemBuilder: (context, index) {
-                          final line = _lines[index];
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 3),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  width: 3,
-                                  height: 14,
-                                  margin: const EdgeInsets.only(top: 2, right: 7),
-                                  decoration: BoxDecoration(
-                                    color: _levelColor(line.level),
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        if (line.timestamp != null)
-                                          TextSpan(
-                                            text: '${line.timestamp}  ',
-                                            style: const TextStyle(
-                                              color: Color(0xFF6E655E),
-                                              fontSize: 9.5,
-                                            ),
-                                          ),
-                                        TextSpan(
-                                          text: line.message,
-                                          style: TextStyle(
-                                            color: _levelColor(line.level)
-                                                .withValues(alpha: 0.92),
-                                            fontFamily: 'monospace',
-                                            fontSize: 10.5,
-                                            height: 1.35,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
+                ? Center(
+                    child: Text(
+                      _error ?? widget.emptyText ?? L10n.t('logs.empty'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF9C9188),
+                        fontSize: 12,
                       ),
+                    ),
+                  )
+                : ListView.builder(
+                    controller: _controller,
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
+                    itemCount: _lines.length,
+                    itemBuilder: (context, index) {
+                      final line = _lines[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 3,
+                              height: 14,
+                              margin: const EdgeInsets.only(top: 2, right: 7),
+                              decoration: BoxDecoration(
+                                color: _levelColor(line.level),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text.rich(
+                                TextSpan(
+                                  children: [
+                                    if (line.timestamp != null)
+                                      TextSpan(
+                                        text: '${line.timestamp}  ',
+                                        style: const TextStyle(
+                                          color: Color(0xFF6E655E),
+                                          fontSize: 9.5,
+                                        ),
+                                      ),
+                                    TextSpan(
+                                      text: line.message,
+                                      style: TextStyle(
+                                        color: _levelColor(
+                                          line.level,
+                                        ).withValues(alpha: 0.92),
+                                        fontFamily: 'monospace',
+                                        fontSize: 10.5,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
           ),
         ),
       ],
@@ -299,11 +299,11 @@ class _LiveLogViewState extends State<LiveLogView> {
   }
 
   static Color _levelColor(LogLevel level) => switch (level) {
-        LogLevel.error => const Color(0xFFFF8F8F),
-        LogLevel.warning => const Color(0xFFFFCF70),
-        LogLevel.debug => const Color(0xFF9D8DF0),
-        LogLevel.info => const Color(0xFFC9E8D4),
-      };
+    LogLevel.error => const Color(0xFFFF8F8F),
+    LogLevel.warning => const Color(0xFFFFCF70),
+    LogLevel.debug => const Color(0xFF9D8DF0),
+    LogLevel.info => const Color(0xFFC9E8D4),
+  };
 }
 
 class _LiveDot extends StatelessWidget {

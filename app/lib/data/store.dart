@@ -7,6 +7,7 @@ import 'ai_prompt_models.dart';
 import 'models.dart';
 import 'ops_models.dart';
 import 'playbook_models.dart';
+import 'renewal_models.dart';
 
 /// Password dan profile disimpan di Android Keystore, bukan SharedPreferences.
 class AppStore {
@@ -49,6 +50,7 @@ class AppStore {
   static const _aiPromptsKey = 'ai_prompt_templates';
   static const _aiGuardrailsKey = 'ai_guardrail_patterns';
   static const _aiContextKey = 'ai_context_enabled';
+  static const _renewalsKey = 'renewal_reminders';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -92,15 +94,15 @@ class AppStore {
     }
   }
 
-  Future<void> saveProfiles(List<ServerProfile> profiles) =>
-      _secure.write(key: _profilesKey, value: jsonEncode(profiles.map((p) => p.toJson()).toList()));
+  Future<void> saveProfiles(List<ServerProfile> profiles) => _secure.write(
+    key: _profilesKey,
+    value: jsonEncode(profiles.map((p) => p.toJson()).toList()),
+  );
 
   Future<void> upsertProfile(ServerProfile profile) async {
     final profiles = await loadProfiles();
     final key = '${profile.host}:${profile.port}';
-    final updated = profiles
-        .where((p) => '${p.host}:${p.port}' != key)
-        .toList()
+    final updated = profiles.where((p) => '${p.host}:${p.port}' != key).toList()
       ..add(profile);
     await saveProfiles(updated);
   }
@@ -116,10 +118,15 @@ class AppStore {
   Future<List<ServiceDef>> loadServices() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_servicesKey);
-    if (raw == null || raw.isEmpty) return List.unmodifiable(defaultServices);
+    // null = belum pernah disimpan (pakai bawaan); [] = pengguna sengaja
+    // menghapus semua layanan, jangan dihidupkan ulang.
+    if (raw == null) return List.unmodifiable(defaultServices);
+    if (raw.isEmpty) return const [];
     try {
       return raw
-          .map((e) => ServiceDef.fromJson(jsonDecode(e) as Map<String, dynamic>))
+          .map(
+            (e) => ServiceDef.fromJson(jsonDecode(e) as Map<String, dynamic>),
+          )
           .toList();
     } catch (_) {
       return List.unmodifiable(defaultServices);
@@ -137,7 +144,8 @@ class AppStore {
   Future<List<WebAppDef>> loadWebApps() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_webAppsKey);
-    if (raw == null || raw.isEmpty) return List.unmodifiable(defaultWebApps);
+    if (raw == null) return List.unmodifiable(defaultWebApps);
+    if (raw.isEmpty) return const [];
     try {
       return raw
           .map((e) => WebAppDef.fromJson(jsonDecode(e) as Map<String, dynamic>))
@@ -445,7 +453,8 @@ class AppStore {
     List<ChatSession> sessions,
   ) async {
     final prefs = await SharedPreferences.getInstance();
-    final sorted = [...sessions]..sort((a, b) => b.updated.compareTo(a.updated));
+    final sorted = [...sessions]
+      ..sort((a, b) => b.updated.compareTo(a.updated));
     await prefs.setString(
       '$_chatPrefix$serverKey',
       jsonEncode(sorted.take(40).map((e) => e.toJson()).toList()),
@@ -506,7 +515,9 @@ class AppStore {
     final profiles = await loadProfiles();
     final current = await loadProfile();
     if (current != null &&
-        !profiles.any((p) => p.host == current.host && p.port == current.port)) {
+        !profiles.any(
+          (p) => p.host == current.host && p.port == current.port,
+        )) {
       profiles.add(current);
     }
     final servers = <Map<String, dynamic>>[];
@@ -549,10 +560,9 @@ class AppStore {
       final profile = ServerProfile.fromJson(profileRaw);
       if (profile.host.isEmpty) continue;
       final key = '${profile.host}:${profile.port}';
-      final updated = profiles
-          .where((p) => '${p.host}:${p.port}' != key)
-          .toList()
-        ..add(profile);
+      final updated =
+          profiles.where((p) => '${p.host}:${p.port}' != key).toList()
+            ..add(profile);
       profiles
         ..clear()
         ..addAll(updated);
@@ -581,7 +591,8 @@ class AppStore {
     }
     final settings = data['settings'];
     if (settings is Map<String, dynamic>) {
-      if (settings['dark'] is bool) await saveDarkMode(settings['dark'] as bool);
+      if (settings['dark'] is bool)
+        await saveDarkMode(settings['dark'] as bool);
       if (settings['themePreset'] is String) {
         await saveThemePreset(settings['themePreset'] as String);
       }
@@ -605,10 +616,13 @@ class AppStore {
   Future<List<ServiceDef>?> loadServicesFor(String serverKey) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList('${_discoveryPrefix}${serverKey}_services');
-    if (raw == null || raw.isEmpty) return null;
+    if (raw == null) return null;
+    if (raw.isEmpty) return const [];
     try {
       return raw
-          .map((e) => ServiceDef.fromJson(jsonDecode(e) as Map<String, dynamic>))
+          .map(
+            (e) => ServiceDef.fromJson(jsonDecode(e) as Map<String, dynamic>),
+          )
           .toList();
     } catch (_) {
       return null;
@@ -618,7 +632,8 @@ class AppStore {
   Future<List<WebAppDef>?> loadWebAppsFor(String serverKey) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList('${_discoveryPrefix}${serverKey}_webapps');
-    if (raw == null || raw.isEmpty) return null;
+    if (raw == null) return null;
+    if (raw.isEmpty) return const [];
     try {
       return raw
           .map((e) => WebAppDef.fromJson(jsonDecode(e) as Map<String, dynamic>))
@@ -711,8 +726,10 @@ class AppStore {
     if (raw == null || raw.isEmpty) return const [];
     try {
       return raw
-          .map((e) => MonitoredDomain.fromJson(
-              jsonDecode(e) as Map<String, dynamic>))
+          .map(
+            (e) =>
+                MonitoredDomain.fromJson(jsonDecode(e) as Map<String, dynamic>),
+          )
           .toList();
     } catch (_) {
       return const [];
@@ -727,6 +744,33 @@ class AppStore {
     await prefs.setStringList(
       '$_domainsPrefix$serverKey',
       domains.map((e) => jsonEncode(e.toJson())).toList(),
+    );
+  }
+
+  // ── Pengingat perpanjangan (global, lintas server) ───────────────────────
+
+  Future<List<RenewalItem>> loadRenewals() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_renewalsKey);
+    if (raw == null || raw.isEmpty) return const [];
+    final items = <RenewalItem>[];
+    for (final line in raw) {
+      try {
+        final parsed = RenewalItem.fromJson(
+          jsonDecode(line) as Map<String, dynamic>,
+        );
+        if (parsed != null) items.add(parsed);
+      } catch (_) {}
+    }
+    items.sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    return items;
+  }
+
+  Future<void> saveRenewals(List<RenewalItem> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _renewalsKey,
+      items.map((e) => jsonEncode(e.toJson())).toList(),
     );
   }
 }

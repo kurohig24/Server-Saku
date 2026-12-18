@@ -40,6 +40,7 @@ Future<bool> confirmRisk(
 
 /// SnackBar konsisten.
 void snack(BuildContext context, String message, {SnackBarAction? action}) {
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(message), action: action));
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message), action: action));
 }

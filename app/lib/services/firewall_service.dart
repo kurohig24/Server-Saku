@@ -80,7 +80,10 @@ class FirewallService {
       );
     }
 
-    final statusOut = await ssh.run('ufw status verbose 2>&1', includeStderr: true);
+    final statusOut = await ssh.run(
+      'ufw status verbose 2>&1',
+      includeStderr: true,
+    );
     final lower = statusOut.toLowerCase();
     final rules = <FirewallRule>[];
     for (final rawLine in statusOut.split('\n')) {
@@ -94,12 +97,14 @@ class FirewallService {
       final protocol = portField.contains('/')
           ? portField.split('/').last
           : 'tcp';
-      rules.add(FirewallRule(
-        port: portField,
-        protocol: protocol,
-        action: match.group(2)!.toLowerCase(),
-        from: match.group(4),
-      ));
+      rules.add(
+        FirewallRule(
+          port: portField,
+          protocol: protocol,
+          action: match.group(2)!.toLowerCase(),
+          from: match.group(4),
+        ),
+      );
     }
     return FirewallStatus(
       backend: 'ufw',

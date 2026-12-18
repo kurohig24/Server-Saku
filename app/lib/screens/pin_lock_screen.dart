@@ -46,10 +46,9 @@ class _PinLockScreenState extends State<PinLockScreen> {
     if (!mounted) return;
     if (locked != null) {
       setState(() {
-        _error = L10n.t(
-          'pin.lockedOut',
-          {'seconds': '${locked.inSeconds + 1}'},
-        );
+        _error = L10n.t('pin.lockedOut', {
+          'seconds': '${locked.inSeconds + 1}',
+        });
         _controller.clear();
       });
       HapticFeedback.heavyImpact();
@@ -77,14 +76,14 @@ class _PinLockScreenState extends State<PinLockScreen> {
       return;
     }
     final state = context.read<AppState>();
-    Navigator.of(context).pushReplacementNamed(
-      state.isConnected ? '/home' : '/connect',
-    );
+    Navigator.of(
+      context,
+    ).pushReplacementNamed(state.isConnected ? '/home' : '/connect');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -104,8 +103,9 @@ class _PinLockScreenState extends State<PinLockScreen> {
                   const SizedBox(height: 6),
                   Text(
                     L10n.t('pin.subtitle'),
-                    style: context.theme.textTheme.bodySmall
-                        ?.copyWith(color: context.textSoft),
+                    style: context.theme.textTheme.bodySmall?.copyWith(
+                      color: context.textSoft,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 22),
@@ -128,17 +128,18 @@ class _PinLockScreenState extends State<PinLockScreen> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 10),
-                    Text(_error!,
-                        style: const TextStyle(color: Palette.rose)),
+                    Text(_error!, style: const TextStyle(color: Palette.rose)),
                   ],
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: _checking ? null : _unlock,
-                      child: Text(_checking
-                          ? L10n.t('pin.checking')
-                          : L10n.t('pin.unlock')),
+                      child: Text(
+                        _checking
+                            ? L10n.t('pin.checking')
+                            : L10n.t('pin.unlock'),
+                      ),
                     ),
                   ),
                 ],

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/live_log.dart';
 import '../core/theme.dart';
@@ -74,7 +75,7 @@ class _DockerScreenState extends State<DockerScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -87,12 +88,15 @@ class _DockerScreenState extends State<DockerScreen> {
       if (!mounted) return;
       setState(() => _stats = stats);
     } catch (e) {
-      if (!silent && mounted) setState(() => _error = '$e');
+      if (!silent && mounted) setState(() => _error = errText(e));
     }
   }
 
-  Future<bool> _confirm(String title, String body,
-      {bool destructive = false}) async {
+  Future<bool> _confirm(
+    String title,
+    String body, {
+    bool destructive = false,
+  }) async {
     return confirmRisk(
       context,
       title: title,
@@ -127,7 +131,7 @@ class _DockerScreenState extends State<DockerScreen> {
       await _load(silent: true);
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -135,8 +139,32 @@ class _DockerScreenState extends State<DockerScreen> {
 
   Future<void> _remove(DockerContainer container) async {
     final controller = TextEditingController();
-    final confirmed = await confirmRisk(context, title: L10n.t('docker.remove'), cancelLabel: L10n.t('common.cancel'), confirmLabel: L10n.t('docker.remove'), bodyWidget: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(L10n.t('docker.confirmRemove', {'name': container.name})), const SizedBox(height: 12), TextField(controller: controller, autofocus: true, decoration: InputDecoration(labelText: container.name, prefixIcon: const Icon(Icons.delete_forever_rounded))),]),);
-    if (confirmed != true || controller.text.trim() != container.name || !mounted) return;
+    final confirmed = await confirmRisk(
+      context,
+      title: L10n.t('docker.remove'),
+      cancelLabel: L10n.t('common.cancel'),
+      confirmLabel: L10n.t('docker.remove'),
+      bodyWidget: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(L10n.t('docker.confirmRemove', {'name': container.name})),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: container.name,
+              prefixIcon: const Icon(Icons.delete_forever_rounded),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true ||
+        controller.text.trim() != container.name ||
+        !mounted)
+      return;
     setState(() => _busy = true);
     try {
       final output = await _service.remove(container.name);
@@ -151,7 +179,7 @@ class _DockerScreenState extends State<DockerScreen> {
       await _load(silent: true);
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -171,7 +199,8 @@ class _DockerScreenState extends State<DockerScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => TerminalScreen(
-          initialCommand: 'docker exec -it ${container.name} sh || '
+          initialCommand:
+              'docker exec -it ${container.name} sh || '
               'docker exec -it ${container.name} bash',
         ),
       ),
@@ -209,21 +238,24 @@ class _DockerScreenState extends State<DockerScreen> {
     }
     setState(() => _busy = true);
     try {
-      final output =
-          images ? await _service.pruneImages() : await _service.pruneVolumes();
+      final output = images
+          ? await _service.pruneImages()
+          : await _service.pruneVolumes();
       if (!mounted) return;
       _toast(output);
       await _load(silent: true);
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _composeAction(
-      String action, DockerComposeProject project) async {
+    String action,
+    DockerComposeProject project,
+  ) async {
     if (action == 'down' &&
         !await _confirm(
           '${L10n.t('docker.composeDown')} ${project.name}?',
@@ -246,7 +278,7 @@ class _DockerScreenState extends State<DockerScreen> {
       await _load(silent: true);
     } catch (e) {
       if (!mounted) return;
-      _toast(L10n.t('common.failed', {'error': '$e'}));
+      _toast(L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -260,7 +292,7 @@ class _DockerScreenState extends State<DockerScreen> {
   @override
   Widget build(BuildContext context) {
     final overview = _overview;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(L10n.t('docker.title')),
         actions: [
@@ -302,71 +334,72 @@ class _DockerScreenState extends State<DockerScreen> {
             child: _loading && overview == null
                 ? const LoadingState(label: 'Memeriksa Docker…')
                 : overview == null || !overview.available
-                    ? ListView(
-                        padding: const EdgeInsets.all(24),
+                ? ListView(
+                    padding: const EdgeInsets.all(24),
+                    children: [
+                      const SizedBox(height: 40),
+                      EmptyState(
+                        icon: Icons.inventory_2_outlined,
+                        color: Palette.rose,
+                        title: L10n.t('docker.missing'),
+                        body: _error ?? L10n.t('docker.notInstalled'),
+                        action: FilledButton.icon(
+                          onPressed: () => _load(),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(L10n.t('common.retry')),
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(18, 6, 18, 34),
+                    children: [
+                      _OverviewHeader(overview: overview),
+                      const SizedBox(height: 14),
+                      Row(
                         children: [
-                          const SizedBox(height: 40),
-                          EmptyState(
-                            icon: Icons.inventory_2_outlined,
-                            color: Palette.rose,
-                            title: L10n.t('docker.missing'),
-                            body: _error ?? L10n.t('docker.notInstalled'),
-                            action: FilledButton.icon(
-                              onPressed: () => _load(),
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: Text(L10n.t('common.retry')),
+                          Expanded(
+                            child: FilterPill(
+                              label: L10n.t('docker.containers'),
+                              icon: Icons.view_list_rounded,
+                              active: _section == _Section.containers,
+                              onTap: () => setState(
+                                () => _section = _Section.containers,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: FilterPill(
+                              label: L10n.t('docker.images'),
+                              icon: Icons.layers_rounded,
+                              active: _section == _Section.images,
+                              onTap: () =>
+                                  setState(() => _section = _Section.images),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: FilterPill(
+                              label: L10n.t('docker.compose'),
+                              icon: Icons.account_tree_rounded,
+                              active: _section == _Section.compose,
+                              onTap: () =>
+                                  setState(() => _section = _Section.compose),
                             ),
                           ),
                         ],
-                      )
-                    : ListView(
-                        padding: const EdgeInsets.fromLTRB(18, 6, 18, 34),
-                        children: [
-                          _OverviewHeader(overview: overview),
-                          const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: FilterPill(
-                                  label: L10n.t('docker.containers'),
-                                  icon: Icons.view_list_rounded,
-                                  active: _section == _Section.containers,
-                                  onTap: () => setState(
-                                      () => _section = _Section.containers),
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              Expanded(
-                                child: FilterPill(
-                                  label: L10n.t('docker.images'),
-                                  icon: Icons.layers_rounded,
-                                  active: _section == _Section.images,
-                                  onTap: () => setState(
-                                      () => _section = _Section.images),
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              Expanded(
-                                child: FilterPill(
-                                  label: L10n.t('docker.compose'),
-                                  icon: Icons.account_tree_rounded,
-                                  active: _section == _Section.compose,
-                                  onTap: () => setState(
-                                      () => _section = _Section.compose),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          if (_section == _Section.containers) ...[
-                            _buildContainers(overview),
-                          ] else if (_section == _Section.images) ...[
-                            _buildImages(overview),
-                          ] else ...[
-                            _buildCompose(overview),
-                          ],
-                        ],
                       ),
+                      const SizedBox(height: 12),
+                      if (_section == _Section.containers) ...[
+                        _buildContainers(overview),
+                      ] else if (_section == _Section.images) ...[
+                        _buildImages(overview),
+                      ] else ...[
+                        _buildCompose(overview),
+                      ],
+                    ],
+                  ),
           ),
           if (_busy)
             const Positioned(
@@ -497,7 +530,8 @@ class _DockerScreenState extends State<DockerScreen> {
       return const EmptyState(
         icon: Icons.account_tree_outlined,
         title: 'Tidak ada compose project.',
-        body: 'Project muncul di sini setelah dijalankan dengan Docker Compose.',
+        body:
+            'Project muncul di sini setelah dijalankan dengan Docker Compose.',
       );
     }
     return Column(
@@ -521,8 +555,10 @@ class _DockerScreenState extends State<DockerScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(project.name,
-                                style: context.theme.textTheme.titleMedium),
+                            Text(
+                              project.name,
+                              style: context.theme.textTheme.titleMedium,
+                            ),
                             Text(
                               project.status,
                               maxLines: 1,
@@ -606,8 +642,11 @@ class _OverviewHeader extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Icon(Icons.inventory_2_rounded,
-                color: Colors.white, size: 28),
+            child: const Icon(
+              Icons.inventory_2_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -729,9 +768,7 @@ class _ContainerCard extends StatelessWidget {
             container.status,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.theme.textTheme.bodySmall?.copyWith(
-              fontSize: 10.5,
-            ),
+            style: context.theme.textTheme.bodySmall?.copyWith(fontSize: 10.5),
           ),
           if (container.ports.isNotEmpty && container.ports != '—') ...[
             const SizedBox(height: 6),
@@ -824,8 +861,7 @@ class _ContainerCard extends StatelessWidget {
                     case 'files':
                       onFiles();
                     case 'pause':
-                      onAction(
-                          container.paused ? 'unpause' : 'pause');
+                      onAction(container.paused ? 'unpause' : 'pause');
                     case 'remove':
                       onRemove();
                   }
@@ -848,9 +884,11 @@ class _ContainerCard extends StatelessWidget {
                   if (container.running)
                     PopupMenuItem(
                       value: 'pause',
-                      child: Text(container.paused
-                          ? L10n.t('docker.unpause')
-                          : L10n.t('docker.pause')),
+                      child: Text(
+                        container.paused
+                            ? L10n.t('docker.unpause')
+                            : L10n.t('docker.pause'),
+                      ),
                     ),
                   PopupMenuItem(
                     value: 'remove',
@@ -926,7 +964,11 @@ class _MiniAction extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14, color: onTap == null ? context.textSoft : color),
+              Icon(
+                icon,
+                size: 14,
+                color: onTap == null ? context.textSoft : color,
+              ),
               const SizedBox(width: 4),
               Text(
                 label,

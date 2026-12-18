@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../core/format.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
@@ -53,7 +55,7 @@ class _SslMonitorScreenState extends State<SslMonitorScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -145,8 +147,9 @@ class _SslMonitorScreenState extends State<SslMonitorScreen> {
     final state = context.read<AppState>();
     setState(() => _checking = true);
     try {
-      final check = await SslService(state.ssh)
-          .check(domain.host, port: domain.port);
+      final check = await SslService(
+        state.ssh,
+      ).check(domain.host, port: domain.port);
       if (!mounted) return;
       setState(() {
         _checks['${check.host}:${check.port}'] = check;
@@ -155,7 +158,7 @@ class _SslMonitorScreenState extends State<SslMonitorScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _checking = false);
-      _toast('Gagal memeriksa: $e');
+      _toast('Gagal memeriksa: ${errText(e)}');
     }
   }
 
@@ -189,9 +192,8 @@ class _SslMonitorScreenState extends State<SslMonitorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('SSL & domain'),
         actions: [
           IconButton(
             tooltip: 'Tambah domain',
@@ -219,20 +221,26 @@ class _SslMonitorScreenState extends State<SslMonitorScreen> {
             ),
             const SizedBox(height: 20),
             if (_loading)
-              const Center(child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(),
-              ))
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(),
+                ),
+              )
             else if (_error != null)
               SoftCard(
                 padding: const EdgeInsets.all(16),
-                child: Text(_error!, style: const TextStyle(color: Palette.rose)),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: Palette.rose),
+                ),
               )
             else if (_domains.isEmpty)
               const EmptyState(
                 icon: Icons.public_rounded,
                 title: 'Belum ada domain dipantau',
-                body: 'Tambahkan domain untuk memantau sertifikat SSL dan '
+                body:
+                    'Tambahkan domain untuk memantau sertifikat SSL dan '
                     'status HTTP-nya.',
                 color: Palette.sky,
               )
@@ -316,8 +324,8 @@ class _DomainCard extends StatelessWidget {
                       check == null
                           ? 'Belum diperiksa'
                           : days == null
-                              ? 'Sertifikat tidak terbaca'
-                              : '$days hari lagi • kedaluwarsa ${_date(check!.validTo)}',
+                          ? 'Sertifikat tidak terbaca'
+                          : '$days hari lagi • kedaluwarsa ${_date(check!.validTo)}',
                       style: context.theme.textTheme.bodySmall,
                     ),
                   ],
@@ -350,15 +358,9 @@ class _DomainCard extends StatelessWidget {
                 if (check!.hsts)
                   const _Chip(label: 'HSTS', color: Palette.pine),
                 if (check!.redirectTo != null)
-                  _Chip(
-                    label: 'Redirect',
-                    color: Palette.tangerineDeep,
-                  ),
+                  _Chip(label: 'Redirect', color: Palette.tangerineDeep),
                 if (check!.issuer != null)
-                  _Chip(
-                    label: check!.issuer!,
-                    color: Palette.lavender,
-                  ),
+                  _Chip(label: check!.issuer!, color: Palette.lavender),
               ],
             ),
             if (check!.error != null) ...[

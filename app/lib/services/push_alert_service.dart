@@ -27,39 +27,38 @@ class PushConfig {
     String? telegramToken,
     String? telegramChat,
     String? webhook,
-  }) =>
-      PushConfig(
-        enabled: enabled ?? this.enabled,
-        channel: channel ?? this.channel,
-        ntfy: ntfy ?? this.ntfy,
-        telegramToken: telegramToken ?? this.telegramToken,
-        telegramChat: telegramChat ?? this.telegramChat,
-        webhook: webhook ?? this.webhook,
-      );
+  }) => PushConfig(
+    enabled: enabled ?? this.enabled,
+    channel: channel ?? this.channel,
+    ntfy: ntfy ?? this.ntfy,
+    telegramToken: telegramToken ?? this.telegramToken,
+    telegramChat: telegramChat ?? this.telegramChat,
+    webhook: webhook ?? this.webhook,
+  );
 
   bool get configured => switch (channel) {
-        'telegram' => telegramToken.isNotEmpty && telegramChat.isNotEmpty,
-        'webhook' => webhook.isNotEmpty,
-        _ => ntfy.isNotEmpty,
-      };
+    'telegram' => telegramToken.isNotEmpty && telegramChat.isNotEmpty,
+    'webhook' => webhook.isNotEmpty,
+    _ => ntfy.isNotEmpty,
+  };
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'channel': channel,
-        'ntfy': ntfy,
-        'telegramToken': telegramToken,
-        'telegramChat': telegramChat,
-        'webhook': webhook,
-      };
+    'enabled': enabled,
+    'channel': channel,
+    'ntfy': ntfy,
+    'telegramToken': telegramToken,
+    'telegramChat': telegramChat,
+    'webhook': webhook,
+  };
 
   factory PushConfig.fromJson(Map<String, dynamic> json) => PushConfig(
-        enabled: json['enabled'] as bool? ?? false,
-        channel: json['channel'] as String? ?? 'ntfy',
-        ntfy: json['ntfy'] as String? ?? '',
-        telegramToken: json['telegramToken'] as String? ?? '',
-        telegramChat: json['telegramChat'] as String? ?? '',
-        webhook: json['webhook'] as String? ?? '',
-      );
+    enabled: json['enabled'] as bool? ?? false,
+    channel: json['channel'] as String? ?? 'ntfy',
+    ntfy: json['ntfy'] as String? ?? '',
+    telegramToken: json['telegramToken'] as String? ?? '',
+    telegramChat: json['telegramChat'] as String? ?? '',
+    webhook: json['webhook'] as String? ?? '',
+  );
 }
 
 /// Push alert eksternal: ntfy, Telegram Bot API, atau webhook JSON.
@@ -74,9 +73,7 @@ class PushAlertService {
     try {
       final raw = await _store.readSecret(_key);
       if (raw == null || raw.isEmpty) return const PushConfig();
-      return PushConfig.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      );
+      return PushConfig.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
       return const PushConfig();
     }
@@ -98,11 +95,7 @@ class PushAlertService {
 
   /// Dipanggil oleh NotificationService; kegagalan jaringan tidak boleh
   /// mengganggu notifikasi lokal.
-  Future<void> send(
-    String title,
-    String body, {
-    String? server,
-  }) async {
+  Future<void> send(String title, String body, {String? server}) async {
     try {
       final config = await load();
       if (!config.enabled || !config.configured) return;
@@ -132,15 +125,12 @@ class PushAlertService {
           },
         );
       case 'webhook':
-        return _postJson(
-          Uri.parse(config.webhook),
-          {
-            'title': title,
-            'body': body,
-            'source': 'serversaku',
-            'time': DateTime.now().toIso8601String(),
-          },
-        );
+        return _postJson(Uri.parse(config.webhook), {
+          'title': title,
+          'body': body,
+          'source': 'serversaku',
+          'time': DateTime.now().toIso8601String(),
+        });
       default:
         final raw = config.ntfy.trim();
         final uri = raw.startsWith('http')
@@ -159,15 +149,11 @@ class PushAlertService {
     }
   }
 
-  Future<bool> _postJson(
-    Uri uri,
-    Map<String, dynamic> payload,
-  ) =>
-      _postText(
-        uri,
-        jsonEncode(payload),
-        headers: {'Content-Type': 'application/json'},
-      );
+  Future<bool> _postJson(Uri uri, Map<String, dynamic> payload) => _postText(
+    uri,
+    jsonEncode(payload),
+    headers: {'Content-Type': 'application/json'},
+  );
 
   Future<bool> _postText(
     Uri uri,
@@ -181,13 +167,16 @@ class PushAlertService {
       final request = await client.postUrl(uri);
       headers.forEach(request.headers.set);
       if (plain) {
-        request.headers.contentType =
-            ContentType('text', 'plain', charset: 'utf-8');
+        request.headers.contentType = ContentType(
+          'text',
+          'plain',
+          charset: 'utf-8',
+        );
       }
       request.write(body);
       final response = await request.close().timeout(
-            const Duration(seconds: 15),
-          );
+        const Duration(seconds: 15),
+      );
       await response.drain<void>();
       return response.statusCode >= 200 && response.statusCode < 300;
     } catch (_) {

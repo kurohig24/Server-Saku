@@ -35,7 +35,6 @@ class ServerPermissions {
   String get role => isRoot ? 'root' : (canSudo ? 'sudo' : 'user');
 
   String get label => connected ? '$user ($role)' : 'tidak terhubung';
-
 }
 
 class PermissionsService {
@@ -49,16 +48,20 @@ class PermissionsService {
       final uidRaw = (await ssh.run('id -u')).trim();
       final uid = int.tryParse(uidRaw) ?? -1;
       final groupsRaw = (await ssh.run('id -Gn')).trim();
-      final groups =
-          groupsRaw.split(RegExp(r'\s+')).where((g) => g.isNotEmpty).toList();
+      final groups = groupsRaw
+          .split(RegExp(r'\s+'))
+          .where((g) => g.isNotEmpty)
+          .toList();
       final hasSudo =
-          (await ssh.run('command -v sudo >/dev/null 2>&1 && echo yes || echo no'))
-                  .trim() ==
-              'yes';
+          (await ssh.run(
+            'command -v sudo >/dev/null 2>&1 && echo yes || echo no',
+          )).trim() ==
+          'yes';
       final canSudoNopass =
-          (await ssh.run('sudo -n true 2>/dev/null && echo yes || echo no'))
-                  .trim() ==
-              'yes';
+          (await ssh.run(
+            'sudo -n true 2>/dev/null && echo yes || echo no',
+          )).trim() ==
+          'yes';
       return ServerPermissions(
         user: user,
         uid: uid,

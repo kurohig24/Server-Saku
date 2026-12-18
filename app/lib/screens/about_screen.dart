@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/app_version.dart';
 
+import '../core/glass.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -15,8 +16,8 @@ class AboutScreen extends StatefulWidget {
 
 class _AboutScreenState extends State<AboutScreen> {
   bool _qrisExists = false;
-  String _version = '';
-  String _buildNumber = '';
+  String _version = AppVersion.version;
+  String _buildNumber = AppVersion.buildNumber;
 
   @override
   void initState() {
@@ -47,13 +48,12 @@ class _AboutScreenState extends State<AboutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(L10n.t('about.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
         children: [
           SoftCard(
-            color: Palette.neoYellow,
             padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,18 +66,18 @@ class _AboutScreenState extends State<AboutScreen> {
                       child: Text(
                         'ServerSaku',
                         style: context.theme.textTheme.displaySmall?.copyWith(
-                          color: Palette.ink,
+                          color: context.text,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Kelola VPS dari saku — monitoring, layanan, file, terminal, '
                   'dan asisten AI dalam satu aplikasi.',
                   style: TextStyle(
-                    color: Palette.ink,
+                    color: context.textSoft,
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                     height: 1.45,
@@ -88,28 +88,31 @@ class _AboutScreenState extends State<AboutScreen> {
           ),
           const SizedBox(height: 20),
           SoftCard(
-            color: Palette.neoBlue,
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                const Icon(Icons.engineering_rounded,
-                    color: Palette.ink, size: 32),
+                Icon(
+                  Icons.engineering_rounded,
+                  color: context.isDark ? Palette.lavender : Glass.blue,
+                  size: 32,
+                ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Dibuat oleh',
                         style: TextStyle(
-                            color: Palette.ink,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12),
+                          color: context.textSoft,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
                       Text(
                         'Sahrul Adami',
                         style: context.theme.textTheme.titleLarge?.copyWith(
-                          color: Palette.ink,
+                          color: context.text,
                         ),
                       ),
                     ],
@@ -119,58 +122,61 @@ class _AboutScreenState extends State<AboutScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          Text('Dukung pengembangan',
-              style: context.theme.textTheme.titleLarge),
+          Text(
+            'Dukung pengembangan',
+            style: context.theme.textTheme.titleLarge,
+          ),
           const SizedBox(height: 4),
           Text(
             'Scan QRIS berikut untuk memberi dukungan. Terima kasih!',
             style: context.theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 14),
-          SoftCard(
-            color: Colors.white,
+          Container(
             padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Glass.ink, width: 1.4),
+            ),
             child: _qrisExists
-                ? Image.asset('assets/images/qris.png', width: double.infinity)
-                : Column(
-                    children: [
-                      const Icon(Icons.qr_code_rounded, size: 72, color: Palette.ink),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'QRIS RADAR KOPI',
-                        style: TextStyle(
-                          color: Palette.ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'NMID: ID1026642652113',
-                        style: context.theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'Letakkan file QRIS di assets/images/qris.png lalu build ulang '
-                        'untuk menampilkan gambar aslinya.',
-                        textAlign: TextAlign.center,
-                        style: context.theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+                ? AspectRatio(
+                    aspectRatio: 1200 / 1700,
+                    child: Image.asset(
+                      'assets/images/qris.png',
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, _, _) => _qrisFallback(context),
+                    ),
+                  )
+                : _qrisFallback(context),
           ),
           const SizedBox(height: 24),
           SoftCard(
-            color: Palette.neoGreen,
             child: Padding(
               padding: const EdgeInsets.all(18),
-              child: Text(
-                'ServerSaku v${_version.isEmpty ? '…' : _version}'
-                '${_buildNumber.isNotEmpty ? '+$_buildNumber' : ''}'
-                ' • Made with ☕ di Indonesia',
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text:
+                          'ServerSaku v${_version.isEmpty ? '…' : _version}'
+                          '${_buildNumber.isNotEmpty ? '+$_buildNumber' : ''}'
+                          ' • Made with ',
+                    ),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Icon(
+                        Icons.local_cafe_rounded,
+                        size: 16,
+                        color: context.text,
+                      ),
+                    ),
+                    const TextSpan(text: ' di Indonesia'),
+                  ],
+                ),
                 style: context.theme.textTheme.bodyLarge?.copyWith(
-                  color: Palette.ink,
+                  color: context.text,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -178,6 +184,33 @@ class _AboutScreenState extends State<AboutScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _qrisFallback(BuildContext context) {
+    return Column(
+      children: [
+        const Icon(Icons.qr_code_rounded, size: 72, color: Glass.ink),
+        const SizedBox(height: 12),
+        const Text(
+          'QRIS RADAR KOPI',
+          style: TextStyle(
+            color: Palette.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        Text('NMID: ID1026642652113', style: context.theme.textTheme.bodySmall),
+        const SizedBox(height: 14),
+        Text(
+          'Letakkan file QRIS di assets/images/qris.png lalu build ulang '
+          'untuk menampilkan gambar aslinya.',
+          textAlign: TextAlign.center,
+          style: context.theme.textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }

@@ -56,28 +56,28 @@ class ServerProfile {
   String get address => port == 22 ? host : '$host:$port';
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'host': host,
-        'port': port,
-        'username': username,
-        'password': password,
-        'useKey': useKey,
-        'group': group,
-        'colorKey': colorKey,
-        'defaultModel': defaultModel,
-      };
+    'name': name,
+    'host': host,
+    'port': port,
+    'username': username,
+    'password': password,
+    'useKey': useKey,
+    'group': group,
+    'colorKey': colorKey,
+    'defaultModel': defaultModel,
+  };
 
   factory ServerProfile.fromJson(Map<String, dynamic> json) => ServerProfile(
-        name: json['name'] as String? ?? 'VPS Saya',
-        host: json['host'] as String? ?? '',
-        port: (json['port'] as num?)?.toInt() ?? 22,
-        username: json['username'] as String? ?? 'root',
-        password: json['password'] as String? ?? '',
-        useKey: json['useKey'] as bool? ?? false,
-        group: json['group'] as String? ?? 'Umum',
-        colorKey: json['colorKey'] as String? ?? 'tangerine',
-        defaultModel: json['defaultModel'] as String? ?? '',
-      );
+    name: json['name'] as String? ?? 'VPS Saya',
+    host: json['host'] as String? ?? '',
+    port: (json['port'] as num?)?.toInt() ?? 22,
+    username: json['username'] as String? ?? 'root',
+    password: json['password'] as String? ?? '',
+    useKey: json['useKey'] as bool? ?? false,
+    group: json['group'] as String? ?? 'Umum',
+    colorKey: json['colorKey'] as String? ?? 'tangerine',
+    defaultModel: json['defaultModel'] as String? ?? '',
+  );
 }
 
 /// Warna label untuk kartu profil server.
@@ -124,28 +124,28 @@ class ServiceDef {
   bool get isCustom => checkCommand.isNotEmpty;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'unit': unit,
-        'description': description,
-        'iconKey': iconKey,
-        'checkCommand': checkCommand,
-        'startCommand': startCommand,
-        'stopCommand': stopCommand,
-        'restartCommand': restartCommand,
-        'logCommand': logCommand,
-      };
+    'name': name,
+    'unit': unit,
+    'description': description,
+    'iconKey': iconKey,
+    'checkCommand': checkCommand,
+    'startCommand': startCommand,
+    'stopCommand': stopCommand,
+    'restartCommand': restartCommand,
+    'logCommand': logCommand,
+  };
 
   factory ServiceDef.fromJson(Map<String, dynamic> json) => ServiceDef(
-        name: json['name'] as String? ?? 'Layanan',
-        unit: json['unit'] as String? ?? '',
-        description: json['description'] as String? ?? '',
-        iconKey: json['iconKey'] as String? ?? 'server',
-        checkCommand: json['checkCommand'] as String? ?? '',
-        startCommand: json['startCommand'] as String? ?? '',
-        stopCommand: json['stopCommand'] as String? ?? '',
-        restartCommand: json['restartCommand'] as String? ?? '',
-        logCommand: json['logCommand'] as String? ?? '',
-      );
+    name: json['name'] as String? ?? 'Layanan',
+    unit: json['unit'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+    iconKey: json['iconKey'] as String? ?? 'server',
+    checkCommand: json['checkCommand'] as String? ?? '',
+    startCommand: json['startCommand'] as String? ?? '',
+    stopCommand: json['stopCommand'] as String? ?? '',
+    restartCommand: json['restartCommand'] as String? ?? '',
+    logCommand: json['logCommand'] as String? ?? '',
+  );
 }
 
 class WebAppDef {
@@ -173,24 +173,24 @@ class WebAppDef {
   bool get isTunneled => remotePort != null && remotePort! > 0;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'description': description,
-        'iconKey': iconKey,
-        'url': url,
-        'remoteHost': remoteHost,
-        'remotePort': remotePort,
-        'sourceKey': sourceKey,
-      };
+    'name': name,
+    'description': description,
+    'iconKey': iconKey,
+    'url': url,
+    'remoteHost': remoteHost,
+    'remotePort': remotePort,
+    'sourceKey': sourceKey,
+  };
 
   factory WebAppDef.fromJson(Map<String, dynamic> json) => WebAppDef(
-        name: json['name'] as String? ?? 'Web App',
-        description: json['description'] as String? ?? '',
-        iconKey: json['iconKey'] as String? ?? 'globe',
-        url: json['url'] as String? ?? '',
-        remoteHost: json['remoteHost'] as String? ?? '127.0.0.1',
-        remotePort: (json['remotePort'] as num?)?.toInt(),
-        sourceKey: json['sourceKey'] as String? ?? '',
-      );
+    name: json['name'] as String? ?? 'Web App',
+    description: json['description'] as String? ?? '',
+    iconKey: json['iconKey'] as String? ?? 'globe',
+    url: json['url'] as String? ?? '',
+    remoteHost: json['remoteHost'] as String? ?? '127.0.0.1',
+    remotePort: (json['remotePort'] as num?)?.toInt(),
+    sourceKey: json['sourceKey'] as String? ?? '',
+  );
 }
 
 class ServerMetrics {
@@ -218,8 +218,9 @@ class ServerMetrics {
     this.load = '—',
   });
 
-  double get memPercent =>
-      memTotalMb > 0 ? (memUsedMb / memTotalMb * 100).clamp(0, 100).toDouble() : 0;
+  double get memPercent => memTotalMb > 0
+      ? (memUsedMb / memTotalMb * 100).clamp(0, 100).toDouble()
+      : 0;
 
   String get memoryText =>
       memTotalMb > 0 ? '${_mb(memUsedMb)} / ${_mb(memTotalMb)}' : '—';
@@ -300,8 +301,7 @@ IconData iconFor(String key) {
 const _opencodeStart =
     "pgrep -f 'opencode serve' >/dev/null || nohup /root/.opencode/bin/opencode serve --service >/root/.opencode/serve.log 2>&1 &";
 const _opencodeStop = "pkill -f 'opencode serve' || true";
-const _opencodeRestart =
-    "$_opencodeStop; sleep 1; $_opencodeStart";
+const _opencodeRestart = "$_opencodeStop; sleep 1; $_opencodeStart";
 
 const defaultServices = <ServiceDef>[
   ServiceDef(
@@ -309,11 +309,13 @@ const defaultServices = <ServiceDef>[
     unit: 'opencode-process',
     description: 'Serve AI coding • 127.0.0.1:49374',
     iconKey: 'bot',
-    checkCommand: "pgrep -f 'opencode serve' >/dev/null && echo active || echo inactive",
+    checkCommand:
+        "pgrep -f 'opencode serve' >/dev/null && echo active || echo inactive",
     startCommand: _opencodeStart,
     stopCommand: _opencodeStop,
     restartCommand: _opencodeRestart,
-    logCommand: 'tail -n 80 /root/.opencode/serve.log 2>/dev/null || echo "Tidak ada log."',
+    logCommand:
+        'tail -n 80 /root/.opencode/serve.log 2>/dev/null || echo "Tidak ada log."',
   ),
   ServiceDef(
     name: 'KopiInLombok API',
@@ -361,18 +363,18 @@ class ChatMessage {
   });
 
   Map<String, dynamic> toJson() => {
-        'isUser': isUser,
-        'text': text,
-        'time': time.toIso8601String(),
-        'model': model,
-      };
+    'isUser': isUser,
+    'text': text,
+    'time': time.toIso8601String(),
+    'model': model,
+  };
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
-        isUser: json['isUser'] as bool? ?? false,
-        text: json['text'] as String? ?? '',
-        time: DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
-        model: json['model'] as String?,
-      );
+    isUser: json['isUser'] as bool? ?? false,
+    text: json['text'] as String? ?? '',
+    time: DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
+    model: json['model'] as String?,
+  );
 }
 
 class ChatSession {
@@ -419,48 +421,47 @@ class ChatSession {
     String? effort,
     bool? copilot,
     String? summary,
-  }) =>
-      ChatSession(
-        id: id,
-        title: title ?? this.title,
-        modelKey: modelKey ?? this.modelKey,
-        remoteId: remoteId ?? this.remoteId,
-        updated: updated ?? this.updated,
-        messages: messages ?? this.messages,
-        preset: preset ?? this.preset,
-        effort: effort ?? this.effort,
-        copilot: copilot ?? this.copilot,
-        summary: summary ?? this.summary,
-      );
+  }) => ChatSession(
+    id: id,
+    title: title ?? this.title,
+    modelKey: modelKey ?? this.modelKey,
+    remoteId: remoteId ?? this.remoteId,
+    updated: updated ?? this.updated,
+    messages: messages ?? this.messages,
+    preset: preset ?? this.preset,
+    effort: effort ?? this.effort,
+    copilot: copilot ?? this.copilot,
+    summary: summary ?? this.summary,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'modelKey': modelKey,
-        'remoteId': remoteId,
-        'updated': updated.toIso8601String(),
-        'messages': messages.map((m) => m.toJson()).toList(),
-        'preset': preset,
-        'effort': effort,
-        'copilot': copilot,
-        'summary': summary,
-      };
+    'id': id,
+    'title': title,
+    'modelKey': modelKey,
+    'remoteId': remoteId,
+    'updated': updated.toIso8601String(),
+    'messages': messages.map((m) => m.toJson()).toList(),
+    'preset': preset,
+    'effort': effort,
+    'copilot': copilot,
+    'summary': summary,
+  };
 
   factory ChatSession.fromJson(Map<String, dynamic> json) => ChatSession(
-        id: json['id'] as String? ?? '${DateTime.now().millisecondsSinceEpoch}',
-        title: json['title'] as String? ?? 'Percakapan',
-        modelKey: json['modelKey'] as String? ?? '',
-        remoteId: json['remoteId'] as String?,
-        updated: DateTime.tryParse(json['updated'] as String? ?? '') ??
-            DateTime.now(),
-        messages: (json['messages'] as List<dynamic>? ?? [])
-            .map((e) => ChatMessage.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        preset: json['preset'] as String? ?? 'default',
-        effort: json['effort'] as String? ?? 'medium',
-        copilot: json['copilot'] as bool? ?? false,
-        summary: json['summary'] as String? ?? '',
-      );
+    id: json['id'] as String? ?? '${DateTime.now().millisecondsSinceEpoch}',
+    title: json['title'] as String? ?? 'Percakapan',
+    modelKey: json['modelKey'] as String? ?? '',
+    remoteId: json['remoteId'] as String?,
+    updated:
+        DateTime.tryParse(json['updated'] as String? ?? '') ?? DateTime.now(),
+    messages: (json['messages'] as List<dynamic>? ?? [])
+        .map((e) => ChatMessage.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    preset: json['preset'] as String? ?? 'default',
+    effort: json['effort'] as String? ?? 'medium',
+    copilot: json['copilot'] as bool? ?? false,
+    summary: json['summary'] as String? ?? '',
+  );
 }
 
 class HealthPoint {
@@ -477,19 +478,20 @@ class HealthPoint {
   });
 
   Map<String, dynamic> toJson() => {
-        't': time.millisecondsSinceEpoch,
-        'cpu': cpu,
-        'mem': mem,
-        'disk': disk,
-      };
+    't': time.millisecondsSinceEpoch,
+    'cpu': cpu,
+    'mem': mem,
+    'disk': disk,
+  };
 
   factory HealthPoint.fromJson(Map<String, dynamic> json) => HealthPoint(
-        time: DateTime.fromMillisecondsSinceEpoch(
-            (json['t'] as num?)?.toInt() ?? 0),
-        cpu: (json['cpu'] as num?)?.toDouble() ?? 0,
-        mem: (json['mem'] as num?)?.toDouble() ?? 0,
-        disk: (json['disk'] as num?)?.toDouble() ?? 0,
-      );
+    time: DateTime.fromMillisecondsSinceEpoch(
+      (json['t'] as num?)?.toInt() ?? 0,
+    ),
+    cpu: (json['cpu'] as num?)?.toDouble() ?? 0,
+    mem: (json['mem'] as num?)?.toDouble() ?? 0,
+    disk: (json['disk'] as num?)?.toDouble() ?? 0,
+  );
 }
 
 class ServerSnapshot {
@@ -531,22 +533,22 @@ class AlertItem {
   });
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'body': body,
-        'time': time.toIso8601String(),
-        'server': server,
-        'kind': kind,
-        'unit': unit,
-      };
+    'title': title,
+    'body': body,
+    'time': time.toIso8601String(),
+    'server': server,
+    'kind': kind,
+    'unit': unit,
+  };
 
   factory AlertItem.fromJson(Map<String, dynamic> json) => AlertItem(
-        title: json['title'] as String? ?? '',
-        body: json['body'] as String? ?? '',
-        time: DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
-        server: json['server'] as String?,
-        kind: json['kind'] as String? ?? 'general',
-        unit: json['unit'] as String?,
-      );
+    title: json['title'] as String? ?? '',
+    body: json['body'] as String? ?? '',
+    time: DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
+    server: json['server'] as String?,
+    kind: json['kind'] as String? ?? 'general',
+    unit: json['unit'] as String?,
+  );
 }
 
 /// Aksi yang dipilih dari tombol notifikasi atau riwayat alert.

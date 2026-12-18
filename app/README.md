@@ -110,10 +110,22 @@ membulat, grid halus, dan mode gelap.
 - **Notifikasi alert** — layanan mati / CPU & disk tinggi, plus sertifikat SSL
   hampir kedaluwarsa. Dicek berkala lewat foreground service, dengan ambang dan
   jam tenang yang bisa diatur.
-- **UI** — tema cream–tangerine yang dimodernkan: kartu lembut, gradien,
-  sudut besar, Plus Jakarta Sans + Baloo 2, dock mengambang, ikon launcher
-  kucing oren, dan mode gelap. Tersedia 12 preset tema, termasuk Kali Linux,
-  AA Panel, Naruto, One Piece, Black Clover, dan Waifu.
+- **Website Wizard (Nginx)** — buat situs reverse proxy, statis, atau PHP-FPM;
+  deteksi socket PHP otomatis, opsi SSL Let's Encrypt sekali ketuk, dan log
+  akses/error per situs.
+- **Deploy App Sekali Ketuk** — 12 aplikasi siap pakai lewat Docker Compose
+  (n8n, WordPress, Nextcloud, Gitea, Portainer, dll.) dengan port otomatis,
+  sandi acak, reverse proxy/SSL opsional, serta kelola container dari HP.
+- **Cek Domain & DNS tanpa SSH** — A/AAAA/CNAME beserta propagasi Cloudflare,
+  Google, dan AdGuard; TXT/MX, SPF/DKIM/DMARC, masa berlaku domain (RDAP), dan
+  sertifikat TLS langsung dari perangkat.
+- **Pengingat Perpanjangan** — catat jatuh tempo VPS, domain, dan SSL; notifikasi
+  sekali sehari saat masa pengingat tiba, menghormati jam tenang, dengan aksi
+  cepat untuk membuka daftar pengingat.
+- **UI** — glassmorphism hangat: kartu kaca lembut, gradien, sudut besar,
+  Bricolage Grotesque + DM Sans, dock mengambang, ikon launcher kucing oren,
+  splash baru yang cepat (maks. 6 detik), dan mode gelap. Tersedia 12 preset
+  tema, termasuk Kali Linux, AA Panel, Naruto, One Piece, Black Clover, Waifu.
 
 ## Build
 

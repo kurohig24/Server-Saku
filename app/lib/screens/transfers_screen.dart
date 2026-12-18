@@ -15,7 +15,7 @@ class TransfersScreen extends StatelessWidget {
       builder: (context, _) {
         final queue = TransferQueue.instance;
         final jobs = queue.jobs;
-        return Scaffold(
+        return GlassScaffold(
           appBar: AppBar(
             title: const Text('Antrean transfer'),
             actions: [
@@ -39,7 +39,8 @@ class TransfersScreen extends StatelessWidget {
               ? const EmptyState(
                   icon: Icons.swap_vert_rounded,
                   title: 'Belum ada transfer',
-                  body: 'Unggah atau unduh file dari File Manager untuk '
+                  body:
+                      'Unggah atau unduh file dari File Manager untuk '
                       'melihat progres di sini.',
                   color: Palette.sky,
                 )
@@ -63,22 +64,22 @@ class _TransferCard extends StatelessWidget {
   const _TransferCard({required this.job, required this.queue});
 
   Color _color(BuildContext context) => switch (job.status) {
-        TransferStatus.queued => Palette.sky,
-        TransferStatus.running => Palette.tangerine,
-        TransferStatus.paused => Palette.lavender,
-        TransferStatus.done => Palette.pine,
-        TransferStatus.failed => Palette.rose,
-        TransferStatus.canceled => context.textSoft,
-      };
+    TransferStatus.queued => Palette.sky,
+    TransferStatus.running => Palette.tangerine,
+    TransferStatus.paused => Palette.lavender,
+    TransferStatus.done => Palette.pine,
+    TransferStatus.failed => Palette.rose,
+    TransferStatus.canceled => context.textSoft,
+  };
 
   String get _statusText => switch (job.status) {
-        TransferStatus.queued => 'Menunggu',
-        TransferStatus.running => 'Berjalan',
-        TransferStatus.paused => 'Dijeda',
-        TransferStatus.done => 'Selesai',
-        TransferStatus.failed => 'Gagal',
-        TransferStatus.canceled => 'Dibatalkan',
-      };
+    TransferStatus.queued => 'Menunggu',
+    TransferStatus.running => 'Berjalan',
+    TransferStatus.paused => 'Dijeda',
+    TransferStatus.done => 'Selesai',
+    TransferStatus.failed => 'Gagal',
+    TransferStatus.canceled => 'Dibatalkan',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -172,8 +173,7 @@ class _TransferCard extends StatelessWidget {
                   tooltip: 'Batalkan',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => queue.cancel(job.id),
-                  icon: const Icon(Icons.cancel_outlined,
-                      color: Palette.rose),
+                  icon: const Icon(Icons.cancel_outlined, color: Palette.rose),
                 ),
               if (job.status.finished)
                 IconButton(

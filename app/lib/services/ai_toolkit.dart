@@ -4,19 +4,54 @@ import 'dart:convert';
 /// klasifikasi model: daftar ini deterministik dan tidak bisa "dibujuk".
 abstract final class AiCommandGuard {
   static const highRiskPatterns = [
-    'rm -rf /', 'rm -fr /', 'mkfs', 'dd if=', 'reboot', 'shutdown',
-    'halt', 'init 0', 'chmod -r 777 /', 'chmod -r 777 /etc',
-    'iptables -f', 'ufw disable', 'passwd', 'userdel', 'deluser',
-    'curl ', 'wget ', ':(){', 'fork bomb',
+    'rm -rf /',
+    'rm -fr /',
+    'mkfs',
+    'dd if=',
+    'reboot',
+    'shutdown',
+    'halt',
+    'init 0',
+    'chmod -r 777 /',
+    'chmod -r 777 /etc',
+    'iptables -f',
+    'ufw disable',
+    'passwd',
+    'userdel',
+    'deluser',
+    'curl ',
+    'wget ',
+    ':(){',
+    'fork bomb',
   ];
 
   static const mediumRiskPatterns = [
-    'rm ', 'mv ', 'cp ', 'systemctl stop', 'systemctl restart',
-    'systemctl disable', 'service restart', 'service stop',
-    'apt remove', 'apt purge', 'apt-get remove', 'apt-get purge',
-    'yum remove', 'dnf remove', 'kill ', 'pkill', 'killall',
-    'chown', 'chmod', 'docker rm', 'docker stop', 'docker system prune',
-    'truncate', '> /', 'tee /', 'crontab -r',
+    'rm ',
+    'mv ',
+    'cp ',
+    'systemctl stop',
+    'systemctl restart',
+    'systemctl disable',
+    'service restart',
+    'service stop',
+    'apt remove',
+    'apt purge',
+    'apt-get remove',
+    'apt-get purge',
+    'yum remove',
+    'dnf remove',
+    'kill ',
+    'pkill',
+    'killall',
+    'chown',
+    'chmod',
+    'docker rm',
+    'docker stop',
+    'docker system prune',
+    'truncate',
+    '> /',
+    'tee /',
+    'crontab -r',
   ];
 
   /// Pola yang selalu diblokir sebelum konfirmasi apa pun.
@@ -33,7 +68,8 @@ abstract final class AiCommandGuard {
 
   static String detectRisk(String command) {
     final lower = command.toLowerCase();
-    final piped = lower.contains('| sh') ||
+    final piped =
+        lower.contains('| sh') ||
         lower.contains('| bash') ||
         lower.contains('|sh') ||
         lower.contains('|bash');
@@ -48,10 +84,10 @@ abstract final class AiCommandGuard {
   }
 
   static int riskRank(String risk) => switch (risk) {
-        'high' => 3,
-        'medium' => 2,
-        _ => 1,
-      };
+    'high' => 3,
+    'medium' => 2,
+    _ => 1,
+  };
 
   /// Mengembalikan pola yang memblokir, atau null bila perintah boleh
   /// dilanjutkan ke tahap konfirmasi.
@@ -71,8 +107,7 @@ abstract final class AiCommandGuard {
   static bool isBlocked(
     String command, {
     Iterable<String> extraPatterns = const [],
-  }) =>
-      blockReason(command, extraPatterns: extraPatterns) != null;
+  }) => blockReason(command, extraPatterns: extraPatterns) != null;
 
   /// Perintah verifikasi yang masuk akal setelah aksi selesai. Null berarti
   /// tidak ada verifikasi otomatis yang aman untuk ditebak.
@@ -99,13 +134,13 @@ abstract final class AiCommandGuard {
       final name = docker.group(1)!;
       return "docker inspect -f '{{.State.Status}}' $name";
     }
-    if (RegExp(r'^docker\s+compose\b.*\b(?:up|restart|start|stop)\b')
-        .hasMatch(first)) {
+    if (RegExp(
+      r'^docker\s+compose\b.*\b(?:up|restart|start|stop)\b',
+    ).hasMatch(first)) {
       return 'docker compose ps';
     }
 
-    final mkdir =
-        RegExp(r'^mkdir\s+(?:-p\s+)?(.+)$').firstMatch(first);
+    final mkdir = RegExp(r'^mkdir\s+(?:-p\s+)?(.+)$').firstMatch(first);
     if (mkdir != null) {
       final path = mkdir
           .group(1)!
@@ -124,13 +159,15 @@ abstract final class AiCommandGuard {
       }
     }
 
-    if (RegExp(r'^ufw\s+(?:allow|deny|delete|enable|disable)\b')
-        .hasMatch(first)) {
+    if (RegExp(
+      r'^ufw\s+(?:allow|deny|delete|enable|disable)\b',
+    ).hasMatch(first)) {
       return 'ufw status';
     }
 
-    if (RegExp(r'^(?:apt|apt-get|dnf|yum)\s+(?:install|reinstall)\s+')
-        .hasMatch(first)) {
+    if (RegExp(
+      r'^(?:apt|apt-get|dnf|yum)\s+(?:install|reinstall)\s+',
+    ).hasMatch(first)) {
       final packages = first
           .replaceFirst(RegExp(r'^(?:apt|apt-get|dnf|yum)\s+\S+\s+'), '')
           .split(RegExp(r'\s+'))
@@ -177,10 +214,7 @@ class AiRedaction {
 abstract final class AiRedactor {
   static final _rules = <(RegExp, String)>[
     (
-      RegExp(
-        r'\bbearer\s+[A-Za-z0-9._\-]{12,}',
-        caseSensitive: false,
-      ),
+      RegExp(r'\bbearer\s+[A-Za-z0-9._\-]{12,}', caseSensitive: false),
       'Bearer •••',
     ),
     (
@@ -198,14 +232,8 @@ abstract final class AiRedactor {
       ),
       '[private key disamarkan]',
     ),
-    (
-      RegExp(r'\bssh-(rsa|ed25519|dss)\s+[A-Za-z0-9+/=]{20,}'),
-      r'ssh-$1 •••',
-    ),
-    (
-      RegExp(r'://[^/\s:@]+:[^@\s]+@'),
-      '://•••:•••@',
-    ),
+    (RegExp(r'\bssh-(rsa|ed25519|dss)\s+[A-Za-z0-9+/=]{20,}'), r'ssh-$1 •••'),
+    (RegExp(r'://[^/\s:@]+:[^@\s]+@'), '://•••:•••@'),
   ];
 
   static AiRedaction redact(String input) {
@@ -311,8 +339,7 @@ abstract final class AiCompaction {
     for (final message in tail) {
       final text = message.text.trim();
       if (text.isEmpty) continue;
-      final clipped =
-          text.length > 420 ? '${text.substring(0, 420)}…' : text;
+      final clipped = text.length > 420 ? '${text.substring(0, 420)}…' : text;
       buffer.writeln('${message.isUser ? 'User' : 'Asisten'}: $clipped');
     }
     final result = buffer.toString().trim();
@@ -377,15 +404,18 @@ AiPlan? parseAiPlan(String raw) {
       if (command.isEmpty) continue;
       final claimed = (item['risk'] as String? ?? 'low').toLowerCase();
       final detected = AiCommandGuard.detectRisk(command);
-      steps.add(AiPlanStep(
-        label: (item['label'] as String? ?? command).trim(),
-        command: command,
-        risk: AiCommandGuard.riskRank(claimed) >
-                AiCommandGuard.riskRank(detected)
-            ? claimed
-            : detected,
-        note: (item['note'] as String? ?? '').trim(),
-      ));
+      steps.add(
+        AiPlanStep(
+          label: (item['label'] as String? ?? command).trim(),
+          command: command,
+          risk:
+              AiCommandGuard.riskRank(claimed) >
+                  AiCommandGuard.riskRank(detected)
+              ? claimed
+              : detected,
+          note: (item['note'] as String? ?? '').trim(),
+        ),
+      );
     }
     if (steps.isEmpty) return null;
     return AiPlan(

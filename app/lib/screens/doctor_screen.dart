@@ -36,18 +36,18 @@ class _DoctorScreenState extends State<DoctorScreen> {
   }
 
   static Color _color(DoctorSeverity severity) => switch (severity) {
-        DoctorSeverity.ok => Palette.pine,
-        DoctorSeverity.info => Palette.sky,
-        DoctorSeverity.warning => Palette.tangerineDeep,
-        DoctorSeverity.critical => Palette.rose,
-      };
+    DoctorSeverity.ok => Palette.pine,
+    DoctorSeverity.info => Palette.sky,
+    DoctorSeverity.warning => Palette.tangerineDeep,
+    DoctorSeverity.critical => Palette.rose,
+  };
 
   static IconData _icon(DoctorSeverity severity) => switch (severity) {
-        DoctorSeverity.ok => Icons.check_circle_rounded,
-        DoctorSeverity.info => Icons.info_rounded,
-        DoctorSeverity.warning => Icons.warning_amber_rounded,
-        DoctorSeverity.critical => Icons.error_rounded,
-      };
+    DoctorSeverity.ok => Icons.check_circle_rounded,
+    DoctorSeverity.info => Icons.info_rounded,
+    DoctorSeverity.warning => Icons.warning_amber_rounded,
+    DoctorSeverity.critical => Icons.error_rounded,
+  };
 
   void _runAction(String? label) {
     if (label == null) return;
@@ -70,10 +70,9 @@ class _DoctorScreenState extends State<DoctorScreen> {
     final findings = report == null
         ? const <DoctorFinding>[]
         : (List<DoctorFinding>.from(report.findings)
-          ..sort((a, b) => b.severity.weight.compareTo(a.severity.weight)));
-    return Scaffold(
+            ..sort((a, b) => b.severity.weight.compareTo(a.severity.weight)));
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('VPS Doctor'),
         actions: [
           IconButton(
             tooltip: 'Periksa ulang',
@@ -134,8 +133,8 @@ class _DoctorScreenState extends State<DoctorScreen> {
                             report.overall == DoctorSeverity.ok
                                 ? 'Server terlihat sehat'
                                 : report.overall == DoctorSeverity.warning
-                                    ? 'Ada beberapa hal untuk dicek'
-                                    : 'Perlu perhatian segera',
+                                ? 'Ada beberapa hal untuk dicek'
+                                : 'Perlu perhatian segera',
                             style: context.theme.textTheme.titleMedium,
                           ),
                           const SizedBox(height: 4),
@@ -184,16 +183,18 @@ class _DoctorScreenState extends State<DoctorScreen> {
                                   Expanded(
                                     child: Text(
                                       finding.title,
-                                      style:
-                                          context.theme.textTheme.titleSmall,
+                                      style: context.theme.textTheme.titleSmall,
                                     ),
                                   ),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 2),
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: _color(finding.severity)
-                                          .withValues(alpha: 0.14),
+                                      color: _color(
+                                        finding.severity,
+                                      ).withValues(alpha: 0.14),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(

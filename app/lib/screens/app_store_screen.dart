@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -72,7 +73,7 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -255,7 +256,7 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
     } catch (e) {
       close();
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       log.dispose();
       if (mounted) setState(() => _running = null);
@@ -294,7 +295,7 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
           );
           success++;
         } catch (e) {
-          failures.add('${app.name}: $e');
+          failures.add('${app.name}: ${errText(e)}');
         }
       }
       close();
@@ -341,7 +342,7 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
     } catch (e) {
       close();
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       log.dispose();
       if (mounted) setState(() => _running = null);
@@ -372,9 +373,9 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
       L10n.current == AppLanguage.en ? app.noteEn : app.note;
 
   void _openManage(StoreApp app) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => AppControlScreen(app: app)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => AppControlScreen(app: app)));
   }
 
   Future<void> _showDetails(StoreApp app) async {
@@ -623,9 +624,8 @@ class _AppStoreScreenState extends State<AppStoreScreen> {
     final installedCount = _statuses.values
         .where((installed) => installed)
         .length;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('store.title')),
         actions: [
           if (_updatable.isNotEmpty)
             IconButton(

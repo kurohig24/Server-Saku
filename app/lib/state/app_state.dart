@@ -16,6 +16,7 @@ import '../services/notification_service.dart';
 import '../services/permissions_service.dart';
 import '../services/platform_service.dart';
 import '../services/remote_file_service.dart';
+import '../services/renewal_service.dart';
 import '../services/server_probe.dart';
 import '../services/ssh_service.dart';
 import '../services/transfer_service.dart';
@@ -28,11 +29,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   late final ServerProbe probe = ServerProbe(ssh);
   late final DiscoveryService discovery = DiscoveryService(ssh);
   late final MultiServerService multi = MultiServerService(store);
-  late final RemoteFileService files =
-      RemoteFileService(ssh, reconnect: reconnect);
+  late final RemoteFileService files = RemoteFileService(
+    ssh,
+    reconnect: reconnect,
+  );
 
   ServerProfile? profile;
   String? serverKey;
+
+  /// Metrik terakhir yang berhasil diambil, dipakai ulang oleh widget dan
+  /// pratinjau widget supaya tidak hilang saat setelan lain diperbarui.
+  ServerMetrics? lastMetrics;
   List<ServiceDef> services = List.unmodifiable(defaultServices);
   List<WebAppDef> webApps = List.unmodifiable(defaultWebApps);
   bool dark = false;
@@ -92,51 +99,85 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get isConnected => ssh.isConnected;
 
+  Future<T> _loadOrDefault<T>(
+    Future<T> future,
+    T fallback, {
+    Duration timeout = const Duration(seconds: 3),
+  }) async {
+    try {
+      return await future.timeout(timeout, onTimeout: () => fallback);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
   Future<void> bootstrap() async {
-    // Jangan sampai kegagalan satu penyimpanan membuat aplikasi mentok di splash.
-    try {
-      profile = await store.loadProfile();
-    } catch (_) {
-      profile = null;
-    }
-    try {
-      services = await store.loadServices();
-    } catch (_) {
-      services = List.unmodifiable(defaultServices);
-    }
-    try {
-      webApps = await store.loadWebApps();
-    } catch (_) {
-      webApps = List.unmodifiable(defaultWebApps);
-    }
-    try {
-      dark = await store.loadDarkMode();
-    } catch (_) {
-      dark = false;
-    }
-    try {
-      themeId = AppThemes.normalize(await store.loadThemePreset());
-    } catch (_) {
-      themeId = 'saku';
-    }
+    // Mulai semua pembacaan lokal sekaligus; sebelumnya berurutan dan
+    // membuat splash terasa lama walau progress bar sudah penuh.
+    final profileF = _loadOrDefault<ServerProfile?>(store.loadProfile(), null);
+    final servicesF = _loadOrDefault(
+      store.loadServices(),
+      List<ServiceDef>.unmodifiable(defaultServices),
+    );
+    final webAppsF = _loadOrDefault(
+      store.loadWebApps(),
+      List<WebAppDef>.unmodifiable(defaultWebApps),
+    );
+    final darkF = _loadOrDefault(store.loadDarkMode(), false);
+    final themeF = _loadOrDefault(store.loadThemePreset(), 'saku');
+    final customAccentF = _loadOrDefault<int?>(store.loadCustomAccent(), null);
+    final fontF = _loadOrDefault(store.loadFontPair(), 'saku');
+    final dynamicF = _loadOrDefault(store.loadDynamicColor(), true);
+    final accentF = _loadOrDefault<int?>(
+      PlatformService.systemAccentColor(),
+      null,
+    );
+    final widgetTargetF = _loadOrDefault<String?>(
+      PlatformService.consumeWidgetTarget(),
+      null,
+    );
+    final languageF = _loadOrDefault(store.loadLanguage(), 'id');
+    final widgetHostF = _loadOrDefault<String?>(store.loadWidgetHost(), null);
+    final widgetIntervalF = _loadOrDefault(store.loadWidgetInterval(), 2);
+    final alertPrefsF = _loadOrDefault<Map<String, dynamic>>(
+      store.loadAlertPrefs(),
+      const {},
+    );
+    final monitorPrefsF = _loadOrDefault<Map<String, dynamic>>(
+      store.loadMonitorPrefs(),
+      const {},
+    );
+    final alertSnoozesF = _loadOrDefault<Map<String, DateTime>>(
+      store.loadAlertSnoozes(),
+      const {},
+    );
+    final mutedF = _loadOrDefault<Set<String>>(
+      store.loadMutedServices(),
+      <String>{},
+    );
+    final backupF = _loadOrDefault<({int hour, int minute})>(
+      store.loadBackupTime(),
+      (hour: 2, minute: 30),
+    );
+    final auditF = audit
+        .load()
+        .timeout(const Duration(seconds: 3), onTimeout: () {})
+        .catchError((_) {});
+
+    profile = await profileF;
+    services = List.unmodifiable(await servicesF);
+    webApps = List.unmodifiable(await webAppsF);
+    dark = await darkF;
+    themeId = AppThemes.normalize(await themeF);
     Palette.themePreset = AppThemes.byId(themeId);
-    try {
-      customAccent = await store.loadCustomAccent();
-    } catch (_) {
-      customAccent = null;
-    }
-    try {
-      fontPair = AppFonts.normalize(await store.loadFontPair());
-    } catch (_) {
-      fontPair = 'saku';
-    }
-    try {
-      dynamicColor = await store.loadDynamicColor();
-    } catch (_) {
-      dynamicColor = true;
-    }
-    accentColor = await PlatformService.systemAccentColor();
-    final widgetTarget = await PlatformService.consumeWidgetTarget();
+    customAccent = await customAccentF;
+    fontPair = AppFonts.normalize(await fontF);
+    dynamicColor = await dynamicF;
+    accentColor = await accentF;
+    language = await languageF;
+    L10n.current = language == 'en' ? AppLanguage.en : AppLanguage.id;
+
+    final widgetTarget = await widgetTargetF;
     if (widgetTarget != null && widgetTarget.isNotEmpty) {
       pendingRoute = switch (widgetTarget) {
         'ai' => '/ai',
@@ -147,48 +188,39 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         _ => '/home',
       };
     }
-    try {
-      language = await store.loadLanguage();
-    } catch (_) {
-      language = 'id';
-    }
-    L10n.current = language == 'en' ? AppLanguage.en : AppLanguage.id;
-    try {
-      widgetHost = await store.loadWidgetHost();
-      widgetIntervalMinutes = await store.loadWidgetInterval();
-      final alertPrefs = await store.loadAlertPrefs();
-      alertService = alertPrefs['service'] as bool? ?? true;
-      alertCpu = alertPrefs['cpu'] as bool? ?? true;
-      alertDisk = alertPrefs['disk'] as bool? ?? true;
-      alertMemory = alertPrefs['memory'] as bool? ?? true;
-      quietStart = alertPrefs['quietStart'] as int? ?? 22;
-      quietEnd = alertPrefs['quietEnd'] as int? ?? 7;
-      final monitorPrefs = await store.loadMonitorPrefs();
-      monitorEnabled = monitorPrefs['enabled'] as bool? ?? true;
-      monitorIntervalMinutes = monitorPrefs['interval'] as int? ?? 2;
-      cpuThreshold = monitorPrefs['cpu'] as int? ?? 85;
-      diskThreshold = monitorPrefs['disk'] as int? ?? 85;
-      memThreshold = monitorPrefs['memory'] as int? ?? 90;
-      alertSsl = monitorPrefs['alertSsl'] as bool? ?? true;
-      alertSnoozes = await store.loadAlertSnoozes();
-      mutedServices = await store.loadMutedServices();
-      final backup = await store.loadBackupTime();
-      backupHour = backup.hour;
-      backupMinute = backup.minute;
-    } catch (_) {
-      widgetHost = null;
-    }
-    try {
-      await audit.load();
-    } catch (_) {}
+
+    widgetHost = await widgetHostF;
+    widgetIntervalMinutes = await widgetIntervalF;
+    final alertPrefs = await alertPrefsF;
+    alertService = alertPrefs['service'] as bool? ?? true;
+    alertCpu = alertPrefs['cpu'] as bool? ?? true;
+    alertDisk = alertPrefs['disk'] as bool? ?? true;
+    alertMemory = alertPrefs['memory'] as bool? ?? true;
+    quietStart = alertPrefs['quietStart'] as int? ?? 22;
+    quietEnd = alertPrefs['quietEnd'] as int? ?? 7;
+    final monitorPrefs = await monitorPrefsF;
+    monitorEnabled = monitorPrefs['enabled'] as bool? ?? true;
+    monitorIntervalMinutes = monitorPrefs['interval'] as int? ?? 2;
+    cpuThreshold = monitorPrefs['cpu'] as int? ?? 85;
+    diskThreshold = monitorPrefs['disk'] as int? ?? 85;
+    memThreshold = monitorPrefs['memory'] as int? ?? 90;
+    alertSsl = monitorPrefs['alertSsl'] as bool? ?? true;
+    alertSnoozes = await alertSnoozesF;
+    mutedServices = await mutedF;
+    final backup = await backupF;
+    backupHour = backup.hour;
+    backupMinute = backup.minute;
+    await auditF;
+
     TransferQueue.instance.attach(files);
-    // Folder output AI dibuat sejak aplikasi dibuka agar langsung terlihat
-    // di file manager, bukan hanya saat chat AI dibuka.
-    PlatformService.ensureOutputFolder();
     ready = true;
     notifyListeners();
-    await UpdateService.loadVersion();
-    checkUpdate();
+
+    // Pekerjaan latar belakang tidak boleh menahan splash.
+    unawaited(UpdateService.loadVersion());
+    unawaited(checkUpdate());
+    unawaited(PlatformService.ensureOutputFolder());
+    unawaited(checkRenewalReminders());
   }
 
   Future<void> checkUpdate() async {
@@ -225,13 +257,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       await store.upsertProfile(candidate);
       profile = candidate;
       serverKey = '${candidate.host}:${candidate.port}';
+      lastMetrics = null;
       await refreshPermissions();
 
       final savedServices = await store.loadServicesFor(serverKey!);
       final savedWebApps = await store.loadWebAppsFor(serverKey!);
-      if (savedServices != null && savedServices.isNotEmpty) {
-        services = savedServices;
-        webApps = savedWebApps ?? List.unmodifiable(defaultWebApps);
+      if (savedServices != null) {
+        services = List.unmodifiable(savedServices);
+        webApps = List.unmodifiable(savedWebApps ?? defaultWebApps);
       } else {
         final found = await discovery.discover();
         services = found.services.isNotEmpty
@@ -262,18 +295,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool>? _reconnecting;
 
   Future<bool> reconnect() {
-    return _reconnecting ??=
-        _reconnectNow().whenComplete(() => _reconnecting = null);
+    return _reconnecting ??= _reconnectNow().whenComplete(
+      () => _reconnecting = null,
+    );
   }
 
   Future<bool> _reconnectNow() async {
     final saved = profile;
     if (saved == null) return false;
     try {
-      await ssh.connect(
-        saved,
-        verifyHost: (_, __) async => true,
-      );
+      await ssh.connect(saved, verifyHost: (_, __) async => true);
       if (lastError != null) {
         lastError = null;
         notifyListeners();
@@ -286,6 +317,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Simpan titik metrik terakhir untuk grafik riwayat kesehatan.
   Future<void> recordHealth(ServerMetrics metrics) async {
+    lastMetrics = metrics;
     final key = serverKey;
     if (key == null) return;
     try {
@@ -355,8 +387,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     bool? ssl,
   }) async {
     monitorEnabled = enabled ?? monitorEnabled;
-    monitorIntervalMinutes =
-        (interval ?? monitorIntervalMinutes).clamp(1, 60);
+    monitorIntervalMinutes = (interval ?? monitorIntervalMinutes).clamp(1, 60);
     cpuThreshold = (cpu ?? cpuThreshold).clamp(30, 100);
     diskThreshold = (disk ?? diskThreshold).clamp(30, 100);
     memThreshold = (memory ?? memThreshold).clamp(30, 100);
@@ -388,8 +419,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     String key, {
     Duration duration = const Duration(hours: 1),
   }) async {
-    alertSnoozes = Map.of(alertSnoozes)
-      ..[key] = DateTime.now().add(duration);
+    alertSnoozes = Map.of(alertSnoozes)..[key] = DateTime.now().add(duration);
     await store.saveAlertSnoozes(alertSnoozes);
     await audit.log(
       'Tunda alert',
@@ -439,12 +469,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final output = service != null && service.isCustom && custom.isNotEmpty
         ? await ssh.run(custom, includeStderr: true)
         : await ssh.systemctl('restart', unit);
-    await audit.log(
-      'Restart layanan',
-      unit,
-      server: serverKey,
-      risk: 'warn',
-    );
+    await audit.log('Restart layanan', unit, server: serverKey, risk: 'warn');
     notifyListeners();
     return output.isEmpty ? 'Perintah restart dijalankan.' : output;
   }
@@ -469,6 +494,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> refreshWidget({ServerMetrics? metrics}) async {
+    if (metrics != null) lastMetrics = metrics;
+    final snapshot = metrics ?? lastMetrics;
     ServerProfile? saved = profile;
     if (widgetHost != null && widgetHost!.isNotEmpty) {
       try {
@@ -487,7 +514,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       name: saved.name,
       host: saved.address,
       online: isConnected,
-      metrics: metrics,
+      metrics: snapshot,
       updatedAt: _clock(DateTime.now()),
       updatedAtEpoch: DateTime.now().millisecondsSinceEpoch,
       backupHour: backupHour,
@@ -507,7 +534,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       name: saved.name,
       host: saved.address,
       online: false,
+      metrics: lastMetrics,
+      updatedAt: _clock(DateTime.now()),
       updatedAtEpoch: DateTime.now().millisecondsSinceEpoch,
+      backupHour: backupHour,
+      backupMinute: backupMinute,
     );
   }
 
@@ -616,6 +647,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         _startWebAppsWatch();
         unawaited(refreshWebApps());
       }
+      unawaited(checkRenewalReminders());
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
@@ -632,6 +664,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (!monitorEnabled) return;
       try {
         final quiet = inQuietHours;
+        unawaited(checkRenewalReminders());
         final statuses = await probe.serviceStatuses(services);
         for (final entry in statuses.entries) {
           final previous = _lastStatuses[entry.key];
@@ -663,7 +696,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         await recordHealth(metrics);
         final last = _lastWidgetRefresh;
         if (last == null ||
-            DateTime.now().difference(last).inMinutes >= widgetIntervalMinutes) {
+            DateTime.now().difference(last).inMinutes >=
+                widgetIntervalMinutes) {
           await refreshWidget(metrics: metrics);
         }
         if (alertCpu &&
@@ -710,13 +744,38 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
+  /// Kirim notifikasi pengingat perpanjangan yang sudah jatuh tempo.
+  /// Berjalan lokal tanpa SSH; aman dipanggil berulang karena dedupe harian.
+  Future<void> checkRenewalReminders() async {
+    try {
+      if (inQuietHours) return;
+      final items = await store.loadRenewals();
+      if (items.isEmpty) {
+        await RenewalService.purgeStale(const []);
+        return;
+      }
+      await RenewalService.notifyDue(
+        items: items,
+        notify: (item, title, body) => NotificationService.show(
+          item.id.hashCode,
+          title,
+          body,
+          kind: 'renewal',
+          unit: item.id,
+        ),
+      );
+      await RenewalService.purgeStale(items.map((e) => e.id));
+    } catch (_) {}
+  }
+
   /// Cek sertifikat domain tersimpan maksimal setiap 6 jam.
   Future<void> _checkSslAlerts(bool quiet) async {
     if (!alertSsl || quiet || isAlertSnoozed('ssl')) return;
     final key = serverKey;
     if (key == null) return;
     final last = _lastSslCheck;
-    if (last != null && DateTime.now().difference(last) < const Duration(hours: 6)) {
+    if (last != null &&
+        DateTime.now().difference(last) < const Duration(hours: 6)) {
       return;
     }
     _lastSslCheck = DateTime.now();
@@ -793,22 +852,33 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setLanguage(String value) async {
     language = value == 'en' ? 'en' : 'id';
-    L10n.current =
-        language == 'en' ? AppLanguage.en : AppLanguage.id;
+    L10n.current = language == 'en' ? AppLanguage.en : AppLanguage.id;
     await store.saveLanguage(language);
     notifyListeners();
   }
 
   Future<void> addService(ServiceDef service) async {
-    services = [...services, service];
-    await store.saveServices(services);
+    services = List.unmodifiable([...services, service]);
+    await _persistServices();
     notifyListeners();
   }
 
   Future<void> removeService(int index) async {
-    services = [...services]..removeAt(index);
-    await store.saveServices(services);
+    if (index < 0 || index >= services.length) return;
+    services = List.unmodifiable([...services]..removeAt(index));
+    await _persistServices();
     notifyListeners();
+  }
+
+  /// Simpan daftar layanan global dan per server aktif supaya perubahan
+  /// (tambah/hapus) tidak hilang saat aplikasi dibuka ulang atau reconnect.
+  Future<void> _persistServices() async {
+    await store.saveServices(services);
+    final p = profile;
+    final key = serverKey ?? (p == null ? null : '${p.host}:${p.port}');
+    if (key != null) {
+      await store.saveDiscovery(key, services, webApps);
+    }
   }
 
   Future<void> addWebApp(WebAppDef app) async {

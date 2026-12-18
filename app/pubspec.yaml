@@ -1,7 +1,7 @@
 name: serversaku
 description: "ServerSaku — kelola VPS dari saku: monitoring, layanan, web apps, dan terminal SSH."
 publish_to: "none"
-version: 1.15.0+36
+version: 1.16.0+37
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
@@ -33,11 +33,30 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-600.ttf
+          weight: 600
+        - asset: assets/fonts/BricolageGrotesque-700.ttf
+          weight: 700
+        - asset: assets/fonts/BricolageGrotesque-800.ttf
+          weight: 800
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-700.ttf
+          weight: 700
   assets:
     - assets/icon/cat.png
+    - assets/icon/cat_foreground.png
     - assets/icon/launcher.png
     - assets/images/qris.png
-    - assets/images/splash.png
     - assets/web/terminal.html
     - assets/web/xterm.min.js
     - assets/web/xterm.min.css
@@ -46,7 +65,8 @@ flutter:
 flutter_launcher_icons:
   android: "launcher_icon"
   image_path: "assets/icon/launcher.png"
-  adaptive_icon_background: "#0B4E78"
-  adaptive_icon_foreground: "assets/icon/cat_foreground.png"
+  adaptive_icon_background: "#C9FF4A"
+  adaptive_icon_foreground: "assets/icon/launcher_foreground.png"
+  adaptive_icon_foreground_inset: 0
   min_sdk_android: 24
   remove_alpha_ios: true

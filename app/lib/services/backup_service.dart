@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ssh_service.dart';
+import '../core/format.dart';
 
 /// Konfigurasi Backup Center. Password tidak disimpan di sini; ia masuk ke
 /// Android Keystore dan file env 600 di VPS.
@@ -30,33 +31,32 @@ class BackupConfig {
     int? hour,
     int? minute,
     bool? enabled,
-  }) =>
-      BackupConfig(
-        repo: repo ?? this.repo,
-        paths: paths ?? this.paths,
-        remote: remote ?? this.remote,
-        hour: hour ?? this.hour,
-        minute: minute ?? this.minute,
-        enabled: enabled ?? this.enabled,
-      );
+  }) => BackupConfig(
+    repo: repo ?? this.repo,
+    paths: paths ?? this.paths,
+    remote: remote ?? this.remote,
+    hour: hour ?? this.hour,
+    minute: minute ?? this.minute,
+    enabled: enabled ?? this.enabled,
+  );
 
   Map<String, dynamic> toJson() => {
-        'repo': repo,
-        'paths': paths,
-        'remote': remote,
-        'hour': hour,
-        'minute': minute,
-        'enabled': enabled,
-      };
+    'repo': repo,
+    'paths': paths,
+    'remote': remote,
+    'hour': hour,
+    'minute': minute,
+    'enabled': enabled,
+  };
 
   factory BackupConfig.fromJson(Map<String, dynamic> json) => BackupConfig(
-        repo: json['repo'] as String? ?? '/var/backups/saku',
-        paths: json['paths'] as String? ?? '/var/www /etc/nginx /home',
-        remote: json['remote'] as String? ?? '',
-        hour: json['hour'] as int? ?? 2,
-        minute: json['minute'] as int? ?? 30,
-        enabled: json['enabled'] as bool? ?? false,
-      );
+    repo: json['repo'] as String? ?? '/var/backups/saku',
+    paths: json['paths'] as String? ?? '/var/www /etc/nginx /home',
+    remote: json['remote'] as String? ?? '',
+    hour: json['hour'] as int? ?? 2,
+    minute: json['minute'] as int? ?? 30,
+    enabled: json['enabled'] as bool? ?? false,
+  );
 
   String get scheduleLabel =>
       '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
@@ -117,8 +117,7 @@ class BackupService {
   static const passwordKey = 'backup_restic_password';
   static const envPath = '/etc/serversaku/restic.env';
   static const cronPath = '/etc/cron.d/serversaku-backup';
-  static const _prefix =
-      'set -a; . $envPath 2>/dev/null; set +a; ';
+  static const _prefix = 'set -a; . $envPath 2>/dev/null; set +a; ';
 
   final SshService ssh;
   BackupService(this.ssh);
@@ -128,9 +127,7 @@ class BackupService {
     final raw = prefs.getString(configKey);
     if (raw == null || raw.isEmpty) return const BackupConfig();
     try {
-      return BackupConfig.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      );
+      return BackupConfig.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
       return const BackupConfig();
     }
@@ -150,18 +147,16 @@ class BackupService {
     final time = '${config.minute} ${config.hour} * * *';
     return '# Dikelola ServerSaku — jangan edit manual.\n'
         '$time root bash -c ${_cronQuote('set -a; . $envPath; set +a; '
-            'restic backup $paths --exclude /proc --exclude /sys '
-            '--exclude /dev --exclude /run >>/var/log/serversaku-backup.log '
-            '2>&1')}\n';
+        'restic backup $paths --exclude /proc --exclude /sys '
+        '--exclude /dev --exclude /run >>/var/log/serversaku-backup.log '
+        '2>&1')}\n';
   }
 
   static String _cronQuote(String value) =>
       "'${value.replaceAll("'", "'\\''")}'";
 
   Future<void> writeEnv(BackupConfig config, String password) async {
-    final payload = base64.encode(
-      utf8.encode(buildEnv(config, password)),
-    );
+    final payload = base64.encode(utf8.encode(buildEnv(config, password)));
     await ssh.runSudo(
       'mkdir -p /etc/serversaku && '
       'printf %s ${SshService.quote(payload)} | base64 -d > $envPath && '
@@ -171,7 +166,8 @@ class BackupService {
   }
 
   Future<BackupStatus> status() async {
-    final script = '''
+    final script =
+        '''
 if command -v restic >/dev/null 2>&1; then echo "R:1"; restic version 2>/dev/null | head -n 1; else echo "R:0"; fi
 if command -v rclone >/dev/null 2>&1; then echo "L:1"; else echo "L:0"; fi
 if test -f $cronPath; then echo "C:1"; else echo "C:0"; fi
@@ -190,7 +186,7 @@ fi
     try {
       out = await ssh.runSudo(script, timeout: const Duration(seconds: 90));
     } catch (e) {
-      return BackupStatus(error: '$e');
+      return BackupStatus(error: errText(e));
     }
     var resticInstalled = false;
     var rcloneInstalled = false;
@@ -238,14 +234,16 @@ fi
       final result = <BackupSnapshot>[];
       for (final item in data) {
         if (item is! Map) continue;
-        result.add(BackupSnapshot(
-          id: '${item['id'] ?? ''}',
-          shortId: '${item['short_id'] ?? item['id'] ?? ''}',
-          time: '${item['time'] ?? ''}',
-          paths: (item['paths'] as List?)?.map((e) => '$e').toList() ??
-              const [],
-          hostname: '${item['hostname'] ?? ''}',
-        ));
+        result.add(
+          BackupSnapshot(
+            id: '${item['id'] ?? ''}',
+            shortId: '${item['short_id'] ?? item['id'] ?? ''}',
+            time: '${item['time'] ?? ''}',
+            paths:
+                (item['paths'] as List?)?.map((e) => '$e').toList() ?? const [],
+            hostname: '${item['hostname'] ?? ''}',
+          ),
+        );
       }
       result.sort((a, b) => b.time.compareTo(a.time));
       return result;
@@ -281,7 +279,8 @@ fi
   }) async {
     final paths = config.paths.trim();
     if (paths.isEmpty) throw StateError('Path backup masih kosong.');
-    final command = _prefix +
+    final command =
+        _prefix +
         'restic backup $paths --exclude /proc --exclude /sys '
             '--exclude /dev --exclude /run 2>&1';
     final text = await ssh.runSudo(
@@ -295,13 +294,11 @@ fi
     return text.trim();
   }
 
-  Future<String> restore(
-    BackupSnapshot snapshot,
-    String target,
-  ) async {
+  Future<String> restore(BackupSnapshot snapshot, String target) async {
     final out = await ssh.runSudo(
-      _prefix + 'restic restore ${SshService.quote(snapshot.id)} '
-          '--target ${SshService.quote(target)} 2>&1',
+      _prefix +
+          'restic restore ${SshService.quote(snapshot.id)} '
+              '--target ${SshService.quote(target)} 2>&1',
       timeout: const Duration(minutes: 30),
     );
     return out.trim().isEmpty ? 'Restore selesai.' : out.trim();
@@ -309,8 +306,9 @@ fi
 
   Future<String> forget() async {
     final out = await ssh.runSudo(
-      _prefix + 'restic forget --keep-daily 7 --keep-weekly 4 '
-          '--keep-monthly 6 --prune 2>&1',
+      _prefix +
+          'restic forget --keep-daily 7 --keep-weekly 4 '
+              '--keep-monthly 6 --prune 2>&1',
       timeout: const Duration(minutes: 30),
     );
     return out.trim().isEmpty ? 'Snapshot lama dibersihkan.' : out.trim();
@@ -320,8 +318,9 @@ fi
     final remote = config.remote.trim();
     if (remote.isEmpty) throw StateError('Remote rclone belum diisi.');
     final out = await ssh.runSudo(
-      _prefix + 'rclone sync ${SshService.quote(config.repo)} '
-          '${SshService.quote(remote)} --progress=false 2>&1',
+      _prefix +
+          'rclone sync ${SshService.quote(config.repo)} '
+              '${SshService.quote(remote)} --progress=false 2>&1',
       timeout: const Duration(minutes: 30),
     );
     return out.trim().isEmpty ? 'Repo disalin ke $remote.' : out.trim();

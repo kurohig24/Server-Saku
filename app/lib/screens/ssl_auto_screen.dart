@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -47,14 +48,14 @@ class _SslAutoScreenState extends State<SslAutoScreen> {
       final overview = await _service.inspect();
       if (!mounted) return;
       setState(() {
-        _overview = overview;
+        _overview = overview.error == null ? overview : null;
         _loading = false;
         _error = overview.error;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -71,8 +72,8 @@ class _SslAutoScreenState extends State<SslAutoScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _log = L10n.t('common.failed', {'error': '$e'}));
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      setState(() => _log = L10n.t('common.failed', {'error': errText(e)}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -88,19 +89,15 @@ class _SslAutoScreenState extends State<SslAutoScreen> {
     if (!ok) return;
     await _run(
       L10n.t('sslauto.issued', {'domain': domain.domain}),
-      () => _service.issue(
-        domain: domain.domain,
-        email: _email.text.trim(),
-      ),
+      () => _service.issue(domain: domain.domain, email: _email.text.trim()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final overview = _overview;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('sslauto.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -183,9 +180,9 @@ class _SslAutoScreenState extends State<SslAutoScreen> {
                             onPressed: _busy
                                 ? null
                                 : () => _run(
-                                      L10n.t('sslauto.renewDone'),
-                                      () => _service.renew(dryRun: true),
-                                    ),
+                                    L10n.t('sslauto.renewDone'),
+                                    () => _service.renew(dryRun: true),
+                                  ),
                             icon: const Icon(Icons.science_rounded, size: 18),
                             label: Text(L10n.t('sslauto.renewDry')),
                           ),
@@ -193,9 +190,9 @@ class _SslAutoScreenState extends State<SslAutoScreen> {
                             onPressed: _busy
                                 ? null
                                 : () => _run(
-                                      L10n.t('sslauto.renewDone'),
-                                      _service.renew,
-                                    ),
+                                    L10n.t('sslauto.renewDone'),
+                                    _service.renew,
+                                  ),
                             icon: const Icon(Icons.autorenew_rounded, size: 18),
                             label: Text(L10n.t('sslauto.renew')),
                           ),
@@ -226,9 +223,7 @@ class _SslAutoScreenState extends State<SslAutoScreen> {
                     ),
                     child: Column(
                       children: [
-                        for (var i = 0;
-                            i < overview.domains.length;
-                            i++) ...[
+                        for (var i = 0; i < overview.domains.length; i++) ...[
                           if (i > 0) const Divider(height: 1),
                           _DomainTile(
                             domain: overview.domains[i],

@@ -273,6 +273,31 @@ dock mengambang, dan hub **Server Tools** di dashboard.
 - **Tanpa backend baru:** seluruh fitur di atas tetap local-first; tidak ada server tambahan.
 - **Rilis:** setiap fitur masuk changelog, screenshot baru, dan (bila perlu) update README.
 
+## Status implementasi v1.16.0 — wizard situs, deploy, DNS, pengingat + splash
+
+Semua fitur local-first, diverifikasi `flutter analyze` (tanpa error/warning) dan
+`flutter test` (169 tes lulus), lalu dibangun sebagai release APK.
+
+1. **Website Wizard Nginx** — tiga jenis situs (reverse proxy, statis, PHP-FPM),
+   deteksi socket PHP-FPM, pembuatan document root + halaman awal, SSL Let's
+   Encrypt sekali ketuk, dan log akses/error per situs. Path socket divalidasi
+   dan `fastcgi_pass` memakai prefix `unix:`.
+2. **Deploy App Sekali Ketuk** — katalog 12 aplikasi Docker Compose, cek
+   Docker/Compose, saran port bebas, sandi acak, folder data writable,
+   reverse proxy + SSL opsional, daftar app terpasang dengan start/stop/restart/
+   log/hapus, dan ringkasan akses + kredensial.
+3. **Cek Domain & DNS (tanpa SSH)** — DoH Cloudflare/Google/AdGuard untuk
+   A/AAAA/CNAME dan propagasi, TXT/MX, SPF/DKIM/DMARC, RDAP untuk kedaluwarsa
+   domain + registrar, serta parser DER X.509 untuk masa berlaku sertifikat TLS.
+4. **Pengingat Perpanjangan** — item VPS/domain/SSL dengan tanggal jatuh tempo,
+   opsi pengingat 3/7/14/30 hari, notifikasi sekali sehari per item, dedupe
+   harian, jam tenang, dan aksi notifikasi untuk membuka daftar pengingat.
+5. **Splash lebih cepat** — bootstrap paralel dengan timeout, progress ditahan
+   di 92% sampai data siap, batas keras 6 detik, dan tugas latar belakang
+   dijalankan setelah UI siap.
+6. **UI glassmorphism hangat** — font Bricolage Grotesque + DM Sans, palet kaca
+   terang/gelap, ikon/widget diperbarui, serta halaman pratinjau untuk QA visual.
+
 ## Status implementasi v1.15.0 — 10 fitur Chat AI
 
 Semua fitur local-first, tanpa backend baru, dan diverifikasi dengan

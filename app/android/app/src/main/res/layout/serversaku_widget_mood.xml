@@ -6,7 +6,7 @@
     android:background="@drawable/widget_bg"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="8dp">
 
     <ImageView
         android:id="@+id/mood_cat"
@@ -26,7 +26,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:text="Server Saku"
-        android:textColor="#1A1817"
+        android:textColor="#FF1A1817"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -34,14 +34,26 @@
         android:id="@+id/mood_status"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="2dp"
         android:background="@drawable/widget_card_green"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
+        android:paddingStart="7dp"
+        android:paddingEnd="7dp"
         android:paddingTop="2dp"
         android:paddingBottom="2dp"
         android:text="● Online"
-        android:textColor="#1E7A36"
-        android:textSize="10sp"
+        android:textColor="#FF1E7A36"
+        android:textSize="9.5sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/mood_uptime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="Uptime —"
+        android:textColor="#FF8A7A68"
+        android:textSize="8.5sp" />
 </LinearLayout>

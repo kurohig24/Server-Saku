@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -54,7 +55,7 @@ class _WpSiteScreenState extends State<WpSiteScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -73,13 +74,10 @@ class _WpSiteScreenState extends State<WpSiteScreen> {
       );
       if (!mounted) return;
       setState(() => _maintenance = value);
-      snack(
-        context,
-        L10n.t(value ? 'wp.maintenanceOn' : 'wp.maintenanceOff'),
-      );
+      snack(context, L10n.t(value ? 'wp.maintenanceOn' : 'wp.maintenanceOff'));
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -101,7 +99,7 @@ class _WpSiteScreenState extends State<WpSiteScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      snack(context, L10n.t('common.failed', {'error': '$e'}));
+      snack(context, L10n.t('common.failed', {'error': errText(e)}));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -109,11 +107,8 @@ class _WpSiteScreenState extends State<WpSiteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(
-          widget.site.path.split('/').where((p) => p.isNotEmpty).last,
-        ),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -227,10 +222,7 @@ class _WpSiteScreenState extends State<WpSiteScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(
-          title: title,
-          subtitle: '${items.length}',
-        ),
+        SectionHeader(title: title, subtitle: '${items.length}'),
         const SizedBox(height: 8),
         if (items.isEmpty)
           SoftCard(

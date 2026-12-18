@@ -1,9 +1,71 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'glass.dart';
 import 'l10n.dart';
 import 'theme.dart';
 
+/// Scaffold berlatar kaca: bloom dirender sekali di belakang seluruh isi
+/// (termasuk app bar), lalu Scaffold dibiarkan transparan.
+class GlassScaffold extends StatelessWidget {
+  const GlassScaffold({
+    super.key,
+    this.appBar,
+    this.body,
+    this.floatingActionButton,
+    this.floatingActionButtonLocation,
+    this.bottomNavigationBar,
+    this.bottomSheet,
+    this.drawer,
+    this.endDrawer,
+    this.backgroundColor,
+    this.resizeToAvoidBottomInset,
+    this.extendBody = false,
+    this.extendBodyBehindAppBar = false,
+    this.persistentFooterButtons,
+    this.blooms = GlassBloom.dashboard,
+  });
+
+  final PreferredSizeWidget? appBar;
+  final Widget? body;
+  final Widget? floatingActionButton;
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
+  final Widget? bottomNavigationBar;
+  final Widget? bottomSheet;
+  final Widget? drawer;
+  final Widget? endDrawer;
+  final Color? backgroundColor;
+  final bool? resizeToAvoidBottomInset;
+  final bool extendBody;
+  final bool extendBodyBehindAppBar;
+  final List<Widget>? persistentFooterButtons;
+  final GlassBloom blooms;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBackground(
+      blooms: blooms,
+      child: Scaffold(
+        backgroundColor: backgroundColor ?? Colors.transparent,
+        appBar: appBar,
+        body: body,
+        floatingActionButton: floatingActionButton,
+        floatingActionButtonLocation: floatingActionButtonLocation,
+        bottomNavigationBar: bottomNavigationBar,
+        bottomSheet: bottomSheet,
+        drawer: drawer,
+        endDrawer: endDrawer,
+        resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+        extendBody: extendBody,
+        extendBodyBehindAppBar: extendBodyBehindAppBar,
+        persistentFooterButtons: persistentFooterButtons,
+      ),
+    );
+  }
+}
+
+/// Kartu kaca: dipakai hampir semua layar. Tint opsional untuk kartu status
+/// (mis. merah muda saat gagal) tanpa kehilangan material kacanya.
 class SoftCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -14,11 +76,12 @@ class SoftCard extends StatefulWidget {
   final double radius;
   final bool shadow;
   final double borderWidth;
+  final double blur;
 
   const SoftCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(16),
     this.color,
     this.gradient,
     this.borderColor,
@@ -26,6 +89,7 @@ class SoftCard extends StatefulWidget {
     this.radius = 20,
     this.shadow = true,
     this.borderWidth = 1,
+    this.blur = 0,
   });
 
   @override
@@ -37,22 +101,16 @@ class _SoftCardState extends State<SoftCard> {
 
   @override
   Widget build(BuildContext context) {
-    final card = AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
+    final card = GlassPanel(
       padding: widget.padding,
-      decoration: BoxDecoration(
-        color: widget.gradient == null
-            ? (widget.color ?? context.surfaceAlt)
-            : null,
-        gradient: widget.gradient,
-        borderRadius: BorderRadius.circular(widget.radius),
-        border: Border.all(
-          color: widget.borderColor ?? context.border,
-          width: widget.borderWidth,
-        ),
-        boxShadow: widget.shadow ? context.softShadow : null,
-      ),
+      radius: widget.radius,
+      blur: widget.blur,
+      tint: widget.color,
+      borderColor: widget.borderColor,
+      borderWidth: widget.borderWidth,
+      shadow: widget.shadow,
+      gradient: widget.gradient,
+      shadows: GlassColors.of(context).softShadow,
       child: widget.child,
     );
     if (widget.onTap == null) return card;
@@ -74,7 +132,7 @@ class _SoftCardState extends State<SoftCard> {
   }
 }
 
-/// Kartu dengan gradasi brand dan teks terang, dipakai untuk hero/CTA.
+/// Kartu gradasi pekat untuk hero/CTA yang butuh kontras tinggi.
 class GradientCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -85,9 +143,9 @@ class GradientCard extends StatelessWidget {
   const GradientCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(20),
+    this.padding = const EdgeInsets.all(18),
     this.gradient,
-    this.radius = 24,
+    this.radius = 22,
     this.onTap,
   });
 
@@ -98,11 +156,13 @@ class GradientCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: gradient ?? Palette.brandGradient,
         borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: Glass.ink, width: 1.4),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
+            color: Glass.ink.withValues(alpha: 0.22),
             blurRadius: 26,
-            offset: const Offset(0, 12),
+            spreadRadius: -16,
+            offset: const Offset(0, 14),
           ),
         ],
       ),
@@ -123,6 +183,7 @@ class GradientCard extends StatelessWidget {
   }
 }
 
+/// Judul bagian: tanda stabilo kecil + judul display.
 class SectionHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -137,9 +198,23 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    final style = GlassThemeExt.of(context).style;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        Container(
+          width: 5,
+          height: 17,
+          margin: const EdgeInsets.only(right: 9),
+          decoration: BoxDecoration(
+            color: c.accent,
+            borderRadius: BorderRadius.circular(999),
+            border: style == GlassStyle.glass
+                ? Border.all(color: Glass.ink, width: 1)
+                : null,
+          ),
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,7 +222,12 @@ class SectionHeader extends StatelessWidget {
               Text(title, style: Theme.of(context).textTheme.titleLarge),
               if (subtitle != null) ...[
                 const SizedBox(height: 3),
-                Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  subtitle!,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: c.fg2),
+                ),
               ],
             ],
           ),
@@ -158,7 +238,7 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Header halaman dengan badge ikon, judul besar, dan deskripsi singkat.
+/// Header halaman dengan badge ikon tinta, judul besar, dan deskripsi singkat.
 class PageHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -179,61 +259,121 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = accent ?? Palette.tangerine;
+    final c = GlassColors.of(context);
+    final style = GlassThemeExt.of(context).style;
+    final badgeBg = c.isDark
+        ? c.accent
+        : (style == GlassStyle.glass ? c.fg : c.accent);
+    final badgeFg = c.isDark
+        ? c.onAccent
+        : (style == GlassStyle.glass ? c.accent : c.onAccent);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (icon != null) ...[
-          GradientCard(
-            padding: const EdgeInsets.all(12),
-            radius: 18,
-            gradient: LinearGradient(
-              colors: [tint, Color.lerp(tint, Palette.ink, 0.28)!],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(
+                15 * GlassThemeExt.of(context).radiusScale,
+              ),
+              border: style == GlassStyle.glass
+                  ? Border.all(color: badgeBg, width: 1.4)
+                  : null,
+              boxShadow: [
+                BoxShadow(
+                  color: Glass.ink.withValues(alpha: c.isDark ? 0.55 : 0.20),
+                  blurRadius: 18,
+                  spreadRadius: -10,
+                  offset: const Offset(0, 9),
+                ),
+              ],
             ),
-            child: Icon(icon, color: Colors.white, size: 24),
+            child: Icon(icon, color: badgeFg, size: 22),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 13),
         ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (eyebrow != null)
-                Text(
-                  eyebrow!.toUpperCase(),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w800,
-                        color: tint,
-                        fontSize: 10,
-                      ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    eyebrow!.toUpperCase(),
+                    style: GlassText.body(
+                      9.5,
+                      weight: FontWeight.w700,
+                      color: c.fg3,
+                      letterSpacing: 1.8,
+                    ),
+                  ),
                 ),
               Text(
                 title,
                 style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      fontSize: 27,
-                    ),
+                  fontSize: 27,
+                  letterSpacing: -1,
+                ),
               ),
               if (subtitle != null) ...[
                 const SizedBox(height: 4),
                 Text(
                   subtitle!,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(height: 1.45),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(height: 1.45, color: c.fg2),
                 ),
               ],
             ],
           ),
         ),
-        if (actions.isNotEmpty) ...[
-          const SizedBox(width: 8),
-          ...actions,
-        ],
+        if (actions.isNotEmpty) ...[const SizedBox(width: 8), ...actions],
       ],
+    );
+  }
+}
+
+/// Tombol ikon kaca bulat (mis. refresh di header halaman).
+class GlassIconButton extends StatelessWidget {
+  const GlassIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.size = 38,
+    this.iconSize = 18,
+  });
+
+  final Widget icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      icon: icon,
+      iconSize: iconSize,
+      style: IconButton.styleFrom(
+        backgroundColor: c.isDark
+            ? Colors.white.withValues(alpha: 0.07)
+            : Colors.white.withValues(alpha: 0.62),
+        foregroundColor: c.fg,
+        disabledForegroundColor: c.fg3,
+        side: BorderSide(color: c.isDark ? c.hairline : c.edge),
+        minimumSize: Size(size, size),
+        maximumSize: Size(size, size),
+        padding: EdgeInsets.zero,
+        shape: const CircleBorder(),
+      ),
     );
   }
 }
@@ -254,12 +394,16 @@ class IconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: context.isDark ? 0.20 : 0.14),
+        color: color.withValues(alpha: c.isDark ? 0.22 : 0.16),
         borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: color.withValues(alpha: c.isDark ? 0.30 : 0.22),
+        ),
       ),
       child: Icon(icon, color: color, size: size * 0.52),
     );
@@ -273,18 +417,20 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
     final active = status == 'active';
     final unknown = status == 'unknown' || status.isEmpty;
     final color = active
-        ? (context.isDark ? Palette.neoGreen : Palette.pine)
+        ? (c.isDark ? Glass.mint : Glass.green)
         : unknown
-            ? context.textSoft
-            : Palette.rose;
+        ? c.fg2
+        : Glass.pink;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: context.isDark ? 0.20 : 0.12),
+        color: color.withValues(alpha: c.isDark ? 0.18 : 0.13),
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -299,8 +445,8 @@ class StatusPill extends StatelessWidget {
             active
                 ? L10n.t('common.online')
                 : unknown
-                    ? '—'
-                    : L10n.t('common.offline'),
+                ? '—'
+                : L10n.t('common.offline'),
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w800,
@@ -322,15 +468,14 @@ class MeterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
     final pct = value.clamp(0, 100).toDouble();
     return ClipRRect(
       borderRadius: BorderRadius.circular(999),
       child: LinearProgressIndicator(
         value: pct / 100,
         minHeight: height,
-        backgroundColor: context.isDark
-            ? Colors.white.withValues(alpha: 0.08)
-            : Palette.creamDeep.withValues(alpha: 0.65),
+        backgroundColor: c.track,
         color: color,
       ),
     );
@@ -355,7 +500,8 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? context.textSoft;
+    final c = GlassColors.of(context);
+    final tint = color ?? c.fg2;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
@@ -377,10 +523,7 @@ class EmptyState extends StatelessWidget {
                 style: context.theme.textTheme.bodySmall,
               ),
             ],
-            if (action != null) ...[
-              const SizedBox(height: 16),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),
       ),
@@ -395,16 +538,20 @@ class LoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
+            SizedBox(
               width: 26,
               height: 26,
-              child: CircularProgressIndicator(strokeWidth: 2.6),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.6,
+                color: c.isDark ? c.accent : c.fg,
+              ),
             ),
             if (label != null) ...[
               const SizedBox(height: 14),
@@ -436,16 +583,26 @@ class FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? Palette.tangerine;
+    final c = GlassColors.of(context);
+    final style = GlassThemeExt.of(context).style;
+    final tint = color ?? c.accent;
+    final fg = active ? (color != null ? Glass.ink : c.onAccent) : c.fg2;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
         color: active
             ? tint
-            : (context.isDark ? Palette.surfaceDarkAlt : Colors.white),
+            : (c.isDark
+                  ? Colors.white.withValues(alpha: 0.07)
+                  : Colors.white.withValues(alpha: 0.60)),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: active ? tint : context.border,
+          color: active
+              ? (style == GlassStyle.glass && !c.isDark
+                    ? Glass.ink
+                    : Colors.transparent)
+              : (c.isDark ? c.hairline : c.edge),
+          width: active && style == GlassStyle.glass && !c.isDark ? 1.2 : 1,
         ),
       ),
       child: Material(
@@ -462,11 +619,7 @@ class FilterPill extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(
-                    icon,
-                    size: 14,
-                    color: active ? Colors.white : context.textSoft,
-                  ),
+                  Icon(icon, size: 14, color: fg),
                   const SizedBox(width: 5),
                 ],
                 Text(
@@ -474,7 +627,7 @@ class FilterPill extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    color: active ? Colors.white : context.textSoft,
+                    color: fg,
                   ),
                 ),
               ],
@@ -502,11 +655,13 @@ class MiniStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: context.isDark ? 0.18 : 0.10),
+        color: color.withValues(alpha: c.isDark ? 0.18 : 0.11),
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -520,7 +675,7 @@ class MiniStat extends StatelessWidget {
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: context.textSoft,
+              color: c.fg2,
             ),
           ),
           const SizedBox(width: 6),
@@ -600,6 +755,7 @@ class _SkeletonState extends State<Skeleton>
 
   @override
   Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
     return AnimatedBuilder(
       animation: _alpha,
       builder: (context, _) {
@@ -607,7 +763,9 @@ class _SkeletonState extends State<Skeleton>
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: context.surfaceAlt.withValues(alpha: _alpha.value),
+            color: (c.isDark ? Colors.white : Glass.ink).withValues(
+              alpha: _alpha.value * (c.isDark ? 0.10 : 0.08),
+            ),
             borderRadius: BorderRadius.circular(widget.radius),
           ),
         );

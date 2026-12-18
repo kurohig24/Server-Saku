@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_dock.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -24,74 +25,65 @@ class _WebAppsScreenState extends State<WebAppsScreen> {
     final state = context.watch<AppState>();
     final apps = state.webApps;
 
-    return Scaffold(
+    return GlassScaffold(
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+          padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + appDockInset(context)),
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    L10n.t('webapps.title'),
-                    style: context.theme.textTheme.displaySmall,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
+            PageHeader(
+              eyebrow: 'domain • tunnel',
+              icon: Icons.language_rounded,
+              title: L10n.t('webapps.title'),
+              subtitle: L10n.t('webapps.subtitle'),
+              actions: [
+                GlassIconButton(
                   onPressed: state.webAppsRefreshing ? null : _refresh,
                   tooltip: L10n.t('webapps.refresh'),
                   icon: state.webAppsRefreshing
                       ? const SizedBox(
-                          width: 18,
-                          height: 18,
+                          width: 16,
+                          height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.refresh_rounded, size: 20),
+                      : const Icon(Icons.refresh_rounded),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              L10n.t('webapps.subtitle'),
-              style:
-                  context.theme.textTheme.bodyMedium?.copyWith(color: context.textSoft),
-            ),
             const SizedBox(height: 14),
-            _LivePill(
-              count: apps.length,
-              refreshing: state.webAppsRefreshing,
-            ),
+            _LivePill(count: apps.length, refreshing: state.webAppsRefreshing),
             const SizedBox(height: 18),
             for (final app in apps)
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: SoftCard(
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => WebViewScreen(app: app),
-                    ),
+                    MaterialPageRoute(builder: (_) => WebViewScreen(app: app)),
                   ),
                   padding: const EdgeInsets.all(18),
                   child: Row(
                     children: [
                       CircleAvatar(
                         radius: 26,
-                        backgroundColor:
-                            colorFor(app.iconKey).withValues(alpha: 0.16),
-                        child: Icon(iconFor(app.iconKey),
-                            color: colorFor(app.iconKey), size: 24),
+                        backgroundColor: colorFor(
+                          app.iconKey,
+                        ).withValues(alpha: 0.16),
+                        child: Icon(
+                          iconFor(app.iconKey),
+                          color: colorFor(app.iconKey),
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(app.name,
-                                style: context.theme.textTheme.titleMedium),
+                            Text(
+                              app.name,
+                              style: context.theme.textTheme.titleMedium,
+                            ),
                             const SizedBox(height: 2),
                             Text(
                               _subtitle(app),
@@ -107,10 +99,11 @@ class _WebAppsScreenState extends State<WebAppsScreen> {
                                   : app.url,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: context.theme.textTheme.bodySmall?.copyWith(
-                                color: Palette.tangerineDeep,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: context.theme.textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Palette.tangerineDeep,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                             ),
                           ],
                         ),
@@ -125,8 +118,11 @@ class _WebAppsScreenState extends State<WebAppsScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    const Icon(Icons.travel_explore_rounded,
-                        size: 36, color: Palette.tangerineDeep),
+                    const Icon(
+                      Icons.travel_explore_rounded,
+                      size: 36,
+                      color: Palette.tangerineDeep,
+                    ),
                     const SizedBox(height: 10),
                     Text(
                       L10n.t('webapps.empty'),
@@ -204,7 +200,7 @@ class _LivePill extends StatelessWidget {
           refreshing
               ? L10n.t('webapps.scanning')
               : '${L10n.t('webapps.count', {'count': '$count'})} • '
-                  '${L10n.t('webapps.auto', {'seconds': '$seconds'})}',
+                    '${L10n.t('webapps.auto', {'seconds': '$seconds'})}',
           style: context.theme.textTheme.bodySmall?.copyWith(
             color: context.textSoft,
           ),

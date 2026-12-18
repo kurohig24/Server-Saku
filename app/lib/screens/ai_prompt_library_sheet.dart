@@ -19,10 +19,7 @@ Future<String?> showAiPromptLibrary(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _PromptLibrarySheet(
-      store: store,
-      serverKey: serverKey,
-    ),
+    builder: (_) => _PromptLibrarySheet(store: store, serverKey: serverKey),
   );
 }
 
@@ -30,10 +27,7 @@ class _PromptLibrarySheet extends StatefulWidget {
   final AppStore store;
   final String serverKey;
 
-  const _PromptLibrarySheet({
-    required this.store,
-    required this.serverKey,
-  });
+  const _PromptLibrarySheet({required this.store, required this.serverKey});
 
   @override
   State<_PromptLibrarySheet> createState() => _PromptLibrarySheetState();
@@ -70,9 +64,9 @@ class _PromptLibrarySheetState extends State<_PromptLibrarySheet> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(source == null
-            ? L10n.t('ai.promptNew')
-            : L10n.t('ai.promptEdit')),
+        title: Text(
+          source == null ? L10n.t('ai.promptNew') : L10n.t('ai.promptEdit'),
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -155,9 +149,9 @@ class _PromptLibrarySheetState extends State<_PromptLibrarySheet> {
 
   Future<void> _use(AiPromptTemplate template) async {
     final values = <String, String>{'server': widget.serverKey};
-    final variables = AiTemplatePrompt.variables(template.body)
-        .where((name) => name != 'server')
-        .toList();
+    final variables = AiTemplatePrompt.variables(
+      template.body,
+    ).where((name) => name != 'server').toList();
     if (variables.isNotEmpty) {
       final controllers = {
         for (final name in variables) name: TextEditingController(),
@@ -294,8 +288,7 @@ class _PromptLibrarySheetState extends State<_PromptLibrarySheet> {
                                 children: [
                                   Text(
                                     template.name,
-                                    style:
-                                        context.theme.textTheme.titleSmall,
+                                    style: context.theme.textTheme.titleSmall,
                                   ),
                                   const SizedBox(height: 2),
                                   Text(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/format.dart';
+
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../data/ops_models.dart';
@@ -56,7 +58,7 @@ class _ComposeEditorScreenState extends State<ComposeEditorScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -89,14 +91,14 @@ class _ComposeEditorScreenState extends State<ComposeEditorScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = '$e';
+        _error = errText(e);
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(widget.project.name),
         actions: [
@@ -132,8 +134,11 @@ class _ComposeEditorScreenState extends State<ComposeEditorScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Row(
                     children: [
-                      const Icon(Icons.description_rounded,
-                          size: 15, color: Palette.pine),
+                      const Icon(
+                        Icons.description_rounded,
+                        size: 15,
+                        color: Palette.pine,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -177,8 +182,9 @@ class _ComposeEditorScreenState extends State<ComposeEditorScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed:
-                                _saving ? null : () => _save(validate: false),
+                            onPressed: _saving
+                                ? null
+                                : () => _save(validate: false),
                             icon: const Icon(Icons.save_outlined),
                             label: const Text('Simpan'),
                           ),
@@ -192,7 +198,8 @@ class _ComposeEditorScreenState extends State<ComposeEditorScreen> {
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(
-                                        strokeWidth: 2),
+                                      strokeWidth: 2,
+                                    ),
                                   )
                                 : const Icon(Icons.check_circle_rounded),
                             label: const Text('Simpan & validasi'),

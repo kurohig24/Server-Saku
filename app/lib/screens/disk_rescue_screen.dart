@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
 import '../core/pin_prompt.dart';
+import '../core/format.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../services/disk_rescue_service.dart';
@@ -240,7 +241,7 @@ class _DiskRescueScreenState extends State<DiskRescueScreen> {
       snack(context, 'File dihapus. ${file.sizeLabel} kembali.');
     } catch (e) {
       if (!mounted) return;
-      snack(context, 'Gagal menghapus file: $e');
+      snack(context, 'Gagal menghapus file: ${errText(e)}');
     }
   }
 
@@ -248,9 +249,8 @@ class _DiskRescueScreenState extends State<DiskRescueScreen> {
   Widget build(BuildContext context) {
     final scan = _scan;
     final space = scan?.space;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Disk Rescue'),
         actions: [
           IconButton(
             tooltip: 'Pindai ulang',

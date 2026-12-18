@@ -15,7 +15,7 @@ class MonitoringScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: const Text('Monitoring latar belakang')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
@@ -52,8 +52,7 @@ class MonitoringScreen extends StatelessWidget {
                 ),
                 Switch(
                   value: state.monitorEnabled,
-                  onChanged: (value) =>
-                      state.setMonitorPrefs(enabled: value),
+                  onChanged: (value) => state.setMonitorPrefs(enabled: value),
                 ),
               ],
             ),
@@ -93,24 +92,21 @@ class MonitoringScreen extends StatelessWidget {
                   label: 'CPU',
                   value: state.cpuThreshold,
                   color: Palette.tangerine,
-                  onChanged: (value) =>
-                      state.setMonitorPrefs(cpu: value),
+                  onChanged: (value) => state.setMonitorPrefs(cpu: value),
                 ),
                 const Divider(height: 20),
                 _ThresholdRow(
                   label: 'Disk',
                   value: state.diskThreshold,
                   color: Palette.lavender,
-                  onChanged: (value) =>
-                      state.setMonitorPrefs(disk: value),
+                  onChanged: (value) => state.setMonitorPrefs(disk: value),
                 ),
                 const Divider(height: 20),
                 _ThresholdRow(
                   label: 'Memori',
                   value: state.memThreshold,
                   color: Palette.pine,
-                  onChanged: (value) =>
-                      state.setMonitorPrefs(memory: value),
+                  onChanged: (value) => state.setMonitorPrefs(memory: value),
                 ),
               ],
             ),
@@ -122,8 +118,10 @@ class MonitoringScreen extends StatelessWidget {
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.verified_user_rounded,
-                      color: Palette.sky),
+                  secondary: const Icon(
+                    Icons.verified_user_rounded,
+                    color: Palette.sky,
+                  ),
                   title: const Text('Alert sertifikat SSL'),
                   subtitle: const Text(
                     'Cek domain tersimpan dan beri tahu sebelum kedaluwarsa.',
@@ -134,8 +132,10 @@ class MonitoringScreen extends StatelessWidget {
                 const Divider(height: 1),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.power_settings_new_rounded,
-                      color: Palette.rose),
+                  secondary: const Icon(
+                    Icons.power_settings_new_rounded,
+                    color: Palette.rose,
+                  ),
                   title: Text(L10n.t('notifSettings.service')),
                   subtitle: Text(L10n.t('notifSettings.serviceSub')),
                   value: state.alertService,
@@ -144,15 +144,19 @@ class MonitoringScreen extends StatelessWidget {
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.bedtime_rounded, color: Palette.pine),
+                  leading: const Icon(
+                    Icons.bedtime_rounded,
+                    color: Palette.pine,
+                  ),
                   title: Text(L10n.t('notifSettings.quiet')),
                   subtitle: Text(
                     '${state.quietStart.toString().padLeft(2, '0')}:00 – '
                     '${state.quietEnd.toString().padLeft(2, '0')}:00',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context)
-                      .pushNamed('/settings/notifications'),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pushNamed('/settings/notifications'),
                 ),
               ],
             ),
@@ -180,8 +184,7 @@ class MonitoringScreen extends StatelessWidget {
                     ),
                   for (final entry in state.alertSnoozes.entries)
                     _DismissChip(
-                      label:
-                          '${entry.key} • ${_clock(entry.value)}',
+                      label: '${entry.key} • ${_clock(entry.value)}',
                       icon: Icons.snooze_rounded,
                       color: Palette.tangerineDeep,
                       onDeleted: () => state.clearAlertSnooze(entry.key),
@@ -207,8 +210,11 @@ class MonitoringScreen extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline_rounded,
-                    size: 18, color: Palette.sky),
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 18,
+                  color: Palette.sky,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

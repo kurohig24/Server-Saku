@@ -13,8 +13,10 @@ class AppVersion {
   static Future<void> load() async {
     try {
       final raw = await rootBundle.loadString('pubspec.yaml');
-      final match = RegExp(r'^\s*version\s*:\s*(\S+)\s*$', multiLine: true)
-          .firstMatch(raw);
+      final match = RegExp(
+        r'^\s*version\s*:\s*(\S+)\s*$',
+        multiLine: true,
+      ).firstMatch(raw);
       final value = match?.group(1)?.trim() ?? '';
       if (value.isEmpty) return;
       final parts = value.split('+');

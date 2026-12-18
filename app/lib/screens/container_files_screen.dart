@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -52,7 +53,7 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -90,21 +91,23 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
             widget.service
                 .readContainerFile(widget.container, file.path)
                 .then((value) {
-              if (!ctx.mounted) return;
-              controller.text = value;
-              setDialogState(() => loading = false);
-            }).catchError((Object e) {
-              if (!ctx.mounted) return;
-              setDialogState(() {
-                error = '$e';
-                loading = false;
-              });
-            });
+                  if (!ctx.mounted) return;
+                  controller.text = value;
+                  setDialogState(() => loading = false);
+                })
+                .catchError((Object e) {
+                  if (!ctx.mounted) return;
+                  setDialogState(() {
+                    error = errText(e);
+                    loading = false;
+                  });
+                });
           }
           return AlertDialog(
             backgroundColor: ctx.surface,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             title: Text(
               file.path,
               maxLines: 1,
@@ -117,22 +120,21 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
               child: loading
                   ? const Center(child: CircularProgressIndicator())
                   : error != null
-                      ? Text(error!,
-                          style: const TextStyle(color: Palette.rose))
-                      : TextField(
-                          controller: controller,
-                          expands: true,
-                          maxLines: null,
-                          minLines: null,
-                          textAlignVertical: TextAlignVertical.top,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                          ),
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
+                  ? Text(error!, style: const TextStyle(color: Palette.rose))
+                  : TextField(
+                      controller: controller,
+                      expands: true,
+                      maxLines: null,
+                      minLines: null,
+                      textAlignVertical: TextAlignVertical.top,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 12,
+                      ),
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
             ),
             actions: [
               TextButton(
@@ -143,7 +145,7 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
                 FilledButton(
                   onPressed: () async {
                     final navigator = Navigator.of(ctx);
-                                        try {
+                    try {
                       await widget.service.writeContainerFile(
                         widget.container,
                         file.path,
@@ -158,7 +160,7 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
                       navigator.pop();
                       snack(context, 'File disimpan.');
                     } catch (e) {
-                      snack(context, 'Gagal: $e');
+                      snack(context, 'Gagal: ${errText(e)}');
                     }
                   },
                   child: const Text('Simpan'),
@@ -201,12 +203,18 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
       await widget.service.createContainerDir(widget.container, target);
       await _load();
     } catch (e) {
-      _toast('Gagal: $e');
+      _toast('Gagal: ${errText(e)}');
     }
   }
 
   Future<void> _delete(ContainerFile file) async {
-    final ok = await confirmRisk(context, title: 'Hapus dari container?', body: file.path, confirmLabel: L10n.t('common.delete'), cancelLabel: 'Batal');
+    final ok = await confirmRisk(
+      context,
+      title: 'Hapus dari container?',
+      body: file.path,
+      confirmLabel: L10n.t('common.delete'),
+      cancelLabel: 'Batal',
+    );
     if (ok != true) return;
     try {
       await widget.service.deleteContainerPath(widget.container, file.path);
@@ -217,7 +225,7 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
       );
       await _load();
     } catch (e) {
-      _toast('Gagal: $e');
+      _toast('Gagal: ${errText(e)}');
     }
   }
 
@@ -228,7 +236,7 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(widget.container),
         actions: [
@@ -271,58 +279,64 @@ class _ContainerFilesScreenState extends State<ContainerFilesScreen> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(_error!,
-                  style: const TextStyle(color: Palette.rose, fontSize: 11)),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: Palette.rose, fontSize: 11),
+              ),
             ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _files.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.folder_open_rounded,
-                        title: 'Folder kosong',
-                        body: 'Tidak ada file yang bisa diakses di path ini.',
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                        itemCount: _files.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 6),
-                        itemBuilder: (context, index) {
-                          final file = _files[index];
-                          return SoftCard(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 2),
-                            radius: 14,
-                            onTap: () => _open(file),
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(
-                                file.isDir
-                                    ? Icons.folder_rounded
-                                    : Icons.insert_drive_file_rounded,
-                                color: file.isDir
-                                    ? Palette.tangerineDeep
-                                    : Palette.sky,
-                              ),
-                              title: Text(
-                                file.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.theme.textTheme.bodyMedium,
-                              ),
-                              subtitle: file.isDir || file.size == null
-                                  ? null
-                                  : Text(_size(file.size!)),
-                              trailing: IconButton(
-                                tooltip: 'Hapus',
-                                onPressed: () => _delete(file),
-                                icon: const Icon(Icons.delete_outline_rounded,
-                                    size: 19),
-                              ),
+                ? const EmptyState(
+                    icon: Icons.folder_open_rounded,
+                    title: 'Folder kosong',
+                    body: 'Tidak ada file yang bisa diakses di path ini.',
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                    itemCount: _files.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final file = _files[index];
+                      return SoftCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 2,
+                        ),
+                        radius: 14,
+                        onTap: () => _open(file),
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            file.isDir
+                                ? Icons.folder_rounded
+                                : Icons.insert_drive_file_rounded,
+                            color: file.isDir
+                                ? Palette.tangerineDeep
+                                : Palette.sky,
+                          ),
+                          title: Text(
+                            file.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.theme.textTheme.bodyMedium,
+                          ),
+                          subtitle: file.isDir || file.size == null
+                              ? null
+                              : Text(_size(file.size!)),
+                          trailing: IconButton(
+                            tooltip: 'Hapus',
+                            onPressed: () => _delete(file),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 19,
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

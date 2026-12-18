@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/confirm.dart';
 import '../core/pin_prompt.dart';
+import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
@@ -77,6 +78,14 @@ List<AlertActionSpec> alertActionsFor(AlertItem item) {
           id: 'snooze',
           label: 'Snooze 1 jam',
           icon: Icons.snooze_rounded,
+        ),
+      ];
+    case 'renewal':
+      return [
+        const AlertActionSpec(
+          id: 'renewals',
+          label: 'Lihat pengingat',
+          icon: Icons.event_repeat_rounded,
         ),
       ];
     case 'cpu':
@@ -199,7 +208,7 @@ Future<void> handleAlertAction(
       } catch (e) {
         if (!context.mounted) return;
         Navigator.of(context, rootNavigator: true).pop();
-        snack(context, 'Gagal restart: $e');
+        snack(context, 'Gagal restart: ${errText(e)}');
       }
       return;
     case 'logs':
@@ -229,6 +238,10 @@ Future<void> handleAlertAction(
     case 'ssl':
       if (!context.mounted) return;
       await Navigator.of(context).pushNamed('/ops/ssl');
+      return;
+    case 'renewals':
+      if (!context.mounted) return;
+      await Navigator.of(context).pushNamed('/renewals');
       return;
     case 'open':
     default:

@@ -27,26 +27,37 @@ class NotificationService {
   static final ValueNotifier<int> actionTick = ValueNotifier(0);
 
   static bool _initialized = false;
+  static Future<void>? _initFuture;
 
-  static Future<void> init() async {
+  /// Inisialisasi kanal notifikasi saja. Izin notifikasi diminta terpisah
+  /// setelah UI tampil agar tidak menahan splash screen.
+  static Future<void> init() => _initFuture ??= _init();
+
+  static Future<void> _init() async {
     if (_initialized) return;
+    _initialized = true;
     const android = AndroidInitializationSettings('@mipmap/launcher_icon');
-    await _plugin.initialize(
-      settings: const InitializationSettings(android: android),
-      onDidReceiveNotificationResponse: _onResponse,
-    );
-    if (Platform.isAndroid) {
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          'serversaku_alerts',
-          'Server Alerts',
-          description: 'Notifikasi status layanan dan server',
-          importance: Importance.high,
-        ),
+    try {
+      await _plugin.initialize(
+        settings: const InitializationSettings(android: android),
+        onDidReceiveNotificationResponse: _onResponse,
       );
-      await androidPlugin?.requestNotificationsPermission();
+    } catch (_) {}
+    if (Platform.isAndroid) {
+      try {
+        final androidPlugin = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        await androidPlugin?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'serversaku_alerts',
+            'Server Alerts',
+            description: 'Notifikasi status layanan dan server',
+            importance: Importance.high,
+          ),
+        );
+      } catch (_) {}
     }
     // Kalau aplikasi dibuka dari tombol notifikasi, simpan aksinya sekarang.
     try {
@@ -56,7 +67,17 @@ class NotificationService {
         if (response != null) _onResponse(response);
       }
     } catch (_) {}
-    _initialized = true;
+  }
+
+  static Future<void> requestPermission() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+    } catch (_) {}
   }
 
   static void _onResponse(NotificationResponse response) {
@@ -141,6 +162,19 @@ class NotificationService {
           AndroidNotificationAction(
             'snooze',
             'Snooze 1 jam',
+            showsUserInterface: showUi,
+          ),
+        ];
+      case 'renewal':
+        return const [
+          AndroidNotificationAction(
+            'renewals',
+            'Lihat pengingat',
+            showsUserInterface: showUi,
+          ),
+          AndroidNotificationAction(
+            'open',
+            'Buka aplikasi',
             showsUserInterface: showUi,
           ),
         ];

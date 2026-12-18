@@ -18,9 +18,8 @@ extension AiAgentInfo on AiAgent {
       ? Icons.smart_toy_rounded
       : Icons.auto_awesome_rounded;
 
-  Color get color => this == AiAgent.hermes
-      ? Palette.lavender
-      : Palette.tangerineDeep;
+  Color get color =>
+      this == AiAgent.hermes ? Palette.lavender : Palette.tangerineDeep;
 
   String get subtitle => this == AiAgent.hermes
       ? L10n.t('agent.hermesSub')
@@ -145,33 +144,19 @@ class _AgentTile extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          IconBadge(
-            icon: agent.icon,
-            color: agent.color,
-            size: 46,
-            radius: 15,
-          ),
+          IconBadge(icon: agent.icon, color: agent.color, size: 46, radius: 15),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  agent.label,
-                  style: context.theme.textTheme.titleSmall,
-                ),
+                Text(agent.label, style: context.theme.textTheme.titleSmall),
                 const SizedBox(height: 2),
-                Text(
-                  agent.subtitle,
-                  style: context.theme.textTheme.bodySmall,
-                ),
+                Text(agent.subtitle, style: context.theme.textTheme.bodySmall),
               ],
             ),
           ),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: context.textSoft,
-          ),
+          Icon(Icons.chevron_right_rounded, color: context.textSoft),
         ],
       ),
     );

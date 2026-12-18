@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/glass.dart';
+import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -38,7 +40,8 @@ class _ServersScreenState extends State<ServersScreen> {
       final profiles = [...saved];
       if (current != null &&
           !profiles.any(
-              (p) => p.host == current.host && p.port == current.port)) {
+            (p) => p.host == current.host && p.port == current.port,
+          )) {
         profiles.add(current);
       }
       if (mounted) setState(() => _profiles = profiles);
@@ -63,7 +66,7 @@ class _ServersScreenState extends State<ServersScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errText(e);
         _loading = false;
       });
     }
@@ -72,18 +75,14 @@ class _ServersScreenState extends State<ServersScreen> {
   double get _avgCpu {
     final online = _snapshots.where((s) => s.online).toList();
     if (online.isEmpty) return 0;
-    return online
-            .map((s) => s.metrics!.cpuPercent)
-            .reduce((a, b) => a + b) /
+    return online.map((s) => s.metrics!.cpuPercent).reduce((a, b) => a + b) /
         online.length;
   }
 
   double get _avgDisk {
     final online = _snapshots.where((s) => s.online).toList();
     if (online.isEmpty) return 0;
-    return online
-            .map((s) => s.metrics!.diskPercent)
-            .reduce((a, b) => a + b) /
+    return online.map((s) => s.metrics!.diskPercent).reduce((a, b) => a + b) /
         online.length;
   }
 
@@ -95,9 +94,8 @@ class _ServersScreenState extends State<ServersScreen> {
       .where((s) => s.online)
       .fold(0, (sum, s) => sum + s.metrics!.memTotalMb);
 
-  String _gb(int mb) => mb >= 1024
-      ? '${(mb / 1024).toStringAsFixed(1)} GB'
-      : '$mb MB';
+  String _gb(int mb) =>
+      mb >= 1024 ? '${(mb / 1024).toStringAsFixed(1)} GB' : '$mb MB';
 
   Future<void> _showHistory(ServerProfile profile) async {
     final state = context.read<AppState>();
@@ -155,17 +153,17 @@ class _ServersScreenState extends State<ServersScreen> {
   }
 
   Widget _legend(Color color, String label) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 5),
-          Text(label, style: const TextStyle(fontSize: 11)),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 5),
+      Text(label, style: const TextStyle(fontSize: 11)),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -175,9 +173,8 @@ class _ServersScreenState extends State<ServersScreen> {
     }
     final online = _snapshots.where((s) => s.online).length;
 
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(L10n.t('multi.title')),
         actions: [
           IconButton(
             tooltip: L10n.t('common.refresh'),
@@ -191,17 +188,24 @@ class _ServersScreenState extends State<ServersScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
           children: [
-            Text(
-              L10n.t('multi.subtitle'),
-              style: context.theme.textTheme.bodyMedium
-                  ?.copyWith(color: context.textSoft),
+            PageHeader(
+              eyebrow: 'multi-server',
+              icon: Icons.dns_rounded,
+              title: L10n.t('multi.title'),
+              subtitle: L10n.t('multi.subtitle'),
             ),
             const SizedBox(height: 16),
-            SoftCard(
-              color: Palette.tangerine,
+            GradientCard(
+              gradient: LinearGradient(
+                colors: context.isDark
+                    ? [const Color(0xFF202B4A), Glass.navy]
+                    : [const Color(0xFF1B2338), Glass.ink],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               child: Row(
                 children: [
-                  const Icon(Icons.dns_rounded, color: Colors.white, size: 30),
+                  const Icon(Icons.dns_rounded, color: Glass.lime, size: 30),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -222,8 +226,8 @@ class _ServersScreenState extends State<ServersScreen> {
                           _loading
                               ? L10n.t('multi.scanning')
                               : (_profiles.isEmpty
-                                  ? L10n.t('multi.noProfiles')
-                                  : '${_profiles.length} profil'),
+                                    ? L10n.t('multi.noProfiles')
+                                    : '${_profiles.length} profil'),
                           style: const TextStyle(color: Colors.white70),
                         ),
                       ],
@@ -235,7 +239,7 @@ class _ServersScreenState extends State<ServersScreen> {
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Colors.white,
+                        color: Glass.lime,
                       ),
                     ),
                 ],
@@ -381,8 +385,10 @@ class _ServerCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(snapshot.profile.name,
-                        style: context.theme.textTheme.titleMedium),
+                    Text(
+                      snapshot.profile.name,
+                      style: context.theme.textTheme.titleMedium,
+                    ),
                     Text(
                       '${snapshot.profile.username}@${snapshot.profile.address}',
                       style: context.theme.textTheme.bodySmall,
@@ -395,14 +401,26 @@ class _ServerCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (metrics != null) ...[
-            _bar(context, L10n.t('dash.cpu'), metrics.cpuPercent,
-                Palette.tangerine),
+            _bar(
+              context,
+              L10n.t('dash.cpu'),
+              metrics.cpuPercent,
+              Palette.tangerine,
+            ),
             const SizedBox(height: 8),
-            _bar(context, L10n.t('dash.memory'), metrics.memPercent,
-                Palette.pine),
+            _bar(
+              context,
+              L10n.t('dash.memory'),
+              metrics.memPercent,
+              Palette.pine,
+            ),
             const SizedBox(height: 8),
-            _bar(context, L10n.t('dash.storage'), metrics.diskPercent,
-                const Color(0xFF6C63A8)),
+            _bar(
+              context,
+              L10n.t('dash.storage'),
+              metrics.diskPercent,
+              const Color(0xFF6C63A8),
+            ),
             const SizedBox(height: 10),
             Text(
               '${metrics.hostname} • ${metrics.uptime}',
@@ -413,8 +431,9 @@ class _ServerCard extends StatelessWidget {
           ] else
             Text(
               snapshot.error ?? L10n.t('multi.never'),
-              style: context.theme.textTheme.bodySmall
-                  ?.copyWith(color: Palette.rose),
+              style: context.theme.textTheme.bodySmall?.copyWith(
+                color: Palette.rose,
+              ),
             ),
         ],
       ),
@@ -440,8 +459,9 @@ class _ServerCard extends StatelessWidget {
           child: Text(
             '${value.toStringAsFixed(0)}%',
             textAlign: TextAlign.right,
-            style: context.theme.textTheme.bodySmall
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: context.theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],
@@ -498,15 +518,13 @@ class HealthChartPainter extends CustomPainter {
     final last = points.last;
     final x = size.width;
     final y = size.height * (1 - last.cpu.clamp(0, 100) / 100);
-    canvas.drawCircle(
-      Offset(x, y),
-      3.5,
-      Paint()..color = Palette.tangerine,
-    );
+    canvas.drawCircle(Offset(x, y), 3.5, Paint()..color = Palette.tangerine);
   }
 
   @override
   bool shouldRepaint(covariant HealthChartPainter old) =>
       old.points.length != points.length ||
-      (points.isNotEmpty && old.points.isNotEmpty && old.points.last != points.last);
+      (points.isNotEmpty &&
+          old.points.isNotEmpty &&
+          old.points.last != points.last);
 }
