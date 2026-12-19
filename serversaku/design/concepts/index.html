@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ServerSaku — Concept Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#EFE7DA;color:#26221F;font-family:"Plus Jakarta Sans",sans-serif;padding:34px 24px 60px}
+  header{max-width:1360px;margin:0 auto 26px}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:#8A7B69}
+  h1{font-family:"Baloo 2";font-size:38px;line-height:1.1;font-weight:800;letter-spacing:-.5px;margin-top:6px}
+  p.lead{max-width:760px;font-size:14.5px;line-height:1.6;color:#6B6158;margin-top:10px}
+  .row{display:flex;gap:20px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-width:1340px;margin:0 auto}
+  .card{background:#FBF5E9;border:1px solid #E0D2BC;border-radius:22px;padding:12px 12px 14px;box-shadow:0 18px 40px -26px rgba(70,50,25,.5)}
+  .card h2{font-family:"Baloo 2";font-size:19px;font-weight:800;letter-spacing:-.2px}
+  .card .sub{font-size:11.5px;color:#6B6158;margin-top:2px}
+  .card .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .tag{font-size:9.5px;font-weight:800;letter-spacing:.6px;padding:3px 7px;border-radius:6px;background:#EADDC6;color:#6B6158}
+  .frame{margin-top:12px;border-radius:16px;overflow:hidden;border:1px solid #D9C9AF;background:#fff}
+  iframe{display:block;width:390px;height:844px;border:0}
+  .open{display:inline-block;margin-top:10px;font-size:11.5px;font-weight:700;color:#C0561A;text-decoration:none}
+  .open:hover{text-decoration:underline}
+  .note{max-width:1360px;margin:34px auto 0;background:#FBF5E9;border:1px solid #E0D2BC;border-left:4px solid #F08A3C;border-radius:14px;padding:16px 18px;font-size:13px;line-height:1.65;color:#5E5449}
+  .note b{color:#26221F}
+</style></head>
+<body>
+  <header>
+    <div class="eyebrow">SERVERSAKU · DESIGN REVIEW</div>
+    <a href="glass.html" style="float:right;font-size:12px;font-weight:700;color:#111522;text-decoration:none;border-bottom:2px solid #F08A3C">Keputusan A + B →</a>
+    <h1>Tiga arah visual untuk satu dashboard</h1>
+    <p class="lead">Layar yang sama, data yang sama, tiga bahasa visual. Semua mempertahankan identitas hangat, dock 5 tab + Setelan, dan label Indonesia. Pilih satu arah, lalu saya bawa ke seluruh aplikasi.</p>
+  </header>
+
+  <div class="row">
+    <div class="card">
+      <h2>A · Warm Ops Studio</h2>
+      <div class="sub">Evolusi identitas sekarang</div>
+      <div class="meta"><span class="tag">SOFT CARD</span><span class="tag">TANGERINE HERO</span><span class="tag">RISIKO RENDAH</span></div>
+      <div class="frame"><iframe src="a.html" title="Concept A"></iframe></div>
+      <a class="open" href="a.html" target="_blank">Buka penuh ↗</a>
+    </div>
+
+    <div class="card">
+      <h2>B · Editorial Console</h2>
+      <div class="sub">Berani, tipografis, lapang</div>
+      <div class="meta"><span class="tag">SERIF DISPLAY</span><span class="tag">HAIRLINE</span><span class="tag">KONSOL GELAP</span></div>
+      <div class="frame"><iframe src="b.html" title="Concept B"></iframe></div>
+      <a class="open" href="b.html" target="_blank">Buka penuh ↗</a>
+    </div>
+
+    <div class="card">
+      <h2>C · Tactile Paper</h2>
+      <div class="sub">Hangat, tegas, playful</div>
+      <div class="meta"><span class="tag">HARD SHADOW</span><span class="tag">STICKY NOTE</span><span class="tag">STICKER</span></div>
+      <div class="frame"><iframe src="c.html" title="Concept C"></iframe></div>
+      <a class="open" href="c.html" target="_blank">Buka penuh ↗</a>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Catatan implementasi.</b> Ketiganya masih HTML statis untuk arah visual, bukan kode produksi.
+    Setelah arah dipilih, saya petakan ke token <code>lib/core/theme.dart</code>, komponen <code>lib/core/widgets.dart</code>,
+    lalu layar satu per satu. Data, alur SSH, dan nama rute tidak berubah.
+  </div>
+</body></html>

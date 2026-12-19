@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Bayangan hangat tipis supaya kartu terasa mengambang di launcher -->
+    <item
+        android:left="1dp"
+        android:top="3dp"
+        android:right="1dp"
+        android:bottom="0dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#249A6A3D" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#FFFFFDF8"
+                android:centerColor="#FFFFF6EA"
+                android:endColor="#FFFFEEDA"
+                android:type="linear" />
+            <stroke
+                android:width="1dp"
+                android:color="#FFE9D8C1" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+</layer-list>

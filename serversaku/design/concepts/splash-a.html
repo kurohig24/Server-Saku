@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Splash A — Light</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#111522;--ink2:#4E5468;--ink3:#8B8FA0;--paper:#F3EEE3;--lime:#C9FF4A;--mint:#6FEFBF;--pink:#FF7AB8;--yellow:#FFD84D;--blue:#5B7CFF}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:390px;height:844px}
+  body{font-family:"DM Sans",sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow:hidden;position:relative}
+  body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(17,21,34,.13) 1px,transparent 1px);background-size:17px 17px;opacity:.55}
+  body::after{content:"";position:fixed;inset:-20%;background:
+    radial-gradient(34% 30% at 12% 10%, rgba(201,255,74,.7), transparent 70%),
+    radial-gradient(30% 26% at 92% 14%, rgba(91,124,255,.42), transparent 70%),
+    radial-gradient(32% 28% at 88% 66%, rgba(255,122,184,.42), transparent 70%),
+    radial-gradient(34% 28% at 6% 82%, rgba(255,216,77,.62), transparent 72%),
+    radial-gradient(24% 20% at 50% 30%, rgba(111,239,191,.4), transparent 70%);
+    filter:blur(24px)}
+  .phone{position:relative;z-index:1;width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column}
+
+  .sb{height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 6px;font-size:12px;font-weight:700;opacity:.75}
+  .sb .r{display:flex;gap:5px;align-items:center}
+  .sb .r i{display:block;width:3px;background:var(--ink);border-radius:1px}
+  .batt{width:20px;height:10px;border:1.5px solid var(--ink);border-radius:3px;position:relative}
+  .batt::after{content:"";position:absolute;right:-3.5px;top:3px;width:2px;height:4px;background:var(--ink)}
+  .batt b{position:absolute;inset:1.5px;width:70%;background:var(--ink)}
+
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 32px;margin-top:-20px}
+  .disc{position:relative;width:304px;height:304px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 40% 30%, rgba(255,255,255,.65), rgba(255,255,255,.18) 62%, rgba(255,255,255,.05));
+    backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 30px 60px -30px rgba(17,21,34,.5), inset 0 1px 0 rgba(255,255,255,.95)}
+  .disc::before{content:"";position:absolute;inset:-16px;border-radius:50%;border:1.5px dashed rgba(17,21,34,.16)}
+  .disc::after{content:"";position:absolute;width:250px;height:250px;border-radius:50%;
+    background:radial-gradient(circle,rgba(201,255,74,.55),rgba(201,255,74,0) 68%);filter:blur(16px);z-index:0}
+  .disc img{position:relative;z-index:1;width:250px;filter:drop-shadow(0 18px 22px rgba(17,21,34,.28))}
+
+  .word{margin-top:34px;font-family:"Bricolage Grotesque";font-size:36px;font-weight:800;letter-spacing:-1.6px;display:flex;align-items:center;gap:0}
+  .word .hl{position:relative;z-index:0;margin-left:2px}
+  .word .hl::after{content:"";position:absolute;left:-2px;right:-2px;bottom:5px;height:13px;background:var(--lime);z-index:-1;transform:rotate(-1deg)}
+  .tag{margin-top:10px;font-size:9.5px;font-weight:700;letter-spacing:2.4px;color:var(--ink2)}
+
+  .foot{padding:0 40px 34px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .bar{width:100%;height:12px;border-radius:999px;background:rgba(255,255,255,.5);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.8);padding:2px;box-shadow:inset 0 1px 0 #fff}
+  .bar i{display:block;height:100%;width:62%;border-radius:999px;background:linear-gradient(90deg,var(--yellow),var(--lime))}
+  .load{font-size:10.5px;font-weight:600;color:var(--ink2)}
+  .ver{font-size:9px;font-weight:600;letter-spacing:1.2px;color:var(--ink3)}
+</style></head>
+<body><div class="phone">
+  <div class="sb"><span>9:41</span><div class="r">
+    <span style="font-size:9.5px;font-weight:700">5G</span>
+    <i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:13px;opacity:.35"></i>
+    <div class="batt"><b></b></div>
+  </div></div>
+
+  <div class="stage">
+    <div class="disc"><img src="assets/cat.png" alt="Kuro, maskot ServerSaku"></div>
+    <div class="word">Server<span class="hl">Saku</span></div>
+    <div class="tag">MANAJEMEN VPS DARI SAKU</div>
+  </div>
+
+  <div class="foot">
+    <div class="bar"><i></i></div>
+    <div class="load">Menyiapkan sesi aman…</div>
+    <div class="ver">v1.15.0 · LOCAL-FIRST SSH</div>
+  </div>
+</div></body></html>

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Glass B — Midnight Glass</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1733; --fg:#EAF0FF; --fg2:#A6B2D0; --fg3:#7280A3;
+    --lime:#C9FF4A; --mint:#6FEFBF; --pink:#FF7AB8; --yellow:#FFD84D; --blue:#5B7CFF;
+    --line:rgba(255,255,255,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:390px;height:844px}
+  body{font-family:"DM Sans",sans-serif;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;overflow:hidden;position:relative}
+  body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(234,240,255,.10) 1px,transparent 1px);background-size:17px 17px;opacity:.6}
+  body::after{content:"";position:fixed;inset:-20%;background:
+    radial-gradient(36% 30% at 10% 4%, rgba(91,124,255,.65), transparent 70%),
+    radial-gradient(30% 26% at 96% 16%, rgba(111,239,191,.4), transparent 70%),
+    radial-gradient(34% 30% at 88% 72%, rgba(255,122,184,.42), transparent 70%),
+    radial-gradient(34% 28% at 4% 84%, rgba(201,255,74,.3), transparent 72%),
+    radial-gradient(26% 22% at 52% 108%, rgba(91,124,255,.6), transparent 70%);
+    filter:blur(30px)}
+  .phone{position:relative;z-index:1;width:390px;height:844px;overflow:hidden}
+
+  .sb{height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 6px;font-size:12px;font-weight:700}
+  .sb .r{display:flex;gap:5px;align-items:center}
+  .sb .r i{display:block;width:3px;background:var(--fg);border-radius:1px}
+  .batt{width:20px;height:10px;border:1.5px solid var(--fg);border-radius:3px;position:relative}
+  .batt::after{content:"";position:absolute;right:-3.5px;top:3px;width:2px;height:4px;background:var(--fg);border-radius:0 1px 1px 0}
+  .batt b{position:absolute;inset:1.5px;width:70%;background:var(--fg);border-radius:1.5px}
+
+  .content{padding:0 20px}
+  .hd{display:flex;align-items:flex-start;justify-content:space-between;margin-top:4px}
+  .eyebrow{font-size:9.5px;font-weight:700;letter-spacing:1.6px;color:var(--fg3)}
+  h1{font-family:"Bricolage Grotesque",sans-serif;font-size:27px;line-height:1.08;font-weight:800;letter-spacing:-.7px;margin-top:3px}
+  .avatar{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.08);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 8px 20px -10px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.18);display:grid;place-items:center;font-family:"Bricolage Grotesque";font-weight:800;font-size:16px;color:var(--lime)}
+
+  .serverline{display:inline-flex;align-items:center;gap:7px;margin-top:10px;font-size:11.5px;font-weight:600;color:var(--fg2);
+    background:rgba(255,255,255,.07);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:5px 10px 5px 8px}
+  .serverline b{color:var(--fg);font-weight:700}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(111,239,191,.18)}
+  .chev{font-size:12px;color:var(--fg3);margin-left:-1px}
+
+  .glass{background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.035));
+    backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 24px 50px -26px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.16)}
+
+  .hero{margin-top:14px;border-radius:24px;padding:15px 17px 13px;position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;width:190px;height:190px;right:-70px;top:-90px;border-radius:50%;
+    background:radial-gradient(circle,rgba(201,255,74,.35),rgba(201,255,74,0) 70%);filter:blur(10px)}
+  .hero-top{display:flex;justify-content:space-between;align-items:center;position:relative}
+  .hl{font-size:9px;font-weight:700;letter-spacing:1.7px;color:var(--fg3)}
+  .score{font-family:"Bricolage Grotesque";font-size:44px;line-height:1;font-weight:800;letter-spacing:-2px;margin-top:5px;display:flex;align-items:flex-start;gap:1px}
+  .score u{text-decoration:none;position:relative;z-index:0}
+  .score u::after{display:none}
+  .score u{color:var(--lime)}
+  .score span{font-size:14px;font-weight:700;letter-spacing:-.2px;color:var(--fg3);margin-top:6px}
+  .hsub{font-size:11.5px;font-weight:600;color:var(--fg2);margin-top:4px}
+  .gauge{width:72px;height:72px;position:relative;display:grid;place-items:center}
+  .gauge svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  .gauge b{font-family:"Bricolage Grotesque";font-size:14px;font-weight:800}
+  .gauge small{display:block;font-size:7.5px;letter-spacing:.9px;text-align:center;font-weight:700;color:var(--fg3)}
+  .hero-stats{display:flex;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);position:relative}
+  .hero-stats div{flex:1;text-align:center}
+  .hero-stats div+div{border-left:1px solid rgba(255,255,255,.10)}
+  .hero-stats b{display:block;font-family:"Bricolage Grotesque";font-size:13.5px;font-weight:800;letter-spacing:-.2px}
+  .hero-stats span{display:block;font-size:9px;font-weight:700;letter-spacing:.7px;color:var(--fg3);margin-top:2px}
+
+  .metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:11px}
+  .m{border-radius:18px;padding:9px 10px 8px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));backdrop-filter:blur(16px) saturate(150%);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  .m-top span{display:block;font-size:8.5px;font-weight:700;letter-spacing:1px;color:var(--fg3)}
+  .m-top b{display:block;font-family:"Bricolage Grotesque";font-size:22px;font-weight:800;letter-spacing:-.8px;line-height:1.15;margin-top:1px;font-variant-numeric:tabular-nums}
+  .m-top b i{font-style:normal;font-size:10px;font-weight:700;color:var(--fg3);margin-left:1px}
+  .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:7px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:3px}
+  .cpu .bar i{background:linear-gradient(90deg,#FFD84D,#FF9F1C)}
+  .mem .bar i{background:linear-gradient(90deg,#6FEFBF,#19A974)}
+  .dsk .bar i{background:linear-gradient(90deg,#FF7AB8,#E0447F)}
+  .m-sub{font-size:8.5px;font-weight:600;color:var(--fg3);margin-top:5px}
+
+  .alert{margin-top:10px;display:flex;align-items:center;gap:10px;border-radius:17px;padding:9px 11px;
+    background:linear-gradient(140deg,rgba(255,122,184,.26),rgba(255,255,255,.04));backdrop-filter:blur(18px);
+    border:1px solid rgba(255,122,184,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+  .alert-ic{width:29px;height:29px;border-radius:10px;background:var(--pink);color:#231020;display:grid;place-items:center;font-weight:800;font-size:14px;flex:0 0 auto}
+  .alert-tx{flex:1;min-width:0}
+  .alert-tx b{display:block;font-size:12px;font-weight:700;letter-spacing:-.1px}
+  .alert-tx span{display:block;font-size:10px;font-weight:500;color:#E8B9D2;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pillbtn{background:var(--lime);color:#13210A;border:0;border-radius:11px;padding:8px 12px;font-family:inherit;font-size:10.5px;font-weight:700}
+
+  .qhead{display:flex;justify-content:space-between;align-items:baseline;margin:13px 2px 7px}
+  .qhead h2{font-family:"Bricolage Grotesque";font-size:15px;font-weight:800;letter-spacing:-.3px}
+  .qhead a{font-size:10px;font-weight:700;color:var(--bg);text-decoration:none;background:var(--lime);padding:2px 7px;border-radius:6px}
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .q{border-radius:15px;padding:8px 5px 7px;text-align:center;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  .q .ic{width:27px;height:27px;margin:0 auto 4px;border-radius:9px;display:grid;place-items:center;color:#0B1733}
+  .q .ic svg{width:14px;height:14px}
+  .q span{font-size:9.5px;font-weight:700;color:var(--fg2)}
+  .i1{background:var(--blue);color:#fff}.i2{background:var(--mint)}.i3{background:var(--yellow)}.i4{background:var(--pink)}
+
+  .svc{margin-top:11px;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.028));backdrop-filter:blur(20px) saturate(150%);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  .svc-h{display:flex;justify-content:space-between;align-items:center;padding:9px 13px 7px}
+  .svc-h b{font-family:"Bricolage Grotesque";font-size:14px;font-weight:800;letter-spacing:-.2px}
+  .svc-h span{font-size:9.5px;font-weight:700;color:var(--fg3)}
+  .row{display:flex;align-items:center;gap:9px;padding:7px 13px}
+  .row+.row{border-top:1px solid rgba(255,255,255,.07)}
+  .sdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .g{background:var(--mint);box-shadow:0 0 0 3px rgba(111,239,191,.16)}
+  .r2{background:var(--pink);box-shadow:0 0 0 3px rgba(255,122,184,.16)}
+  .row .nm{font-size:11.5px;font-weight:700;flex:1}
+  .row .nm small{display:block;font-size:9px;font-weight:500;color:var(--fg3);margin-top:1px}
+  .tag{font-size:8.5px;font-weight:700;letter-spacing:.5px;padding:3px 7px;border-radius:7px}
+  .tg{background:rgba(111,239,191,.18);color:var(--mint)}
+  .tr{background:rgba(255,122,184,.18);color:var(--pink)}
+
+  .dock{position:absolute;left:14px;right:14px;bottom:12px;height:64px;display:flex;align-items:center;padding:0 7px;border-radius:24px;
+    background:rgba(11,23,51,.55);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 24px 44px -22px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.16)}
+  .tab{flex:1;height:48px;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--fg3)}
+  .tab span{font-size:8.5px;font-weight:700}
+  .tab.on{background:var(--lime);color:#13210A}
+  .tab svg{width:18px;height:18px}
+  .gear{width:42px;height:42px;display:grid;place-items:center;color:var(--fg2);border-left:1px solid rgba(255,255,255,.12);margin-left:2px}
+  .gear svg{width:18px;height:18px}
+</style></head>
+<body><div class="phone">
+
+  <div class="sb"><span>9:41</span><div class="r">
+    <span style="font-size:9.5px;font-weight:700">5G</span>
+    <i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:13px;opacity:.35"></i>
+    <div class="batt"><b></b></div>
+  </div></div>
+
+  <div class="content">
+    <div class="hd">
+      <div>
+        <div class="eyebrow">SABTU · 16 DES 2026</div>
+        <h1>Halo, Kuro 👋</h1>
+      </div>
+      <div class="avatar"><img src="assets/cat-face.png" alt="" style="width:27px;height:27px;object-fit:contain"></div>
+    </div>
+
+    <div class="serverline"><span class="dot"></span><b>kopiinlombok-vps</b><span>·</span><span>Terhubung</span><span class="chev">⌄</span></div>
+
+    <section class="hero glass">
+      <div class="hero-top">
+        <div>
+          <div class="hl">KESEHATAN SERVER</div>
+          <div class="score"><u>92</u><span>/100</span></div>
+          <div class="hsub">Semua sistem berjalan normal</div>
+        </div>
+        <div class="gauge">
+          <svg viewBox="0 0 72 72">
+            <circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7"/>
+            <circle cx="36" cy="36" r="30" fill="none" stroke="#C9FF4A" stroke-width="7" stroke-linecap="round" stroke-dasharray="188" stroke-dashoffset="15"/>
+          </svg>
+          <div style="text-align:center"><b>4/4</b><small>LAYANAN</small></div>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div><b>41 hari</b><span>UPTIME</span></div>
+        <div><b>0.42</b><span>LOAD 1M</span></div>
+        <div><b>18 ms</b><span>LATENSI</span></div>
+      </div>
+    </section>
+
+    <div class="metrics">
+      <div class="m cpu"><div class="m-top"><span>CPU</span><b>38<i>%</i></b></div><div class="bar"><i style="width:38%"></i></div><div class="m-sub">4 vCPU</div></div>
+      <div class="m mem"><div class="m-top"><span>MEMORI</span><b>62<i>%</i></b></div><div class="bar"><i style="width:62%"></i></div><div class="m-sub">4.9 / 8 GB</div></div>
+      <div class="m dsk"><div class="m-top"><span>DISK</span><b>71<i>%</i></b></div><div class="bar"><i style="width:71%"></i></div><div class="m-sub">68 / 96 GB</div></div>
+    </div>
+
+    <div class="alert">
+      <div class="alert-ic">!</div>
+      <div class="alert-tx"><b>1 layanan berhenti</b><span>nginx tidak aktif sejak 09:12</span></div>
+      <button class="pillbtn">Restart</button>
+    </div>
+
+    <div class="qhead"><h2>Aksi cepat</h2><a>Semua →</a></div>
+    <div class="quick">
+      <div class="q"><div class="ic i1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l4.5 4.5L5 16"/><path d="M12 16h7"/></svg></div><span>Terminal</span></div>
+      <div class="q"><div class="ic i2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></div><span>Restart</span></div>
+      <div class="q"><div class="ic i3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></div><span>Backup</span></div>
+      <div class="q"><div class="ic i4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h11"/><path d="M4 17h7"/></svg></div><span>Log</span></div>
+    </div>
+
+    <div class="svc">
+      <div class="svc-h"><b>Layanan</b><span>3 dari 4 aktif</span></div>
+      <div class="row"><span class="sdot g"></span><div class="nm">nginx<small>2 domain · port 80, 443</small></div><span class="tag tg">AKTIF</span></div>
+      <div class="row"><span class="sdot g"></span><div class="nm">mysql<small>8.0.36 · port 3306</small></div><span class="tag tg">AKTIF</span></div>
+      <div class="row"><span class="sdot r2"></span><div class="nm">redis<small>port 6379</small></div><span class="tag tr">BERHENTI</span></div>
+    </div>
+  </div>
+
+  <div class="dock">
+    <div class="tab on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>Dashboard</span>
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>
+      <span>Layanan</span>
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+      <span>Web</span>
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>File</span>
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.9 2.3L21 18l-2.1.7L18 21l-.9-2.3L15 18l2.1-.7z"/></svg>
+      <span>AI</span>
+    </div>
+    <div class="gear">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </div>
+  </div>
+
+</div></body></html>

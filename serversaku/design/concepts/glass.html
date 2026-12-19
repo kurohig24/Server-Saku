@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ServerSaku — Glassmorphism (A + B)</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#111522;--ink2:#4E5468;--ink3:#8B8FA0;--paper:#EFE7DA;--card:#FFFDF6;--lime:#C9FF4A;--mint:#6FEFBF;--pink:#FF7AB8;--yellow:#FFD84D;--navy:#0B1733}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:"DM Sans",sans-serif;padding:34px 24px 70px;background-image:radial-gradient(rgba(17,21,34,.12) 1px,transparent 1px);background-size:17px 17px}
+  .wrap{max-width:1360px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+  .eyebrow{display:inline-block;font-size:10px;font-weight:700;letter-spacing:2px;color:var(--ink);background:var(--lime);border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px;box-shadow:2px 2px 0 var(--ink)}
+  h1{font-family:"Bricolage Grotesque";font-size:40px;line-height:1.03;font-weight:800;letter-spacing:-1.3px;margin-top:14px}
+  h1 em{font-style:normal;position:relative;z-index:0}
+  h1 em::after{content:"";position:absolute;left:-3px;right:-3px;bottom:5px;height:14px;background:var(--lime);z-index:-1;transform:rotate(-1deg)}
+  p.lead{max-width:760px;font-size:14.5px;line-height:1.65;color:var(--ink2);margin-top:10px}
+  p.lead a{color:var(--ink);font-weight:600}
+  nav a{display:inline-block;font-size:12px;font-weight:700;color:var(--ink);text-decoration:none;border-bottom:2px solid var(--ink3);margin:0 0 4px 14px}
+  nav a:hover{border-color:var(--lime)}
+
+  h2.sec{font-family:"Bricolage Grotesque";font-size:22px;font-weight:800;letter-spacing:-.5px;margin:38px 0 4px;display:flex;align-items:center;gap:10px}
+  h2.sec i{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;border:1.5px solid var(--ink);font-style:normal;font-size:12px;font-weight:800;background:var(--yellow)}
+  p.secsub{font-size:12.5px;line-height:1.6;color:var(--ink2);max-width:860px;margin-bottom:16px}
+
+  .row{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+  .card{background:var(--card);border:2px solid var(--ink);border-radius:22px;padding:12px 12px 14px;box-shadow:5px 5px 0 var(--ink)}
+  .card .top{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+  .card h3{font-family:"Bricolage Grotesque";font-size:19px;font-weight:800;letter-spacing:-.3px}
+  .card .sub{font-size:11.5px;color:var(--ink2);margin-top:2px}
+  .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .tag{font-size:9px;font-weight:700;letter-spacing:.6px;padding:3px 7px;border-radius:6px;background:#F0E8D8;border:1px solid rgba(17,21,34,.18)}
+  .tag.hot{background:var(--lime);border-color:var(--ink)}
+  .tag.dark{background:var(--navy);color:#EDF1FF;border-color:var(--navy)}
+  .frame{margin-top:12px;border-radius:15px;overflow:hidden;border:1.5px solid var(--ink);background:#fff}
+  iframe{display:block;width:390px;height:844px;border:0}
+  .open{display:inline-block;margin-top:10px;font-size:11.5px;font-weight:700;color:var(--ink);text-decoration:none;border-bottom:2px solid var(--lime)}
+
+  .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:6px}
+  @media (max-width:900px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .shot{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:9px;box-shadow:4px 4px 0 var(--ink);text-decoration:none;color:inherit;display:block;transition:transform .12s}
+  .shot:hover{transform:translateY(-2px)}
+  .shot img{width:100%;border-radius:11px;border:1px solid rgba(17,21,34,.15);display:block}
+  .shot b{display:block;font-family:"Bricolage Grotesque";font-size:13.5px;font-weight:800;margin:9px 2px 1px}
+  .shot span{display:block;font-size:10.5px;color:var(--ink2);margin:0 2px 2px;line-height:1.45}
+
+  .icons{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px;align-items:start}
+  .panel{background:var(--card);border:1.5px solid var(--ink);border-radius:18px;padding:14px 16px;box-shadow:3px 3px 0 var(--ink)}
+  .panel img{width:100%;border-radius:12px;display:block;border:1px solid rgba(17,21,34,.12)}
+  .panel b{display:block;font-family:"Bricolage Grotesque";font-size:14px;font-weight:800;margin:10px 0 4px}
+  .panel p{font-size:12px;line-height:1.6;color:var(--ink2)}
+
+  .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:6px}
+  .notes>div{background:var(--card);border:1.5px solid var(--ink);border-radius:14px;padding:14px 16px;box-shadow:3px 3px 0 var(--ink)}
+  .notes b{display:block;font-family:"Bricolage Grotesque";font-size:14px;font-weight:800;margin-bottom:5px}
+  .notes p,.notes li{font-size:12px;line-height:1.6;color:var(--ink2)}
+  .notes ul{margin:0 0 0 16px}
+  code{font-family:ui-monospace,monospace;font-size:11px;background:#EFE7DA;padding:1px 4px;border-radius:4px}
+  .todo{max-width:1360px;margin:26px auto 0;background:var(--ink);color:#F4F1E6;border-radius:20px;padding:22px 24px}
+  .todo b{font-family:"Bricolage Grotesque";font-size:16px;font-weight:800;display:block;margin-bottom:8px}
+  .todo ol{margin-left:18px;font-size:12.5px;line-height:1.75;color:#CFD5E6}
+  .todo ol b{display:inline;font-family:"DM Sans";font-size:12.5px;font-weight:700;color:var(--lime)}
+  .todo code{background:rgba(255,255,255,.14);color:#F4F1E6}
+</style></head>
+<body><div class="wrap">
+  <header>
+    <div>
+      <span class="eyebrow">KEPUTUSAN · A + B</span>
+      <h1>Kaca di atas <em>kertas</em>,<br>kaca di atas <em>tinta</em>.</h1>
+      <p class="lead">A dipakai sebagai tema terang, B sebagai tema gelap — satu sistem token, dua kulit. Bahasa visual tetap dari <a href="https://www.arldumpsdev.com" target="_blank">arldumpsdev.com</a>: kertas hangat + dot grid, tinta tebal, aksen lime/mint/pink, Bricolage Grotesque. Maskot Kuro dipakai di splash, login, dan ikon aplikasi.</p>
+    </div>
+    <nav>
+      <a href="index.html">← Konsep awal</a>
+      <a href="#flow">Splash &amp; login</a>
+      <a href="#icons">Ikon</a>
+      <a href="#notes">Catatan Flutter</a>
+    </nav>
+  </header>
+
+  <h2 class="sec"><i>A</i> Dashboard · terang</h2>
+  <p class="secsub">Kaca di atas kertas krem. Kontras teks paling aman, tetap hangat, dan bloom warna di belakang panel membuat kaca benar-benar terlihat seperti kaca.</p>
+
+  <div class="row">
+    <div class="card">
+      <div class="top">
+        <div><h3>A · Frosted Paper</h3><div class="sub">Tema terang (default)</div></div>
+      </div>
+      <div class="meta"><span class="tag hot">DIPILIH</span><span class="tag">LIGHT</span><span class="tag">BLUR 22PX</span></div>
+      <div class="frame"><iframe src="glass-a.html?v=3" title="Glass A"></iframe></div>
+      <a class="open" href="glass-a.html" target="_blank">Buka penuh ↗</a>
+    </div>
+
+    <div class="card">
+      <div class="top">
+        <div><h3>B · Midnight Glass</h3><div class="sub">Tema gelap</div></div>
+      </div>
+      <div class="meta"><span class="tag hot">DIPILIH</span><span class="tag dark">DARK</span><span class="tag">BLUR 24PX</span></div>
+      <div class="frame"><iframe src="glass-b.html?v=3" title="Glass B"></iframe></div>
+      <a class="open" href="glass-b.html" target="_blank">Buka penuh ↗</a>
+    </div>
+  </div>
+
+  <h2 class="sec" id="flow"><i>2</i> Splash &amp; login</h2>
+  <p class="secsub">Splash memakai kucing yang sama dari asset launcher — di dalam cakram kaca, dengan progress bar tipis di bawah. Login memakai wajah kucing sebagai brand mark kecil, bukan ilustrasi besar, supaya form tetap jadi fokus.</p>
+
+  <div class="gallery">
+    <a class="shot" href="splash-a.html" target="_blank">
+      <img src="splash-a.png?v=3" alt="Splash terang">
+      <b>Splash · terang</b>
+      <span>Cakram kaca + bloom lime/kuning, wordmark dengan stabilo lime.</span>
+    </a>
+    <a class="shot" href="splash-b.html" target="_blank">
+      <img src="splash-b.png?v=3" alt="Splash gelap">
+      <b>Splash · gelap</b>
+      <span>Cakram kaca di atas navy, wordmark dua warna.</span>
+    </a>
+    <a class="shot" href="login-a.html" target="_blank">
+      <img src="login-a.png?v=3" alt="Login terang">
+      <b>Login · terang</b>
+      <span>Server tersimpan, form kaca, kartu privasi di bawah.</span>
+    </a>
+    <a class="shot" href="login-b.html" target="_blank">
+      <img src="login-b.png?v=3" alt="Login gelap">
+      <b>Login · gelap</b>
+      <span>Versi navy dengan CTA lime penuh.</span>
+    </a>
+  </div>
+
+  <h2 class="sec" id="icons"><i>3</i> Ikon aplikasi</h2>
+  <p class="secsub">Tiga opsi dari asset kucing yang sudah ada. <b>Lime tile</b> paling menonjol di home screen dan cocok jadi adaptive icon; <b>ink circle</b> lebih tenang; <b>glass tile</b> dipakai untuk store listing / iOS.</p>
+
+  <div class="icons">
+    <div class="panel">
+      <img src="icon-set.png?v=3" alt="Varian ikon aplikasi">
+      <b>Pratinjau ikon</b>
+      <p>Semua varian memakai <code>assets/icon/cat.png</code> dan <code>cat_foreground.png</code> — tidak ada aset baru yang perlu digambar.</p>
+    </div>
+    <div class="panel">
+      <b>Catatan produksi ikon</b>
+      <p>Android adaptive icon: <code>background</code> = lime solid (atau navy untuk varian gelap), <code>foreground</code> = <code>cat_foreground.png</code> dengan safe zone 66%. Ikon legacy 48–192 px dan iOS 1024 px boleh memakai <em>lime tile</em> langsung. Shadow hard tidak perlu di dalam ikon — biarkan sistem yang memberi depth.</p>
+    </div>
+  </div>
+
+  <h2 class="sec" id="notes"><i>4</i> Catatan implementasi Flutter</h2>
+  <div class="notes">
+    <div><b>Primitif kaca</b><p>Satu widget <code>GlassPanel</code>: <code>ClipRRect</code> → <code>BackdropFilter(ImageFilter.blur(sigma))</code> → gradient tipis putih 6–12% → border 1px putih 60% + <code>InsetBoxShadow</code> atas. Semua kartu memakai ini, jadi blur cuma di satu tempat.</p></div>
+    <div><b>Anggaran blur</b><p>Maksimal 3 panel blur per layar (hero, 1 grup kartu, dock). Kartu kecil memakai fill translusen tanpa blur. Kalau <code>disableAnimations</code> atau mode hemat daya aktif → blur diganti fill solid translusen.</p></div>
+    <div><b>Bloom latar</b><p>Satu <code>Stack</code> dasar: <code>RadialGradient</code> statis 3–5 titik + dot grid lewat <code>CustomPainter</code> (17 px). Tidak dianimasikan supaya tidak memicu repaint tiap frame.</p></div>
+    <div><b>Splash</b><p>Ganti <code>assets/images/splash.png</code> (2.7 MB) dengan komposisi kode: cakram kaca + <code>Image.asset('assets/icon/cat.png')</code> + progress bar. Bonus: APK lebih kecil ~2 MB dan splash ikut tema terang/gelap.</p></div>
+    <div><b>Token</b><p>Perluas <code>Palette</code>: <code>glassTop</code>, <code>glassBottom</code>, <code>glassBorder</code>, <code>bloomA..E</code>, <code>lemonLime</code>, <code>inkNavy</code>. Nama semantik, bukan warna mentah, supaya B bisa jadi preset tanpa menyentuh widget.</p></div>
+    <div><b>Tipografi</b><p>Bricolage Grotesque untuk display (24–44 px, tracking −0.5…−2), DM Sans untuk body. Dua family, empat weight total — aman untuk ukuran bundle.</p></div>
+  </div>
+
+  <div class="todo">
+    <b>Langkah berikutnya</b>
+    <ol>
+      <li><b>Kunci token A + B</b> ke <code>lib/core/theme.dart</code> sebagai dua preset, plus <code>GlassPanel</code> di <code>lib/core/widgets.dart</code>.</li>
+      <li><b>Dashboard</b> dibangun ulang dengan hero skor, 3 metrik, alert, aksi cepat, daftar layanan.</li>
+      <li><b>Splash + login</b> diganti ke komposisi kucing, termasuk pembersihan <code>splash.png</code> 2.7 MB.</li>
+      <li><b>Dock</b> ikut gaya kaca; tab aktif lime dengan border tinta (terang) / lime solid (gelap).</li>
+      <li>Layar lain menyusul setelah dashboard disetujui.</li>
+    </ol>
+  </div>
+</div></body></html>

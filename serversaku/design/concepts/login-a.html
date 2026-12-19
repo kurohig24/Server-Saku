@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Login A — Light</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#111522;--ink2:#4E5468;--ink3:#8B8FA0;--paper:#F3EEE3;--lime:#C9FF4A;--mint:#6FEFBF;--pink:#FF7AB8;--yellow:#FFD84D;--blue:#5B7CFF}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:390px;height:844px}
+  body{font-family:"DM Sans",sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow:hidden;position:relative}
+  body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(17,21,34,.13) 1px,transparent 1px);background-size:17px 17px;opacity:.5}
+  body::after{content:"";position:fixed;inset:-20%;background:
+    radial-gradient(32% 26% at 12% 4%, rgba(201,255,74,.62), transparent 70%),
+    radial-gradient(30% 24% at 94% 10%, rgba(91,124,255,.36), transparent 70%),
+    radial-gradient(32% 26% at 90% 58%, rgba(255,122,184,.38), transparent 70%),
+    radial-gradient(34% 26% at 4% 88%, rgba(255,216,77,.55), transparent 72%),
+    radial-gradient(26% 20% at 50% 96%, rgba(111,239,191,.42), transparent 70%);
+    filter:blur(26px)}
+  .phone{position:relative;z-index:1;width:390px;height:844px;overflow:hidden}
+
+  .sb{height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 6px;font-size:12px;font-weight:700}
+  .sb .r{display:flex;gap:5px;align-items:center}
+  .sb .r i{display:block;width:3px;background:var(--ink);border-radius:1px}
+  .batt{width:20px;height:10px;border:1.5px solid var(--ink);border-radius:3px;position:relative}
+  .batt::after{content:"";position:absolute;right:-3.5px;top:3px;width:2px;height:4px;background:var(--ink)}
+  .batt b{position:absolute;inset:1.5px;width:70%;background:var(--ink)}
+
+  .content{padding:0 20px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+  .brand{display:flex;align-items:center;gap:9px}
+  .mark{width:36px;height:36px;border-radius:12px;background:rgba(255,253,246,.55);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 18px -12px rgba(17,21,34,.5), inset 0 1px 0 #fff;display:grid;place-items:center;overflow:hidden}
+  .mark img{width:30px;height:30px;object-fit:contain;transform:translateY(1px)}
+  .brand b{font-family:"Bricolage Grotesque";font-size:15.5px;font-weight:800;letter-spacing:-.4px}
+  .lang{display:flex;background:rgba(255,253,246,.5);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.85);border-radius:10px;padding:2px;box-shadow:inset 0 1px 0 #fff}
+  .lang span{font-size:9px;font-weight:700;letter-spacing:.4px;padding:4px 8px;border-radius:8px;color:var(--ink2)}
+  .lang .on{background:var(--ink);color:#fff}
+
+  h1{font-family:"Bricolage Grotesque";font-size:31px;line-height:1.06;font-weight:800;letter-spacing:-1.2px;margin-top:20px}
+  h1 u{text-decoration:none;position:relative;z-index:0}
+  h1 u::after{content:"";position:absolute;left:-2px;right:-2px;bottom:3px;height:11px;background:var(--lime);z-index:-1;transform:rotate(-1deg)}
+  .sub{font-size:11.5px;line-height:1.55;color:var(--ink2);margin-top:9px;max-width:300px}
+
+  .sechead{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 7px}
+  .sechead b{font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:var(--ink2)}
+  .sechead a{font-size:9.5px;font-weight:700;color:var(--ink);text-decoration:none}
+  .saved{display:flex;gap:8px}
+  .srv{flex:1;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:13px;background:rgba(255,253,246,.6);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 22px -18px rgba(17,21,34,.6), inset 0 1px 0 #fff}
+  .srv .dot{width:7px;height:7px;border-radius:50%;background:var(--mint);border:1.5px solid var(--ink);flex:0 0 auto}
+  .srv .n{font-size:10.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srv .h{font-size:8.5px;color:var(--ink3);font-weight:500;margin-top:1px}
+  .srv.add{justify-content:center;background:rgba(255,253,246,.35);border:1px dashed rgba(17,21,34,.3);box-shadow:none;color:var(--ink2);font-size:10px;font-weight:700}
+
+  .form{margin-top:12px;border-radius:20px;padding:14px;
+    background:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.34));backdrop-filter:blur(22px) saturate(170%);
+    border:1px solid rgba(255,255,255,.9);box-shadow:0 22px 46px -26px rgba(17,21,34,.55), inset 0 1px 0 #fff}
+  .fld{background:rgba(255,255,255,.5);border:1px solid rgba(17,21,34,.13);border-radius:12px;padding:7px 11px 8px}
+  .fld+.fld,.row+.fld,.fld+.row{margin-top:8px}
+  .fld label{display:block;font-size:8px;font-weight:700;letter-spacing:1px;color:var(--ink3)}
+  .fld .v{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:1px;font-size:12.5px;font-weight:600;letter-spacing:-.1px}
+  .fld .v svg{width:14px;height:14px;color:var(--ink3)}
+  .row{display:flex;gap:8px}
+  .row .fld{flex:1;margin:0}
+  .row .fld.small{flex:0 0 76px}
+  .toggle{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:0 1px}
+  .toggle .t{font-size:10.5px;font-weight:600;color:var(--ink2)}
+  .sw{width:38px;height:22px;border-radius:999px;background:rgba(17,21,34,.16);border:1px solid rgba(17,21,34,.2);position:relative}
+  .sw i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(17,21,34,.3)}
+  .cta{margin-top:12px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);border-radius:13px;padding:12px;font-family:"Bricolage Grotesque";font-size:14px;font-weight:800;letter-spacing:-.2px;box-shadow:3px 3px 0 var(--ink)}
+  .cta svg{width:17px;height:17px}
+  .foot{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;font-size:9.5px;font-weight:600;color:var(--ink2)}
+  .foot svg{width:12px;height:12px}
+
+  /* --- layout supaya isi mengisi tinggi layar --- */
+  .phone{display:flex;flex-direction:column}
+  .content{flex:1;display:flex;flex-direction:column;min-height:0}
+  .spacer{flex:1;min-height:8px}
+  .privacy{border-radius:18px;padding:12px 13px 11px;
+    background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.3));
+    backdrop-filter:blur(20px) saturate(170%);border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 20px 40px -26px rgba(17,21,34,.5), inset 0 1px 0 #fff}
+  .p-head{font-size:8.5px;font-weight:800;letter-spacing:1.5px;color:var(--ink2)}
+  .p-row{display:flex;gap:9px;align-items:flex-start;margin-top:8px}
+  .p-ic{width:23px;height:23px;border-radius:8px;border:1.5px solid var(--ink);display:grid;place-items:center;flex:0 0 auto}
+  .p-ic svg{width:12px;height:12px}
+  .p-row b{display:block;font-size:10.5px;font-weight:700;letter-spacing:-.1px}
+  .p-row span{display:block;font-size:9px;line-height:1.4;color:var(--ink3);margin-top:1px}
+  .ver{text-align:center;font-size:8.5px;font-weight:700;letter-spacing:1.3px;color:var(--ink3);margin:10px 0 12px}
+</style></head>
+<body><div class="phone">
+  <div class="sb"><span>9:41</span><div class="r">
+    <span style="font-size:9.5px;font-weight:700">5G</span>
+    <i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:13px;opacity:.35"></i>
+    <div class="batt"><b></b></div>
+  </div></div>
+
+  <div class="content">
+    <div class="top">
+      <div class="brand">
+        <div class="mark"><img src="assets/cat-face.png" alt=""></div>
+        <b>ServerSaku</b>
+      </div>
+      <div class="lang"><span class="on">ID</span><span>EN</span></div>
+    </div>
+
+    <h1>VPS di <u>saku</u> kamu.</h1>
+    <div class="sub">Hubungkan lewat SSH langsung dari ponsel. Kredensial tetap di perangkat, bukan di server kami.</div>
+
+    <div class="sechead"><b>SERVER TERSIMPAN</b><a>Kelola</a></div>
+    <div class="saved">
+      <div class="srv"><span class="dot"></span><div style="min-width:0"><div class="n">kopiinlombok-vps</div><div class="h">103.150.62.11</div></div></div>
+      <div class="srv add">+ Baru</div>
+    </div>
+
+    <div class="form">
+      <div class="fld"><label>NAMA SERVER</label><div class="v">kopiinlombok-vps</div></div>
+      <div class="fld"><label>GRUP</label><div class="v">Produksi <span style="font-size:9px;font-weight:700;color:var(--ink3);letter-spacing:.6px">OPSIONAL</span></div></div>
+      <div class="fld"><label>HOST / IP</label><div class="v">103.150.62.11</div></div>
+      <div class="row">
+        <div class="fld small"><label>PORT</label><div class="v">22</div></div>
+        <div class="fld"><label>USERNAME</label><div class="v">root</div></div>
+      </div>
+      <div class="fld"><label>PASSWORD SSH</label><div class="v">••••••••••••
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </div></div>
+
+      <div class="toggle"><span class="t">Gunakan SSH key</span><div class="sw"><i></i></div></div>
+
+      <button class="cta">Hubungkan
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="privacy">
+      <div class="p-head">PRIVASI DULU</div>
+      <div class="p-row">
+        <div class="p-ic" style="background:var(--lime)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13 20 3"/><path d="M16 7l3 3"/></svg></div>
+        <div><b>Kunci SSH tidak pernah dikirim</b><span>Private key disimpan di keystore perangkat, bukan di cloud.</span></div>
+      </div>
+      <div class="p-row">
+        <div class="p-ic" style="background:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18"/><path d="M3 5v14a2 2 0 0 0 2 2h9"/><path d="M17 15l5 5M22 15l-5 5"/></svg></div>
+        <div><b>Tanpa akun, tanpa perantara</b><span>Tidak ada server kami di tengah — HP bicara langsung ke VPS.</span></div>
+      </div>
+      <div class="p-row">
+        <div class="p-ic" style="background:var(--yellow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+        <div><b>Sesi dienkripsi SSH</b><span>Semua perintah lewat kanal terenkripsi, port default 22.</span></div>
+      </div>
+    </div>
+    <div class="ver">SERVERSAKU v1.15.0 · LOCAL-FIRST SSH</div>
+  </div>
+</div></body></html>

@@ -1,0 +1,70 @@
+name: serversaku
+description: "ServerSaku — kelola VPS dari saku: monitoring, layanan, web apps, dan terminal SSH."
+publish_to: "none"
+version: 1.18.1+40
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  dartssh2: ^4.2.0
+  flutter_secure_storage: ^9.2.4
+  shared_preferences: ^2.3.3
+  webview_flutter: ^4.10.0
+  provider: ^6.1.2
+  file_picker: ^11.0.3
+  path_provider: ^2.1.6
+  flutter_local_notifications: ^23.0.4
+  permission_handler: ^13.0.2
+  pinenacl: ^0.6.0
+  cryptography: ^2.9.0
+  url_launcher: ^6.3.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-600.ttf
+          weight: 600
+        - asset: assets/fonts/BricolageGrotesque-700.ttf
+          weight: 700
+        - asset: assets/fonts/BricolageGrotesque-800.ttf
+          weight: 800
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-700.ttf
+          weight: 700
+  assets:
+    - assets/icon/cat.png
+    - assets/icon/cat_foreground.png
+    - assets/icon/launcher.png
+    - assets/images/qris.png
+    - assets/web/terminal.html
+    - assets/web/xterm.min.js
+    - assets/web/xterm.min.css
+    - pubspec.yaml
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  image_path: "assets/icon/launcher.png"
+  adaptive_icon_background: "#C9FF4A"
+  adaptive_icon_foreground: "assets/icon/launcher_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  min_sdk_android: 24
+  remove_alpha_ios: true
