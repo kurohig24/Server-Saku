@@ -356,6 +356,36 @@ Semua fitur local-first, tanpa backend baru, dan diverifikasi dengan
 Prioritas berikutnya tetap: playbook terjadwal, resiliensi SSH, snapshot +
 rollback, dan "Jelaskan output ini".
 
+## Status implementasi v1.19.0 — Peta Arsitektur v2
+
+Semua fitur local-first dan tetap gratis/open source. Peta bersifat read-only ke
+server: tidak ada konfigurasi VPS yang diubah otomatis. Diverifikasi
+`flutter analyze` (tanpa error/warning) dan `flutter test` (209 tes lulus), lalu
+dibangun sebagai release APK universal v1.19.0+41 (V2-signed CN=ServerSaku).
+
+1. **Fondasi topologi** — ID node stabil (situs tidak lagi ber-index), serialisasi
+   graf untuk cache lokal per server, peringatan sumber data yang gagal dimuat,
+   penggabungan label edge, serta helper jalur dan dampak hilir.
+2. **Mode Semua Layanan** — parser `ss -tulpn` bersama (`PortListener`), seluruh
+   port listening ditampilkan dan dihubungkan ke container/database, port sensitif
+   yang terbuka ke publik ditandai, host selalu ada sebagai akar listener loopback.
+3. **Audit Keandalan** — temuan kritis/peringatan/info: proxy tunggal, database
+   bersama, container mati/unhealthy, port sensitif publik, target proxy tanpa
+   listener, upstream tanpa konsumen; ketuk temuan untuk menyorot node.
+4. **Blueprint vs Realita** — model blueprint per server, template siap pakai,
+   editor node/relasi, matcher dengan status cocok/hilang/beda jenis/tak terduga,
+   relasi dicek sebagai jalur antar node, dan ghost node di peta.
+5. **Paritas Prod vs Staging** — bandingkan dua profil server (koneksi sementara +
+   fallback cache), diff field per node (status, image, port, proxy, root, socket,
+   dll), filter per status, dan tukar sisi.
+6. **Ekspor HTML interaktif** — satu file mandiri tanpa CDN: pan/zoom, cari node,
+   panel detail, legenda, mode gelap, CSS cetak; detail teknis dan alamat server
+   disembunyikan secara default, ID dianonimkan saat alamat disembunyikan.
+7. **Tanya AI tentang peta** — ringkasan graf (dipotong aman) + fokus node/audit/
+   blueprint dikirim sebagai konteks; prompt terisi otomatis tanpa langsung kirim.
+8. **Verifikasi** — 14 tes baru untuk fondasi, semua-layanan, audit, blueprint,
+   paritas, ekspor HTML, dan konteks AI (total 209 tes).
+
 ## Usulan lanjutan (dicatat 2026-12-09, setelah v1.14.0)
 
 Tiga kandidat dengan dampak terbesar. Belum dieksekusi; diprioritaskan dalam urutan ini.

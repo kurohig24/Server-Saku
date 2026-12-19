@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../data/models.dart';
 import '../data/ops_models.dart';
 import '../data/topology_models.dart';
@@ -7,6 +5,23 @@ import 'discovery_service.dart';
 import 'nginx_service.dart';
 import 'ops_service.dart';
 import 'ssh_service.dart';
+
+/// Hasil pemindaian mentah untuk peta arsitektur, termasuk sumber yang gagal.
+class TopologySources {
+  final List<NginxSite> sites;
+  final List<WebAppDef> webApps;
+  final DockerOverview docker;
+  final List<PortListener> listeners;
+  final List<String> warnings;
+
+  const TopologySources({
+    this.sites = const [],
+    this.webApps = const [],
+    this.docker = const DockerOverview(available: false),
+    this.listeners = const [],
+    this.warnings = const [],
+  });
+}
 
 /// Mengumpulkan data dari Nginx, penemuan web app/port, Docker, dan daftar
 /// layanan lalu menyusun peta arsitektur berlapis:
@@ -18,33 +33,80 @@ class TopologyService {
   Future<TopologyGraph> load({
     ServerProfile? profile,
     List<ServiceDef> services = const [],
+    TopologyViewMode viewMode = TopologyViewMode.web,
   }) async {
-    final results = await Future.wait<Object>([
-      _safe<List<NginxSite>>(() => NginxService(ssh).sites(), const []),
-      _safe<List<WebAppDef>>(
-        () => DiscoveryService(ssh).discoverWebApps(),
-        const [],
-      ),
-      _safe<DockerOverview>(
-        () => DockerService(ssh).overview(),
-        const DockerOverview(available: false),
-      ),
-    ]);
+    final sources = await fetchSources();
     return buildGraph(
       profile: profile,
       services: services,
-      sites: results[0] as List<NginxSite>,
-      webApps: results[1] as List<WebAppDef>,
-      docker: results[2] as DockerOverview,
+      sites: sources.sites,
+      webApps: sources.webApps,
+      docker: sources.docker,
+      listeners: sources.listeners,
+      warnings: sources.warnings,
+      viewMode: viewMode,
     );
   }
 
-  Future<T> _safe<T>(Future<T> Function() run, T fallback) async {
+  /// Ambil semua sumber secara paralel; kegagalan satu sumber dicatat sebagai
+  /// peringatan alih-alih membuat peta kosong tanpa penjelasan.
+  Future<TopologySources> fetchSources() async {
+    final sitesFuture = _capture(
+      'Nginx',
+      () => NginxService(ssh).sites(),
+      const <NginxSite>[],
+    );
+    final webAppsFuture = _capture(
+      'Web app',
+      () => DiscoveryService(ssh).discoverWebApps(),
+      const <WebAppDef>[],
+    );
+    final dockerFuture = _capture(
+      'Docker',
+      () => DockerService(ssh).overview(),
+      const DockerOverview(available: false),
+    );
+    final portsFuture = _capture(
+      'Port',
+      () async => DiscoveryService.parseListeners(
+        await ssh.run(DiscoveryService.portsCommand),
+      ),
+      const <PortListener>[],
+    );
+
+    final sites = await sitesFuture;
+    final webApps = await webAppsFuture;
+    final docker = await dockerFuture;
+    final ports = await portsFuture;
+    return TopologySources(
+      sites: sites.$1,
+      webApps: webApps.$1,
+      docker: docker.$1,
+      listeners: ports.$1,
+      warnings: [
+        for (final item in [sites, webApps, docker, ports])
+          if (item.$2 != null) item.$2!,
+      ],
+    );
+  }
+
+  Future<(T, String?)> _capture<T>(
+    String label,
+    Future<T> Function() run,
+    T fallback,
+  ) async {
     try {
-      return await run();
-    } catch (_) {
-      return fallback;
+      return (await run(), null);
+    } catch (error) {
+      return (fallback, '$label: ${_errorText(error)}');
     }
+  }
+
+  static String _errorText(Object error) {
+    var text = error.toString().replaceFirst('Exception: ', '').trim();
+    if (text.isEmpty) text = 'gagal dimuat';
+    if (text.length > 120) text = '${text.substring(0, 120)}…';
+    return text;
   }
 
   static final _domainRe = RegExp(
@@ -60,19 +122,44 @@ class TopologyService {
   );
 
   /// Builder murni supaya bisa diuji tanpa SSH.
-  @visibleForTesting
   static TopologyGraph buildGraph({
     ServerProfile? profile,
     List<NginxSite> sites = const [],
     List<WebAppDef> webApps = const [],
     List<ServiceDef> services = const [],
     DockerOverview docker = const DockerOverview(available: false),
+    List<PortListener> listeners = const [],
+    List<String> warnings = const [],
+    TopologyViewMode viewMode = TopologyViewMode.web,
+    String serverKey = '',
+    String serverLabel = '',
     DateTime? now,
   }) {
+    final stamp = now ?? DateTime.now();
+    final key = serverKey.isNotEmpty
+        ? serverKey
+        : (profile == null ? '' : '${profile.host}:${profile.port}');
+    final label = serverLabel.isNotEmpty
+        ? serverLabel
+        : (profile?.name ?? '');
+    if (viewMode == TopologyViewMode.all) {
+      return _buildAllServicesGraph(
+        profile: profile,
+        sites: sites,
+        webApps: webApps,
+        services: services,
+        docker: docker,
+        listeners: listeners,
+        warnings: warnings,
+        serverKey: key,
+        serverLabel: label,
+        now: stamp,
+      );
+    }
     final nodes = <TopologyNode>[];
     final edges = <TopologyEdge>[];
     final nodeIds = <String>{};
-    final edgeKeys = <String>{};
+    final edgeIndex = <String, int>{};
 
     void addNode(TopologyNode node) {
       if (nodeIds.add(node.id)) nodes.add(node);
@@ -82,8 +169,24 @@ class TopologyService {
       if (from == to || !nodeIds.contains(from) || !nodeIds.contains(to)) {
         return;
       }
-      final edge = TopologyEdge(from: from, to: to, label: label);
-      if (edgeKeys.add('${edge.from}→${edge.to}')) edges.add(edge);
+      final key = '$from→$to';
+      final index = edgeIndex[key];
+      if (index != null) {
+        final existing = edges[index];
+        if (label.isEmpty || existing.label.split(' • ').contains(label)) {
+          return;
+        }
+        edges[index] = TopologyEdge(
+          from: from,
+          to: to,
+          label: existing.label.isEmpty
+              ? label
+              : '${existing.label} • $label',
+        );
+        return;
+      }
+      edgeIndex[key] = edges.length;
+      edges.add(TopologyEdge(from: from, to: to, label: label));
     }
 
     // 0. Internet selalu ada sebagai akar peta.
@@ -201,10 +304,10 @@ class TopologyService {
     // 3. Situs Nginx.
     final coveredDomains = <String>{};
     final sitePorts = <int, String>{};
-    var siteIndex = 0;
     for (final site in sites) {
-      siteIndex++;
-      final id = 'site:${site.name}:$siteIndex';
+      // ID stabil (tanpa indeks) supaya diff, blueprint, dan cache tidak
+      // menganggap situs yang sama sebagai node baru setiap refresh.
+      final id = 'site:${site.name}';
       final facts = <String, String>{
         'Jenis': site.kind,
         'Status': site.enabled ? 'aktif' : 'nonaktif',
@@ -335,10 +438,8 @@ class TopologyService {
 
     // 5. Upstream dari konfigurasi Nginx (proxy_pass / fastcgi_pass).
     final upstreamTargets = <String, String>{};
-    siteIndex = 0;
     for (final site in sites) {
-      siteIndex++;
-      final siteId = 'site:${site.name}:$siteIndex';
+      final siteId = 'site:${site.name}';
       if (site.isProxy && site.proxyTarget != null) {
         final target = site.proxyTarget!
             .replaceFirst(RegExp(r'^https?://'), '')
@@ -556,9 +657,306 @@ class TopologyService {
     return TopologyGraph(
       nodes: List.unmodifiable(nodes),
       edges: List.unmodifiable(edges),
-      generatedAt: now ?? DateTime.now(),
+      generatedAt: stamp,
+      serverKey: key,
+      serverLabel: label,
+      viewMode: TopologyViewMode.web,
+      warnings: warnings,
     );
   }
+
+  static TopologyGraph _buildAllServicesGraph({
+    ServerProfile? profile,
+    List<NginxSite> sites = const [],
+    List<WebAppDef> webApps = const [],
+    List<ServiceDef> services = const [],
+    DockerOverview docker = const DockerOverview(available: false),
+    List<PortListener> listeners = const [],
+    List<String> warnings = const [],
+    String serverKey = '',
+    String serverLabel = '',
+    required DateTime now,
+  }) {
+    final base = buildGraph(
+      profile: profile,
+      sites: sites,
+      webApps: webApps,
+      services: services,
+      docker: docker,
+      now: now,
+    );
+    final nodes = List<TopologyNode>.of(base.nodes);
+    final edges = List<TopologyEdge>.of(base.edges);
+    final nodeIds = {for (final node in nodes) node.id};
+    final edgeIndex = <String, int>{
+      for (var i = 0; i < edges.length; i++)
+        '${edges[i].from}→${edges[i].to}': i,
+    };
+
+    void addNode(TopologyNode node) {
+      if (nodeIds.add(node.id)) nodes.add(node);
+    }
+
+    void addEdge(String from, String to, [String label = '']) {
+      if (from == to || !nodeIds.contains(from) || !nodeIds.contains(to)) {
+        return;
+      }
+      final key = '$from→$to';
+      final index = edgeIndex[key];
+      if (index != null) {
+        final existing = edges[index];
+        if (label.isEmpty || existing.label.split(' • ').contains(label)) {
+          return;
+        }
+        edges[index] = TopologyEdge(
+          from: from,
+          to: to,
+          label: existing.label.isEmpty ? label : '${existing.label} • $label',
+        );
+        return;
+      }
+      edgeIndex[key] = edges.length;
+      edges.add(TopologyEdge(from: from, to: to, label: label));
+    }
+
+    // Host selalu tampil di mode ini supaya listener loopback punya akar.
+    final hostId = 'host:${profile?.address ?? 'server'}';
+    if (!nodeIds.contains(hostId)) {
+      addNode(
+        TopologyNode(
+          id: hostId,
+          label: profile?.address ?? 'Server',
+          subtitle: profile?.name ?? 'VPS ini',
+          layer: TopologyLayer.domain,
+          kind: TopologyNodeKind.host,
+          facts: {
+            if (profile != null) 'Host': profile.host,
+            if (profile != null) 'Port SSH': '${profile.port}',
+            if (profile != null) 'Pengguna': profile.username,
+          },
+          actions: const [TopologyAction.openDomainCheck],
+        ),
+      );
+      addEdge('internet', hostId, 'host');
+    }
+
+    TopologyNode? proxyFor(String process) {
+      final name = process.toLowerCase();
+      if (name.isEmpty) return null;
+      for (final node in nodes.where((n) => n.layer == TopologyLayer.proxy)) {
+        final label = node.label.toLowerCase();
+        final unit = (node.facts['Unit'] ?? '')
+            .toLowerCase()
+            .replaceAll('.service', '');
+        if (label.contains(name) ||
+            name.contains(label) ||
+            (unit.isNotEmpty && name.contains(unit))) {
+          return node;
+        }
+      }
+      return null;
+    }
+
+    TopologyNode dbFor(String process, int port) {
+      final key = process.toLowerCase();
+      for (final node in nodes.where(
+        (n) => n.layer == TopologyLayer.database,
+      )) {
+        final label = node.label.toLowerCase();
+        if (label.isNotEmpty && (key.contains(label) || label.contains(key))) {
+          return node;
+        }
+      }
+      final id = 'db:listen:$process';
+      addNode(
+        TopologyNode(
+          id: id,
+          label: _prettyProcess(process),
+          subtitle: 'database • :$port',
+          layer: TopologyLayer.database,
+          kind: TopologyNodeKind.database,
+          facts: {'Proses': process, 'Port': '$port'},
+          actions: const [TopologyAction.openServices],
+        ),
+      );
+      return nodes.firstWhere((node) => node.id == id);
+    }
+
+    // Port publik hasil publish container → node container/database.
+    final containerByPort = <int, String>{};
+    for (final container in docker.containers) {
+      final isDb =
+          _dbRe.hasMatch(container.image) || _dbRe.hasMatch(container.name);
+      final id = '${isDb ? 'db' : 'container'}:${container.name}';
+      if (!nodeIds.contains(id)) continue;
+      for (final port in _publishedPorts(container.ports)) {
+        containerByPort[port] = id;
+      }
+    }
+
+    // Port yang sudah diwakili node upstream/database lain tidak diduplikasi.
+    bool covered(int port) {
+      final pattern = RegExp('(^|\\D)$port(\\D|\$)');
+      for (final node in nodes) {
+        if (node.layer != TopologyLayer.upstream &&
+            node.layer != TopologyLayer.database) {
+          continue;
+        }
+        if (node.id == 'upstream:port:$port') return true;
+        for (final field in const ['Alamat', 'Target', 'Socket', 'Port']) {
+          final value = node.facts[field];
+          if (value != null && pattern.hasMatch(value)) return true;
+        }
+      }
+      return false;
+    }
+
+    final byPort = <int, List<PortListener>>{};
+    for (final listener in listeners) {
+      byPort.putIfAbsent(listener.port, () => []).add(listener);
+    }
+    final ports = byPort.keys.toList()..sort();
+    var added = 0;
+    for (final port in ports) {
+      if (added >= 80) break;
+      final items = byPort[port]!;
+      final isPublic = items.any((listener) => listener.isPublic);
+      final sensitive = isPublic && _sensitivePorts.contains(port);
+      if (covered(port) && !sensitive) continue;
+      final processes =
+          <String>{
+            for (final listener in items)
+              if (listener.process.isNotEmpty) listener.process,
+          }.toList()..sort();
+      final binds =
+          <String>{
+            for (final listener in items) listener.bind,
+          }.toList()..sort();
+      final id = 'port:$port';
+      addNode(
+        TopologyNode(
+          id: id,
+          label: ':$port',
+          subtitle: processes.isEmpty
+              ? 'socket listen'
+              : processes.join(', '),
+          layer: TopologyLayer.site,
+          kind: TopologyNodeKind.upstream,
+          status: sensitive ? 'exposed' : 'active',
+          facts: {
+            'Bind': binds.take(4).join(', '),
+            'Proses': processes.isEmpty ? 'tidak terbaca' : processes.join(', '),
+            'Akses': isPublic ? 'Publik' : 'Loopback',
+          },
+          actions: const [
+            TopologyAction.openServices,
+            TopologyAction.openWebApps,
+          ],
+        ),
+      );
+      added++;
+
+      var rooted = false;
+      for (final process in processes) {
+        if (!_isWebServerProcess(process)) continue;
+        var proxy = proxyFor(process);
+        if (proxy == null) {
+          final proxyId = 'proxy:${process.toLowerCase()}';
+          addNode(
+            TopologyNode(
+              id: proxyId,
+              label: _prettyProcess(process),
+              subtitle: 'web server',
+              layer: TopologyLayer.proxy,
+              kind: TopologyNodeKind.nginx,
+              status: 'active',
+              facts: {'Proses': process},
+              actions: const [TopologyAction.openServices],
+            ),
+          );
+          proxy = nodes.firstWhere((node) => node.id == proxyId);
+        }
+        addEdge(proxy.id, id, 'listen');
+        rooted = true;
+      }
+      if (!rooted) {
+        addEdge(
+          isPublic ? 'internet' : hostId,
+          id,
+          isPublic ? 'port' : 'loopback',
+        );
+      }
+
+      final containerId = containerByPort[port];
+      if (containerId != null) addEdge(id, containerId, 'port $port');
+      for (final process in processes) {
+        if (!_dbRe.hasMatch(process)) continue;
+        final db = dbFor(process, port);
+        addEdge(id, db.id, 'database');
+        break;
+      }
+    }
+
+    return TopologyGraph(
+      nodes: List.unmodifiable(nodes),
+      edges: List.unmodifiable(edges),
+      generatedAt: now,
+      serverKey: serverKey,
+      serverLabel: serverLabel,
+      viewMode: TopologyViewMode.all,
+      warnings: warnings,
+    );
+  }
+
+  /// Port yang biasanya tidak boleh terbuka ke internet.
+  static const _sensitivePorts = {
+    1433,
+    1521,
+    2375,
+    2376,
+    3306,
+    5432,
+    5984,
+    6379,
+    8086,
+    9042,
+    9200,
+    9300,
+    11211,
+    27017,
+    27018,
+  };
+
+  static bool _isWebServerProcess(String process) {
+    final name = process.toLowerCase();
+    return const {
+      'nginx',
+      'apache',
+      'apache2',
+      'httpd',
+      'caddy',
+      'traefik',
+      'openresty',
+      'litespeed',
+      'lshttpd',
+    }.any(name.contains);
+  }
+
+  static String _prettyProcess(String value) {
+    final name = value
+        .replaceAll(RegExp(r'\.service$'), '')
+        .split('@')
+        .first
+        .replaceAll(RegExp(r'[_-]'), ' ');
+    if (name.isEmpty) return value;
+    return name
+        .split(' ')
+        .map((part) => part.isEmpty ? part : _capitalize(part))
+        .join(' ');
+  }
+
+  static String _capitalize(String value) =>
+      value[0].toUpperCase() + value.substring(1);
 
   static String? _hostOf(String url) {
     if (url.trim().isEmpty) return null;

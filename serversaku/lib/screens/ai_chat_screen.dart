@@ -1572,10 +1572,17 @@ class _OutputCard extends StatelessWidget {
 }
 
 class AiChatScreen extends StatefulWidget {
-  const AiChatScreen({super.key, this.initialContext = ''});
+  const AiChatScreen({
+    super.key,
+    this.initialContext = '',
+    this.initialPrompt = '',
+  });
 
   /// Ringkasan percakapan dari agen sebelumnya (handoff OpenCode ↔ Hermes).
   final String initialContext;
+
+  /// Teks yang langsung terisi di kolom kirim. Tidak dikirim otomatis.
+  final String initialPrompt;
 
   @override
   State<AiChatScreen> createState() => _AiChatScreenState();
@@ -1624,6 +1631,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
         state.serverKey ??
         '${state.profile?.host ?? 'unknown'}:${state.profile?.port ?? 22}';
     _handoff = widget.initialContext.trim();
+    if (widget.initialPrompt.trim().isNotEmpty) {
+      _controller.text = widget.initialPrompt.trim();
+    }
     _loadSessions();
     _loadServerNote();
     _loadAiPrefs();

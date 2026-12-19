@@ -36,6 +36,8 @@ class AppStore {
   static const _chatPrefix = 'chat_sessions_';
   static const _serverNotePrefix = 'server_note_';
   static const _discoveryPrefix = 'discovery_';
+  static const _topologyCachePrefix = 'topology_cache_';
+  static const _blueprintPrefix = 'topology_blueprint_';
   static const _monitorEnabledKey = 'monitor_enabled';
   static const _monitorIntervalKey = 'monitor_interval';
   static const _monitorCpuKey = 'monitor_cpu_threshold';
@@ -164,6 +166,39 @@ class AppStore {
       _webAppsKey,
       apps.map((a) => jsonEncode(a.toJson())).toList(),
     );
+  }
+
+  /// Cache peta arsitektur terakhir per server supaya bisa dibuka offline
+  /// dan dipakai sebagai pembanding saat SSH gagal.
+  Future<String?> loadTopologyCache(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('$_topologyCachePrefix$serverKey');
+  }
+
+  Future<void> saveTopologyCache(String serverKey, String json) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_topologyCachePrefix$serverKey', json);
+  }
+
+  Future<void> clearTopologyCache(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('$_topologyCachePrefix$serverKey');
+  }
+
+  /// Blueprint arsitektur yang diinginkan, disimpan per server.
+  Future<String?> loadBlueprint(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('$_blueprintPrefix$serverKey');
+  }
+
+  Future<void> saveBlueprint(String serverKey, String json) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_blueprintPrefix$serverKey', json);
+  }
+
+  Future<void> removeBlueprint(String serverKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('$_blueprintPrefix$serverKey');
   }
 
   Future<bool> loadDarkMode() async {
@@ -524,6 +559,7 @@ class AppStore {
         'profile': profile.toJson(),
         'services': services?.map((e) => e.toJson()).toList(),
         'webApps': webApps?.map((e) => e.toJson()).toList(),
+        'blueprint': await loadBlueprint(key),
       });
     }
     return {
@@ -568,6 +604,10 @@ class AppStore {
           .toList();
       if (services != null && services.isNotEmpty) {
         await saveDiscovery(key, services, webApps ?? const []);
+      }
+      final blueprint = raw['blueprint'];
+      if (blueprint is String && blueprint.isNotEmpty) {
+        await saveBlueprint(key, blueprint);
       }
     }
     await saveProfiles(profiles);

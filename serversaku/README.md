@@ -124,8 +124,11 @@ membulat, grid halus, dan mode gelap.
   cepat untuk membuka daftar pengingat.
 - **Peta Arsitektur otomatis** — diagram berlapis Internet → Domain → Nginx →
   Situs → Upstream/Container → Database dari data Nginx, penemuan web app,
-  Docker, dan layanan. Bisa di-zoom/geser, ketuk node untuk detail & aksi
-  cepat, lalu ekspor sebagai PNG.
+  Docker, dan layanan; mode **Semua Layanan** menambah seluruh port listening
+  (port sensitif yang terbuka ditandai), **Audit Keandalan** (SPOF, database
+  bersama, container mati, target proxy tanpa listener), **Blueprint vs
+  Realita**, **Paritas dua server**, serta ekspor **PNG / HTML interaktif** dan
+  "Tanya AI tentang peta". Bisa di-zoom/geser dan diketuk per node.
 - **Responsif tablet & foldable** — dock bawah di ponsel, rail samping di layar
   lebar, master-detail untuk daftar server (metrik + grafik riwayat) dan
   layanan (aksi + panel log), serta pintasan papan ketik (`Ctrl/Cmd+1..5`,

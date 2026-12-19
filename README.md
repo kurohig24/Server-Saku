@@ -74,7 +74,8 @@ setelah persetujuan pertama.
 - **Website Wizard (Nginx)**: reverse proxy, statis, atau PHP-FPM; deteksi socket PHP;
   SSL Let's Encrypt sekali ketuk.
 - **Peta Arsitektur otomatis**: Internet → Domain → Nginx → Situs → Upstream/Container → Database,
-  zoom/geser, detail node, ekspor PNG.
+  mode Semua Layanan (semua port listening), audit keandalan, blueprint vs realita, paritas
+  antar server, ekspor PNG/HTML interaktif, dan "Tanya AI tentang peta".
 - Domain & DNS tanpa SSH: A/AAAA/CNAME + propagasi Cloudflare/Google/AdGuard, TXT/MX,
   SPF/DKIM/DMARC, masa berlaku domain (RDAP), sertifikat TLS langsung dari perangkat.
 - SSL monitor & SSL otomatis (Certbot + redirect HTTPS + renew + timer).

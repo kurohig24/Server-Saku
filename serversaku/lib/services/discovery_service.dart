@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/models.dart';
+import '../data/topology_models.dart';
 import 'ssh_service.dart';
 
 class DiscoveredSetup {
@@ -23,7 +24,46 @@ class DiscoveryService {
   static const _opencodeStop = "pkill -f 'opencode serve' || true";
 
   /// Port yang listen di VPS (web app lokal dibuka lewat tunnel SSH).
-  static const _portsScan = 'ss -tulpn 2>/dev/null | grep LISTEN | head -120';
+  static const portsCommand =
+      'ss -tulpn 2>/dev/null | grep LISTEN | head -160';
+  static const _portsScan = portsCommand;
+
+  /// Parser murni baris `ss -tulpn` menjadi daftar socket listener.
+  /// Kolom: netid state recv-q send-q lokal peer [proses].
+  static List<PortListener> parseListeners(String portsRaw) {
+    final listeners = <PortListener>[];
+    final seen = <String>{};
+    for (final line in portsRaw.split('\n')) {
+      final parts = line.trim().split(RegExp(r'\s+'));
+      if (parts.length < 5 || !parts.contains('LISTEN')) continue;
+      final match = RegExp(r'^(\S+):(\d+)$').firstMatch(parts[4]);
+      if (match == null) continue;
+      var address = match.group(1)!;
+      if (address.startsWith('[') && address.endsWith(']')) {
+        address = address.substring(1, address.length - 1);
+      }
+      final port = int.tryParse(match.group(2)!) ?? 0;
+      if (port <= 0) continue;
+      final processRaw = parts.length >= 7 ? parts[6] : '';
+      final process =
+          RegExp(r'\("([^"]+)"').firstMatch(processRaw)?.group(1) ?? '';
+      final pid = int.tryParse(
+        RegExp(r'pid=(\d+)').firstMatch(processRaw)?.group(1) ?? '',
+      );
+      final key = '${parts[0]}|$address|$port';
+      if (!seen.add(key)) continue;
+      listeners.add(
+        PortListener(
+          protocol: parts[0],
+          address: address,
+          port: port,
+          process: process,
+          pid: pid,
+        ),
+      );
+    }
+    return listeners;
+  }
 
   /// Kumpulkan domain dari sumber yang umum dipakai VPS/panel:
   /// Nginx (aaPanel, CyberPanel, CloudPanel), Apache, LiteSpeed,
@@ -256,21 +296,12 @@ class DiscoveryService {
       );
     }
 
-    for (final line in portsRaw.split('\n')) {
-      final parts = line.trim().split(RegExp(r'\s+'));
-      if (parts.length < 6 || !parts.contains('LISTEN')) continue;
-      // Kolom `ss -tulpn`: netid state recv-q send-q LOCAL peer [process].
-      final address = parts[4];
-      final user = parts.length >= 7 ? parts[6] : '';
-      final m = RegExp(r'^(\S+):(\d+)$').firstMatch(address);
-      if (m == null) continue;
-      final host = m.group(1)!;
-      final port = int.tryParse(m.group(2)!) ?? 0;
+    for (final listener in parseListeners(portsRaw)) {
+      final port = listener.port;
       if (port < 1024 || _skipPorts.contains(port)) continue;
-      if (!_isLocalBind(host)) continue;
+      if (!_isLocalBind(listener.address)) continue;
       // Tanpa root, `ss` tidak selalu menampilkan nama proses.
-      final processName =
-          RegExp(r'\("([^"]+)"').firstMatch(user)?.group(1) ?? 'port';
+      final processName = listener.process.isEmpty ? 'port' : listener.process;
       if (seen.contains('port:$port')) continue;
       seen.add('port:$port');
       apps.add(

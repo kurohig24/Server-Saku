@@ -136,7 +136,29 @@ Setelan → **Widget**: status server di layar utama dan tile Quick Settings (An
 - Update sistem VPS, ganti password SSH, deteksi ulang server, catatan konteks AI per server.
 - Kunci aplikasi PIN, ekspor/impor konfigurasi terenkripsi.
 
-## 18. Donasi
+## 18. Peta Arsitektur
+
+Ops → **Peta Arsitektur** memetakan alur Internet → Domain → Nginx → Situs →
+Upstream/Container → Database langsung dari server.
+
+- **Web stack / Semua layanan** — mode kedua menambah seluruh port listening
+  dari `ss`, menandai port sensitif (MySQL, PostgreSQL, Redis, …) yang terbuka
+  ke publik, dan menghubungkannya ke container/database terkait.
+- **Audit Keandalan** — temuan kritis/peringatan/info: proxy tunggal, database
+  dipakai banyak app, container mati, target proxy tanpa listener. Ketuk temuan
+  untuk menyorot node terkait.
+- **Blueprint vs Realita** — tentukan arsitektur yang diharapkan (template atau
+  ambil dari peta), lalu bandingkan: node hilang ditampilkan sebagai ghost,
+  node tak terduga ditandai.
+- **Paritas** — bandingkan peta server ini dengan server lain (produksi vs
+  staging) untuk melihat node yang sama, berubah, atau hanya ada di satu sisi.
+- **Ekspor PNG / HTML interaktif** — HTML satu file bisa dibuka offline dan
+  dibagikan ke klien; detail teknis dan alamat server disembunyikan secara
+  default.
+- **Tanya AI** — kirim ringkasan peta (atau node tertentu) ke AI Copilot;
+  pertanyaan sudah terisi dan tinggal dikirim.
+
+## 19. Donasi
 
 Kalau ServerSaku membantumu: **Saweria** ([saweria.co/serversaku](https://saweria.co/serversaku))
 atau scan QRIS di layar **Tentang**. Terima kasih! 💛
