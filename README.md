@@ -62,6 +62,7 @@ tidak ada akun, dan tidak ada data yang dikirim ke server pengembang.
 - **Donasi** — tombol Saweria (`saweria.co/serversaku`) dan QRIS di layar Tentang.
 - **Personalisasi** — Material You dinamis, mode gelap (default untuk instalasi baru; preferensi lama tetap dihormati), bahasa Indonesia/Inggris, dock neobrutalis 5 tab + aksi cepat.
 - **Portabilitas** — ekspor/impor konfigurasi terenkripsi (AES-256-GCM + PBKDF2-SHA256).
+- **Baru di 1.18.1** — Splash screen lebih cepat: splash native tanpa bitmap penuh, inisialisasi notifikasi tidak menahan frame pertama, dan durasi minimum splash dipangkas.
 - **Baru di 1.18.0** — AI Ops: MCP Manager & Client, supervisi agen, pemakaian & biaya AI, skill & AGENTS.md, tugas agen terjadwal; mode gelap menjadi tema default.
 - **Baru di 1.17.0** — Peta Arsitektur otomatis yang bisa di-zoom dan diekspor PNG, fondasi responsif tablet/foldable dengan rail samping dan master-detail server & layanan, pintasan papan ketik, aksesibilitas, serta donasi Saweria di layar Tentang.
 - **1.16.0** — Website Wizard (statis/PHP/proxy + SSL + log per situs), deploy 12 aplikasi Docker Compose sekali ketuk, cek Domain & DNS tanpa SSH, pengingat perpanjangan VPS/domain/SSL, splash lebih cepat (maks. 6 detik), serta UI glassmorphism hangat.

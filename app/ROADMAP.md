@@ -273,6 +273,23 @@ dock mengambang, dan hub **Server Tools** di dashboard.
 - **Tanpa backend baru:** seluruh fitur di atas tetap local-first; tidak ada server tambahan.
 - **Rilis:** setiap fitur masuk changelog, screenshot baru, dan (bila perlu) update README.
 
+## Status implementasi v1.18.1 — splash & startup lebih cepat
+
+Perbaikan pengalaman cold start tanpa dependensi atau backend baru.
+Diverifikasi `flutter analyze` (tanpa error/warning baru) dan `flutter test`
+(**195 tes lulus**), lalu dibangun sebagai release APK/AAB.
+
+1. **Frame pertama lebih cepat** — `SystemChrome.setEnabledSystemUIMode` dan
+   `NotificationService.init()` tidak lagi di-await sebelum `runApp`; inisialisasi
+   notifikasi berjalan setelah frame pertama dan aksi notifikasi tetap ditangani.
+2. **Splash native ringan** — `launch_background` memakai warna solid `#0B4E78`,
+   bitmap `splash.png` 2.7 MB dihapus, dan splash sistem Android 12+ memakai
+   `splash_icon` dengan dukungan mode gelap `values-night-v31`.
+3. **Timing splash Flutter** — tampilan minimum 450 ms, animasi progress 800 ms,
+   fallback 4 detik, dan cakram kaca diisolasi dengan `RepaintBoundary`.
+4. **Notifikasi aman** — `show()` dan permintaan izin menunggu `init()` dengan
+   batas 2 detik sehingga tidak memblokir UI atau balapan inisialisasi.
+
 ## Status implementasi v1.18.0 — AI Ops & mode gelap default
 
 Semua fitur local-first lewat SSH, tetap gratis/open source, tanpa backend atau

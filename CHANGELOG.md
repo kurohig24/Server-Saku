@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.1 (40) — 2026-12-19
+
+- **Splash & startup lebih cepat** — inisialisasi UI mode dan plugin notifikasi tidak lagi menahan frame pertama; notifikasi tetap diproses setelah UI tampil.
+- Splash native tidak lagi mendekode bitmap penuh 1080×2340 (2.7 MB); latar solid `#0B4E78`, ikon splash sistem Android 12+ dipertahankan, dan mode gelap `values-night-v31` ditambahkan.
+- Durasi splash Flutter dipercepat: minimum 450 ms (dari 1200 ms), progress 800 ms, fallback 4 detik (dari 6 detik), dengan `RepaintBoundary` untuk cakram kaca.
+- 195 tes lulus; `flutter analyze` tanpa error/warning baru.
+
 ## 1.18.0 (39) — 2026-12-19
 
 - **AI Ops** — pusat kendali baru di menu Ops yang menyatukan enam layar lokal-first lewat SSH.

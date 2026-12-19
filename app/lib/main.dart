@@ -64,12 +64,12 @@ import 'state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setEnabledSystemUIMode(
-    SystemUiMode.edgeToEdge,
-  ).timeout(const Duration(seconds: 2), onTimeout: () {});
-  await NotificationService.init().timeout(
-    const Duration(seconds: 2),
-    onTimeout: () {},
+  // Jangan tahan frame pertama dengan inisialisasi plugin. Keduanya cukup
+  // dikirim tanpa ditunggu; inisialisasi notifikasi berjalan setelah UI tampil.
+  unawaited(
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.edgeToEdge,
+    ).catchError((_) {}),
   );
 
   /// Kalau ada error build, tampilkan di layar supaya tidak cuma putih.
@@ -127,9 +127,14 @@ class _AppViewState extends State<AppView> {
   void initState() {
     super.initState();
     NotificationService.actionTick.addListener(_onNotificationAction);
-    // Notifikasi yang membuka aplikasi sudah mengisi pendingAction sebelum
-    // runApp; ambil setelah frame pertama.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Inisialisasi notifikasi setelah frame pertama; kalau aplikasi dibuka
+    // dari notifikasi, aksinya diambil setelah plugin siap.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await NotificationService.init().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () {},
+      );
+      if (!mounted) return;
       _onNotificationAction();
     });
     // Minta izin notifikasi setelah UI tampil supaya tidak menahan splash.
@@ -285,13 +290,13 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  static const _minDisplay = Duration(milliseconds: 1200);
-  static const _maxWait = Duration(seconds: 6);
+  static const _minDisplay = Duration(milliseconds: 450);
+  static const _maxWait = Duration(seconds: 4);
 
   late final DateTime _startedAt = DateTime.now();
   late final AnimationController _progress = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1300),
+    duration: const Duration(milliseconds: 800),
   );
   late final Future<bool> _pinFuture;
   AppState? _state;
@@ -310,7 +315,7 @@ class _SplashScreenState extends State<SplashScreen>
     // "penuh tapi masih menunggu".
     _progress.animateTo(
       0.92,
-      duration: const Duration(milliseconds: 1300),
+      duration: const Duration(milliseconds: 800),
       curve: Curves.easeOutCubic,
     );
     _deadline = Timer(_maxWait, () {
@@ -359,7 +364,7 @@ class _SplashScreenState extends State<SplashScreen>
     _deadline?.cancel();
     try {
       await _progress
-          .animateTo(1, duration: const Duration(milliseconds: 160))
+          .animateTo(1, duration: const Duration(milliseconds: 180))
           .orCancel;
     } catch (_) {
       return;

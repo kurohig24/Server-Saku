@@ -139,7 +139,7 @@ membulat, grid halus, dan mode gelap.
   (`saweria.co/serversaku`) atau scan QRIS langsung dari layar Tentang.
 - **UI** — glassmorphism hangat: kartu kaca lembut, gradien, sudut besar,
   Bricolage Grotesque + DM Sans, dock mengambang, ikon launcher kucing oren,
-  splash baru yang cepat (maks. 6 detik), dan mode gelap (default untuk
+  splash baru yang lebih cepat (tanpa bitmap penuh, fallback 4 detik), dan mode gelap (default untuk
   instalasi baru; preferensi lama tetap dihormati). Tersedia 12 preset
   tema, termasuk Kali Linux, AA Panel, Naruto, One Piece, Black Clover, Waifu.
 

@@ -31,7 +31,7 @@ class SplashView extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _SplashDisc(colors: c),
+                        RepaintBoundary(child: _SplashDisc(colors: c)),
                         const SizedBox(height: 18),
                         // Jarak optis disc→wordmark di mock sedikit lebih
                         // lega; geser teksnya saja agar cakram tetap di

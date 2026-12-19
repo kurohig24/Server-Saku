@@ -72,6 +72,7 @@ class NotificationService {
   static Future<void> requestPermission() async {
     if (!Platform.isAndroid) return;
     try {
+      await init().timeout(const Duration(seconds: 2), onTimeout: () {});
       await _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -207,7 +208,7 @@ class NotificationService {
     String kind = 'general',
     String? unit,
   }) async {
-    if (!_initialized) await init();
+    await init().timeout(const Duration(seconds: 2), onTimeout: () {});
     final key = '$id|$title';
     final last = _recent[key];
     final now = DateTime.now();

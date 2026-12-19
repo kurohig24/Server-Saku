@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Latar solid saja: bitmap penuh 2.7 MB membuat splash native lambat
+         didekode saat cold start. Splash Flutter menggambar logo lengkap. -->
     <item android:drawable="@color/splash_bg" />
-    <item>
-        <bitmap
-            android:gravity="fill"
-            android:src="@drawable/splash" />
-    </item>
 </layer-list>
