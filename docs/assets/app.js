@@ -250,6 +250,74 @@
       .catch(function () {});
   }
 
+  /* ---------- Statistik GitHub (bintang, fork, unduhan) ---------- */
+
+  var statNodes = document.querySelectorAll("[data-stat]");
+
+  function formatCount(value) {
+    if (value < 1000) return String(value);
+    try {
+      return new Intl.NumberFormat(lang === "en" ? "en" : "id", {
+        notation: "compact",
+        maximumFractionDigits: 1,
+      }).format(value);
+    } catch (e) {
+      return String(value);
+    }
+  }
+
+  function setStat(name, value) {
+    document.querySelectorAll('[data-stat="' + name + '"]').forEach(function (el) {
+      if (reduceMotion.matches || value === 0) {
+        el.textContent = formatCount(value);
+        return;
+      }
+      var started = performance.now();
+      var duration = 900;
+      function tick(now) {
+        var t = Math.min(1, (now - started) / duration);
+        var eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = formatCount(Math.round(value * eased));
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  if (repo && statNodes.length) {
+    fetch("https://api.github.com/repos/" + repo, {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (data) {
+        if (!data) return;
+        setStat("stars", data.stargazers_count || 0);
+        setStat("forks", data.forks_count || 0);
+      })
+      .catch(function () {});
+
+    // Total unduhan = jumlah download_count semua aset di semua rilis.
+    fetch("https://api.github.com/repos/" + repo + "/releases?per_page=100", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (releases) {
+        if (!Array.isArray(releases)) return;
+        var total = 0;
+        releases.forEach(function (release) {
+          (release.assets || []).forEach(function (asset) {
+            total += asset.download_count || 0;
+          });
+        });
+        setStat("downloads", total);
+      })
+      .catch(function () {});
+  }
+
   /* ---------- ABI picker ---------- */
 
   var abiButtons = document.querySelectorAll("[data-abi-pick]");

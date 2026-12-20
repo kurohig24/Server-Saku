@@ -1266,6 +1266,60 @@ section {
   font-size: 15px;
 }
 
+/* ---------- Statistik GitHub ---------- */
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+.stat svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink3);
+  flex: none;
+}
+.stat b {
+  font-family: var(--display);
+  font-size: 23px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.stat-accent {
+  background: color-mix(in srgb, var(--lime) 38%, var(--card));
+  border-color: color-mix(in srgb, var(--lime) 65%, var(--ink));
+}
+.stat-link {
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink2);
+  border-style: dashed;
+  border-color: var(--line-strong);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.stat-link:hover {
+  color: var(--ink);
+  border-color: var(--ink3);
+}
+
 /* ---------- Sub-halaman ---------- */
 
 .page-hero {
