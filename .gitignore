@@ -34,7 +34,7 @@ uploads/
 # README & .gitignore. Semua proyek lain di workspace lokal diabaikan.
 /*
 !/serversaku/
-!/site/
+!/docs/
 !/.github/
 !/README.md
 !/.gitignore

@@ -1,12 +1,12 @@
 # Situs ServerSaku
 
 Situs statis promosi & informasi: HTML + CSS + JS vanilla, tanpa build step.
-Di-deploy ke GitHub Pages lewat `.github/workflows/pages.yml` saat folder ini berubah.
+Di-deploy ke GitHub Pages langsung dari folder `docs/` di branch `main`.
 
 ## Struktur
 
 ```
-site/
+docs/
 ├── index.html        landing (ID)
 ├── pasang.html       panduan pasang + pemilih ABI + checksum
 ├── privasi.html      kebijakan privasi
@@ -31,15 +31,15 @@ cd serversaku
 
 # Demo peta + jembatan misi → /tmp/opencode/site-demo/peta.html
 flutter test test/preview/site_demo_export_test.dart
-cp /tmp/opencode/site-demo/peta.html ../site/demo/peta.html
+cp /tmp/opencode/site-demo/peta.html ../docs/demo/peta.html
 
 # Screenshot layar (terang) → /tmp/opencode/site-shots
 flutter test test/preview/site_shots_test.dart
-cp /tmp/opencode/site-shots/*.png ../site/assets/shots/
+cp /tmp/opencode/site-shots/*.png ../docs/assets/shots/
 
 # Gambar OG 1200×630 → /tmp/opencode/site-og/og.png
 flutter test test/preview/site_og_export_test.dart
-cp /tmp/opencode/site-og/og.png ../site/assets/og.png
+cp /tmp/opencode/site-og/og.png ../docs/assets/og.png
 ```
 
 Font disalin dari `serversaku/assets/fonts`.
@@ -56,9 +56,12 @@ Font disalin dari `serversaku/assets/fonts`.
 
 ## Deploy
 
-1. Repo → Settings → Pages → Source: **GitHub Actions** (sekali saja).
-2. Push perubahan di `site/` ke `main`; workflow `Deploy site` mengunggah dan menerbitkan.
+1. Repo → Settings → Pages → Source: **Deploy from a branch**, branch `main`, folder **/docs**
+   (sekali saja; bisa juga lewat API `POST /repos/{owner}/{repo}/pages`).
+2. Push perubahan di `docs/` ke `main`; GitHub Pages menerbitkannya otomatis.
 3. URL: <https://kurohig24.github.io/Server-Saku/>.
+
+`.nojekyll` disertakan supaya GitHub Pages menyajikan file apa adanya tanpa proses Jekyll.
 
 ## Prinsip
 
