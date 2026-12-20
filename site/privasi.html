@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privasi — ServerSaku</title>
+<meta name="description" content="Kebijakan privasi ServerSaku: tanpa backend, kredensial di Android Keystore, data lokal, dan satu skrip analytics tanpa cookie untuk situs ini.">
+<link rel="canonical" href="https://kurohig24.github.io/Server-Saku/privasi.html">
+<link rel="alternate" hreflang="id" href="https://kurohig24.github.io/Server-Saku/privasi.html">
+<link rel="alternate" hreflang="en" href="https://kurohig24.github.io/Server-Saku/en/privasi.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Privasi — ServerSaku">
+<meta property="og:url" content="https://kurohig24.github.io/Server-Saku/privasi.html">
+<meta property="og:image" content="https://kurohig24.github.io/Server-Saku/assets/og.png">
+<meta name="theme-color" content="#F3EEE3">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<script>
+  document.documentElement.classList.add('js');
+  try {
+    if (localStorage.getItem('ss-theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<div class="progress" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="ServerSaku, beranda">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#111522" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+      </span>
+      ServerSaku
+    </a>
+    <nav class="site-nav" aria-label="Navigasi utama">
+      <a href="index.html">Beranda</a>
+      <a href="index.html#fitur">Fitur</a>
+      <a href="pasang.html">Pasang</a>
+      <a href="privasi.html" aria-current="page">Privasi</a>
+      <a href="changelog.html">Changelog</a>
+    </nav>
+    <div class="header-tools">
+      <span class="lang-switch" aria-label="Bahasa">
+        <span class="on" aria-current="true">ID</span>
+        <a href="en/privasi.html" hreflang="en" lang="en">EN</a>
+      </span>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Ganti tema terang/gelap" aria-pressed="false">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap page-hero">
+    <span class="eyebrow">Privasi</span>
+    <h1>Data tetap di perangkatmu.</h1>
+    <p>Ringkas dan jujur: apa yang disimpan aplikasi, apa yang tidak pernah dikirim, dan satu hal kecil di situs ini.</p>
+  </div>
+
+  <div class="wrap">
+    <div class="prose">
+      <h2>Aplikasi Android</h2>
+      <ul>
+        <li><strong>Tanpa backend.</strong> ServerSaku tidak punya server milik pengembang. Koneksi SSH berjalan langsung dari perangkatmu ke VPS-mu.</li>
+        <li><strong>Kredensial</strong> (password, private key) disimpan terenkripsi di Android Keystore, bukan di file biasa.</li>
+        <li><strong>Konfigurasi dan data</strong> (profil server, daftar layanan, cache peta, riwayat chat) disimpan lokal di perangkat. Ekspor konfigurasi memakai AES-256-GCM dengan passphrase-mu sendiri.</li>
+        <li><strong>AI Copilot</strong> hanya mengirim konteks ke penyedia AI jika kamu memasang API key sendiri; redaksi rahasia berjalan sebelum permintaan dikirim.</li>
+        <li><strong>Tanpa iklan, tanpa pelacakan, tanpa akun.</strong> Tidak ada SDK analytics di aplikasi.</li>
+      </ul>
+
+      <h2>Situs web ini</h2>
+      <p>Halaman yang sedang kamu baca adalah situs statis di GitHub Pages. Tidak ada cookie, form, atau login.</p>
+      <ul>
+        <li><strong>Analytics:</strong> GoatCounter dipakai untuk menghitung kunjungan agregat. Tanpa cookie, tanpa sidik jari perangkat, dan menghormati Do Not Track. Yang terlihat hanya jumlah kunjungan dan halaman yang dibuka, bukan identitas pengunjung.</li>
+        <li><strong>Font:</strong> dimuat dari situs ini sendiri, bukan dari Google Fonts.</li>
+        <li><strong>GitHub API:</strong> nomor versi dan tautan unduhan diambil langsung dari GitHub Releases saat halaman dibuka.</li>
+        <li><strong>GitHub Pages</strong> sebagai hosting bisa mencatat log akses standar (alamat IP) sesuai kebijakan GitHub.</li>
+      </ul>
+
+      <h2>Yang kamu kendalikan</h2>
+      <ul>
+        <li>Hapus profil server kapan saja di aplikasi; kredensialnya ikut terhapus dari Keystore.</li>
+        <li>Ekspor cadangan terenkripsi sebelum mengganti perangkat.</li>
+        <li>Matikan JavaScript di browser jika ingin situs ini tanpa analytics sama sekali.</li>
+      </ul>
+
+      <h2>Pertanyaan</h2>
+      <p>Buka issue di <a href="https://github.com/kurohig24/Server-Saku" rel="noopener">GitHub</a>. Kode sumbernya terbuka (MIT), jadi klaim di halaman ini bisa kamu periksa sendiri.</p>
+      <p class="hero-note">Terakhir diperbarui: Desember 2026.</p>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-inner">
+      <a class="brand" href="index.html" style="font-size:16px">
+        <span class="brand-mark" style="width:26px;height:26px;border-radius:8px" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#111522" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+        </span>
+        ServerSaku
+      </a>
+      <nav class="footer-links" aria-label="Tautan footer">
+        <a href="https://github.com/kurohig24/Server-Saku" rel="noopener">GitHub</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="pasang.html">Pasang</a>
+        <a href="https://saweria.co/serversaku" rel="noopener">Saweria</a>
+      </nav>
+    </div>
+    <p class="footer-meta">MIT © Sahrul Adami · Dibuat dengan Flutter · Tidak ada akun, tidak ada langganan.</p>
+  </div>
+</footer>
+
+<script src="assets/app.js" defer></script>
+<script data-goatcounter="https://serversaku.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

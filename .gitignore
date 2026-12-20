@@ -30,9 +30,11 @@ uploads/
 *.sln
 *.sw?
 
-# Repo ini hanya berisi folder serversaku (+ README & .gitignore).
-# Semua proyek lain di workspace lokal diabaikan.
+# Repo ini hanya berisi folder serversaku, situs statis, workflows,
+# README & .gitignore. Semua proyek lain di workspace lokal diabaikan.
 /*
 !/serversaku/
+!/site/
+!/.github/
 !/README.md
 !/.gitignore

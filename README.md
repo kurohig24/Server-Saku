@@ -13,12 +13,13 @@
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white">
   <img alt="Dart" src="https://img.shields.io/badge/Dart-3.10-0175C2?logo=dart&logoColor=white">
   <img alt="Android" src="https://img.shields.io/badge/Android-API%2024%2B-3DDC84?logo=android&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/versi-1.18.1-C9FF4A">
+  <img alt="Version" src="https://img.shields.io/badge/versi-1.20.0-C9FF4A">
   <img alt="License" src="https://img.shields.io/badge/lisensi-MIT-yellow">
   <img alt="Gratis" src="https://img.shields.io/badge/harga-gratis-success">
 </p>
 
 <p align="center">
+  <a href="https://kurohig24.github.io/Server-Saku/">Situs</a> ·
   <a href="#-fitur">Fitur</a> ·
   <a href="#-tampilan">Tampilan</a> ·
   <a href="#-instalasi">Instalasi</a> ·

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kurohig24.github.io/Server-Saku/sitemap.xml

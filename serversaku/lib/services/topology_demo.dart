@@ -182,7 +182,7 @@ abstract final class TopologyDemo {
         if (all) const TopologyEdge(from: 'db:mysql', to: 'port:3306'),
       ],
       generatedAt: DateTime(2026, 12, 20, 9, 30),
-      serverKey: 'demo:ngopi.example.com',
+      serverKey: 'ngopi.example.com',
       serverLabel: serverLabel,
       viewMode: mode,
     );
