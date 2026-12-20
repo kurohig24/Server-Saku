@@ -34,6 +34,13 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage('assets/icon/cat.png'),
+        tester.element(find.byType(_OgCard)),
+      );
+    });
+    await tester.pump();
 
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(const ValueKey('og')),
@@ -41,10 +48,9 @@ void main() {
     await tester.runAsync(() async {
       final image = await boundary.toImage(pixelRatio: 1);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      final dir = Directory('/tmp/opencode/site-og')..createSync(recursive: true);
-      File(
-        '${dir.path}/og.png',
-      ).writeAsBytesSync(bytes!.buffer.asUint8List());
+      final dir = Directory('/tmp/opencode/site-og')
+        ..createSync(recursive: true);
+      File('${dir.path}/og.png').writeAsBytesSync(bytes!.buffer.asUint8List());
       debugPrint('og: wrote og.png (${image.width}x${image.height})');
       image.dispose();
     });
@@ -89,29 +95,12 @@ class _OgCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [
-                                  Glass.lime,
-                                  Color(0xFF9BE63A),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: Glass.ink,
-                                width: 2.4,
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.terminal_rounded,
-                              color: Glass.ink,
-                              size: 26,
-                            ),
+                          Image.asset(
+                            'assets/icon/cat.png',
+                            width: 58,
+                            height: 58,
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 12),
                           Text(
                             'ServerSaku',
                             style: GlassText.display(30, color: Glass.ink),
@@ -173,9 +162,7 @@ class _OgCard extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      gradient: RadialGradient(
-        colors: [color, color.withValues(alpha: 0)],
-      ),
+      gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
     ),
   );
 
@@ -231,7 +218,11 @@ class _OgCard extends StatelessWidget {
                 const SizedBox(width: 9),
                 Text(
                   'server-01',
-                  style: GlassText.body(16, weight: FontWeight.w700),
+                  style: GlassText.body(
+                    16,
+                    weight: FontWeight.w700,
+                    color: Glass.ink,
+                  ),
                 ),
                 const Spacer(),
                 Container(
@@ -245,7 +236,11 @@ class _OgCard extends StatelessWidget {
                   ),
                   child: Text(
                     'online',
-                    style: GlassText.body(11, weight: FontWeight.w700),
+                    style: GlassText.body(
+                      11,
+                      weight: FontWeight.w700,
+                      color: Glass.ink,
+                    ),
                   ),
                 ),
               ],
@@ -317,7 +312,11 @@ class _OgCard extends StatelessWidget {
           child: Text(
             text,
             textAlign: TextAlign.right,
-            style: GlassText.body(12, weight: FontWeight.w700),
+            style: GlassText.body(
+              12,
+              weight: FontWeight.w700,
+              color: Glass.ink,
+            ),
           ),
         ),
       ],

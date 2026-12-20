@@ -9,14 +9,17 @@ Di-deploy ke GitHub Pages langsung dari folder `docs/` di branch `main`.
 docs/
 ├── index.html        landing (ID)
 ├── pasang.html       panduan pasang + pemilih ABI + checksum
+├── donasi.html       Saweria + QRIS
+├── tentang.html      info aplikasi, tautan, kredit
 ├── privasi.html      kebijakan privasi
 ├── changelog.html    rilis (ditarik dari GitHub API)
-├── en/               versi Inggris dari keempat halaman
+├── en/               versi Inggris dari kelima halaman
 ├── demo/peta.html    Peta Arsitektur contoh (dihasilkan, jangan diedit manual)
 └── assets/
     ├── styles.css    token kaca + tema terang/gelap
     ├── app.js        tema, tab, misi demo, rilis, ABI, salin
-    ├── icon.svg      favicon
+    ├── cat*.png      ikon kucing (merek + favicon)
+    ├── qris.png      kode QRIS halaman donasi
     ├── og.png        gambar pratinjau sosial 1200×630
     ├── fonts/        Bricolage Grotesque + DM Sans (OFL)
     └── shots/        screenshot aplikasi (dihasilkan dari preview test)
