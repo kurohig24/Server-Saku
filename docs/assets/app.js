@@ -47,6 +47,39 @@
     );
   }
 
+  /* ---------- Menu navigasi mobile ---------- */
+
+  var navToggle = document.querySelector("[data-nav-toggle]");
+  var siteNav = document.getElementById("site-nav");
+  if (navToggle && siteNav) {
+    var setNav = function (open) {
+      navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      siteNav.classList.toggle("open", open);
+    };
+    navToggle.addEventListener("click", function (event) {
+      event.stopPropagation();
+      setNav(navToggle.getAttribute("aria-expanded") !== "true");
+    });
+    siteNav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        setNav(false);
+      });
+    });
+    document.addEventListener("click", function (event) {
+      if (!siteNav.contains(event.target) && !navToggle.contains(event.target)) {
+        setNav(false);
+      }
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") setNav(false);
+    });
+    var desktop = window.matchMedia("(min-width: 761px)");
+    var onBreakpoint = function () {
+      if (desktop.matches) setNav(false);
+    };
+    if (desktop.addEventListener) desktop.addEventListener("change", onBreakpoint);
+  }
+
   /* ---------- Header + progress scroll ---------- */
 
   var header = document.querySelector(".site-header");

@@ -500,12 +500,12 @@ function apply() {
 }
 
 function fit() {
-  const rect = svg.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  scale = Math.min(rect.width / CANVAS.width, rect.height / CANVAS.height) * 0.94;
-  scale = Math.max(0.2, Math.min(3, scale));
-  tx = (rect.width - CANVAS.width * scale) / 2;
-  ty = (rect.height - CANVAS.height * scale) / 2;
+  // Transform berjalan di satuan viewBox, dan viewBox sudah sama dengan
+  // kanvas: "pas" berarti kembali ke identitas. SVG sendiri yang menyesuaikan
+  // ukuran layar lewat preserveAspectRatio.
+  scale = 1;
+  tx = 0;
+  ty = 0;
   apply();
 }
 
