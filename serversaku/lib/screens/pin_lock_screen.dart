@@ -76,9 +76,10 @@ class _PinLockScreenState extends State<PinLockScreen> {
       return;
     }
     final state = context.read<AppState>();
-    Navigator.of(
-      context,
-    ).pushReplacementNamed(state.isConnected ? '/home' : '/connect');
+    final target = (!state.onboardingDone && state.profile == null)
+        ? '/onboarding'
+        : (state.isConnected ? '/home' : '/connect');
+    Navigator.of(context).pushReplacementNamed(target);
   }
 
   @override

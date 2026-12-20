@@ -34,6 +34,7 @@ import 'screens/doctor_screen.dart';
 import 'screens/domain_dns_screen.dart';
 import 'screens/hermes_chat_screen.dart';
 import 'screens/monitoring_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/security_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/ssl_auto_screen.dart';
@@ -249,6 +250,7 @@ class _AppViewState extends State<AppView> {
       initialRoute: '/',
       routes: {
         '/': (_) => const SplashScreen(),
+        '/onboarding': (_) => const OnboardingScreen(),
         '/connect': (_) => const ConnectScreen(),
         '/home': (_) => const MainShell(),
         '/ai': (_) => const MainShell(initialIndex: 4),
@@ -323,17 +325,38 @@ class _SplashInfo {
     required this.ready,
     required this.connected,
     required this.pendingRoute,
+    required this.onboardingDone,
+    required this.hasProfile,
   });
 
   final bool ready;
   final bool connected;
   final String? pendingRoute;
+  final bool onboardingDone;
+  final bool hasProfile;
+}
+
+/// Rute tujuan setelah splash/ PIN. Fungsi murni supaya mudah dites.
+String splashTarget({
+  required bool locked,
+  required bool ready,
+  required bool onboardingDone,
+  required bool hasProfile,
+  required bool connected,
+  String? pendingRoute,
+}) {
+  if (locked) return '/pin';
+  if (!ready) return '/connect';
+  if (!onboardingDone && !hasProfile) return '/onboarding';
+  return connected ? (pendingRoute ?? '/home') : '/connect';
 }
 
 _SplashInfo _splashInfoOf(AppState state) => _SplashInfo(
   ready: state.ready,
   connected: state.isConnected,
   pendingRoute: state.pendingRoute,
+  onboardingDone: state.onboardingDone,
+  hasProfile: state.profile != null,
 );
 
 class _SplashScreenState extends State<SplashScreen>
@@ -429,11 +452,14 @@ class _SplashScreenState extends State<SplashScreen>
     }
     if (!mounted || _navigated) return;
     _navigated = true;
-    final target = locked
-        ? '/pin'
-        : !state.ready
-        ? '/connect'
-        : (state.connected ? (state.pendingRoute ?? '/home') : '/connect');
+    final target = splashTarget(
+      locked: locked,
+      ready: state.ready,
+      onboardingDone: state.onboardingDone,
+      hasProfile: state.hasProfile,
+      connected: state.connected,
+      pendingRoute: state.pendingRoute,
+    );
     context.read<AppState>().pendingRoute = null;
     Navigator.of(context).pushReplacementNamed(target);
   }
@@ -446,6 +472,8 @@ class _SplashScreenState extends State<SplashScreen>
         ready: s.ready,
         connected: s.isConnected,
         pendingRoute: s.pendingRoute,
+        onboardingDone: s.onboardingDone,
+        hasProfile: s.profile != null,
       ),
     );
     _state = context.read<AppState>();

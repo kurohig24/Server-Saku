@@ -20,6 +20,7 @@ import '../data/topology_models.dart';
 import '../services/topology_ai_context.dart';
 import '../services/topology_audit.dart';
 import '../services/topology_blueprint.dart';
+import '../services/topology_demo.dart';
 import '../services/topology_html_exporter.dart';
 import '../services/topology_service.dart';
 import '../state/app_state.dart';
@@ -36,7 +37,11 @@ import 'web_apps_screen.dart';
 /// Upstream/Container → Database. Bisa di-zoom/geser, diketuk per node, dan
 /// diekspor sebagai PNG.
 class ArchitectureMapScreen extends StatefulWidget {
-  const ArchitectureMapScreen({super.key});
+  const ArchitectureMapScreen({super.key, this.demo = false});
+
+  /// Mode contoh: memakai graf fiktif tanpa SSH supaya pengguna baru bisa
+  /// mencoba peta sebelum punya server. Aksi yang butuh koneksi dinonaktifkan.
+  final bool demo;
 
   @override
   State<ArchitectureMapScreen> createState() => _ArchitectureMapScreenState();
@@ -64,8 +69,29 @@ class _ArchitectureMapScreenState extends State<ArchitectureMapScreen> {
   @override
   void initState() {
     super.initState();
-    _loadBlueprint();
-    _load();
+    if (widget.demo) {
+      _viewMode = TopologyViewMode.all;
+      _serverKey = 'demo';
+      _sources = const TopologySources(listeners: TopologyDemo.listeners);
+      _loadDemo();
+    } else {
+      _loadBlueprint();
+      _load();
+    }
+  }
+
+  /// Isi peta dari graf contoh; tidak menyentuh SSH maupun cache server.
+  void _loadDemo() {
+    final graph = TopologyDemo.graph(_viewMode);
+    _applyGraph(graph);
+    _loading = false;
+    _error = null;
+    _fromCache = false;
+    // Setelah frame pertama, pusatkan seluruh graf supaya pengguna baru
+    // langsung melihat alurnya utuh, bukan hanya node paling kiri.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fitToScreen();
+    });
   }
 
   @override
@@ -91,6 +117,10 @@ class _ArchitectureMapScreenState extends State<ArchitectureMapScreen> {
   }
 
   Future<void> _load() async {
+    if (widget.demo) {
+      setState(_loadDemo);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -240,9 +270,7 @@ class _ArchitectureMapScreenState extends State<ArchitectureMapScreen> {
     String two(int value) => value.toString().padLeft(2, '0');
     final now = DateTime.now();
     final sameDay =
-        now.year == time.year &&
-        now.month == time.month &&
-        now.day == time.day;
+        now.year == time.year && now.month == time.month && now.day == time.day;
     final clock = '${two(time.hour)}:${two(time.minute)}';
     return sameDay ? clock : '${two(time.day)}/${two(time.month)} $clock';
   }
@@ -538,13 +566,11 @@ class _ArchitectureMapScreenState extends State<ArchitectureMapScreen> {
           children: [
             for (final key in const ['explain', 'spof', 'improve'])
               ListTile(
-                leading: Icon(
-                  switch (key) {
-                    'explain' => Icons.school_rounded,
-                    'spof' => Icons.health_and_safety_rounded,
-                    _ => Icons.build_circle_rounded,
-                  },
-                ),
+                leading: Icon(switch (key) {
+                  'explain' => Icons.school_rounded,
+                  'spof' => Icons.health_and_safety_rounded,
+                  _ => Icons.build_circle_rounded,
+                }),
                 title: Text(L10n.t('topo.aiPrompt.$key')),
                 onTap: () => Navigator.pop(ctx, key),
               ),
@@ -864,12 +890,12 @@ class _ArchitectureMapScreenState extends State<ArchitectureMapScreen> {
         actions: [
           IconButton(
             tooltip: L10n.t('topo.aiMap'),
-            onPressed: graph == null ? null : _openAiMenu,
+            onPressed: graph == null || widget.demo ? null : _openAiMenu,
             icon: const Icon(Icons.auto_awesome_rounded),
           ),
           IconButton(
             tooltip: L10n.t('common.refresh'),
-            onPressed: _loading ? null : _load,
+            onPressed: widget.demo || _loading ? null : _load,
             icon: const Icon(Icons.refresh_rounded),
           ),
           PopupMenuButton<String>(
@@ -918,6 +944,50 @@ class _ArchitectureMapScreenState extends State<ArchitectureMapScreen> {
               title: L10n.t('topo.title'),
               subtitle: L10n.t('topo.subtitle'),
             ),
+            if (widget.demo) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                decoration: BoxDecoration(
+                  color: Palette.tangerine.withValues(
+                    alpha: context.isDark ? 0.16 : 0.10,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Palette.tangerine.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.science_rounded,
+                      size: 18,
+                      color: Palette.tangerineDeep,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        L10n.t('demo.banner'),
+                        style: context.theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.tonal(
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).pushReplacementNamed('/connect'),
+                      child: Text(L10n.t('demo.connect')),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -943,12 +1013,14 @@ class _ArchitectureMapScreenState extends State<ArchitectureMapScreen> {
                 ActionChip(
                   avatar: const Icon(Icons.architecture_rounded, size: 16),
                   label: Text(L10n.t('topo.blueprint')),
-                  onPressed: graph == null ? null : _openBlueprintMenu,
+                  onPressed: graph == null || widget.demo
+                      ? null
+                      : _openBlueprintMenu,
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.compare_arrows_rounded, size: 16),
                   label: Text(L10n.t('topo.parity')),
-                  onPressed: graph == null ? null : _openParity,
+                  onPressed: graph == null || widget.demo ? null : _openParity,
                 ),
               ],
             ),
@@ -1282,12 +1354,12 @@ class _NodeCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                color: ghost
-                    ? c.glassTop.withValues(alpha: 0.4)
-                    : null,
+                color: ghost ? c.glassTop.withValues(alpha: 0.4) : null,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: color.withValues(alpha: ghost ? 0.5 : (c.isDark ? 0.48 : 0.38)),
+                  color: color.withValues(
+                    alpha: ghost ? 0.5 : (c.isDark ? 0.48 : 0.38),
+                  ),
                   width: ghost ? 1.6 : 1.2,
                 ),
               ),
@@ -1444,13 +1516,10 @@ class _EdgePainter extends CustomPainter {
       if (from == null || to == null) continue;
       final active =
           highlighted == null ||
-          (highlighted!.contains(edge.from) &&
-              highlighted!.contains(edge.to));
+          (highlighted!.contains(edge.from) && highlighted!.contains(edge.to));
       final base = colors.isDark ? 0.58 : 0.42;
       line.color = colors.fg3.withValues(alpha: base * (active ? 1 : 0.16));
-      fill.color = colors.fg3.withValues(
-        alpha: 0.68 * (active ? 1 : 0.16),
-      );
+      fill.color = colors.fg3.withValues(alpha: 0.68 * (active ? 1 : 0.16));
       Offset start;
       Offset end;
       Offset c1;

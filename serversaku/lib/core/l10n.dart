@@ -40,6 +40,60 @@ abstract final class L10n {
     'nav.files': ('File', 'Files'),
     'nav.ai': ('AI', 'AI'),
     'nav.settings': ('Setelan', 'Settings'),
+    // Orientasi pertama kali
+    'onboarding.skip': ('Lewati', 'Skip'),
+    'onboarding.next': ('Lanjut', 'Next'),
+    'onboarding.done': ('Selesai', 'Done'),
+    'onboarding.connect': ('Hubungkan server', 'Connect a server'),
+    'onboarding.eyebrow': ('Panduan singkat', 'Quick tour'),
+    'onboarding.title1': (
+      'Kelola VPS dari HP',
+      'Manage your VPS from your phone',
+    ),
+    'onboarding.body1': (
+      'SSH, Docker, Nginx, dan file manager dalam satu aplikasi. Tanpa laptop, '
+          'tanpa langganan.',
+      'SSH, Docker, Nginx and a file manager in one app. No laptop, '
+          'no subscription.',
+    ),
+    'onboarding.title2': ('Yang bisa kamu lakukan', 'What you can do'),
+    'onboarding.body2': (
+      'Semua fitur berjalan dari perangkatmu, terhubung ke server lewat SSH.',
+      'Everything runs from your device, connected to your server over SSH.',
+    ),
+    'onboarding.title3': ('Aman, lokal, gratis', 'Safe, local, free'),
+    'onboarding.body3': (
+      'Kredensial dan data tetap di perangkatmu, bukan di server kami.',
+      'Credentials and data stay on your device, not on our servers.',
+    ),
+    'onboarding.trust1': ('Kredensial aman', 'Credentials stay safe'),
+    'onboarding.trust1Sub': (
+      'Password & key di Android Keystore',
+      'Passwords & keys in Android Keystore',
+    ),
+    'onboarding.trust2': ('Data di perangkat', 'Data on your device'),
+    'onboarding.trust2Sub': (
+      'Tersimpan lokal, bukan di cloud',
+      'Stored locally, not in the cloud',
+    ),
+    'onboarding.trust3': ('Gratis & open source', 'Free & open source'),
+    'onboarding.trust3Sub': (
+      'Lisensi MIT, tanpa paywall',
+      'MIT licensed, no paywall',
+    ),
+    'onboarding.demoMap': ('Lihat contoh peta', 'See a sample map'),
+    'onboarding.replayHint': (
+      'Panduan ini bisa dibuka lagi di Setelan → Bantuan.',
+      'You can reopen this guide in Settings → Help.',
+    ),
+    'onboarding.replay': ('Panduan & tur aplikasi', 'Guide & app tour'),
+    'onboarding.replaySub': (
+      'Lihat lagi orientasi singkat dan contoh peta.',
+      'Replay the quick tour and sample map.',
+    ),
+    'settings.group.help': ('Bantuan', 'Help'),
+    'demo.banner': ('Mode contoh · data fiktif', 'Demo mode · fictional data'),
+    'demo.connect': ('Hubungkan server', 'Connect server'),
     // Web apps realtime
     'webapps.title': ('Web Apps', 'Web Apps'),
     'webapps.subtitle': (
@@ -2731,10 +2785,7 @@ abstract final class L10n {
     'topo.blueprint': ('Blueprint', 'Blueprint'),
     'topo.parity': ('Paritas', 'Parity'),
     'topo.cached': ('data cache', 'cached data'),
-    'topo.lastScan': (
-      'Terakhir dipindai {time}',
-      'Last scanned {time}',
-    ),
+    'topo.lastScan': ('Terakhir dipindai {time}', 'Last scanned {time}'),
     'topo.partialData': (
       'Sebagian data gagal dimuat',
       'Some data failed to load',
@@ -2767,10 +2818,7 @@ abstract final class L10n {
       'Apa yang perlu diperbaiki dari arsitektur ini? Beri urutan prioritas.',
       'What should be improved in this architecture? Prioritize the fixes.',
     ),
-    'topo.aiPrompt.custom': (
-      'Pertanyaan sendiri…',
-      'Custom question…',
-    ),
+    'topo.aiPrompt.custom': ('Pertanyaan sendiri…', 'Custom question…'),
     'topo.aiPrompt.customHint': (
       'Tulis pertanyaan tentang peta arsitektur…',
       'Write a question about the architecture map…',
@@ -2799,10 +2847,7 @@ abstract final class L10n {
       'Containers & Upstream',
     ),
     'topo.all.layer.database': ('Database', 'Database'),
-    'topo.html.title': (
-      'Ekspor HTML interaktif',
-      'Export interactive HTML',
-    ),
+    'topo.html.title': ('Ekspor HTML interaktif', 'Export interactive HTML'),
     'topo.html.subtitle': (
       'Satu file mandiri yang bisa dibuka offline dan dibagikan ke klien.',
       'A single self-contained file that opens offline and can be shared.',
@@ -2895,10 +2940,7 @@ abstract final class L10n {
     'bp.kind': ('Jenis node', 'Node kind'),
     'bp.kindAny': ('Apa saja', 'Any'),
     'bp.domain': ('Domain (opsional)', 'Domain (optional)'),
-    'bp.contains': (
-      'Mengandung teks (opsional)',
-      'Contains text (optional)',
-    ),
+    'bp.contains': ('Mengandung teks (opsional)', 'Contains text (optional)'),
     'bp.requiredHint': (
       'Node wajib dihitung sebagai temuan bila hilang.',
       'Required nodes count as findings when missing.',
@@ -2926,7 +2968,10 @@ abstract final class L10n {
       'Compare two server maps: what is the same, changed, or on one side only.',
     ),
     'parity.left': ('Server acuan', 'Reference server'),
-    'parity.chooseServer': ('Pilih server pembanding', 'Pick server to compare'),
+    'parity.chooseServer': (
+      'Pilih server pembanding',
+      'Pick server to compare',
+    ),
     'parity.noServers': (
       'Belum ada profil server lain. Tambahkan server di pengaturan dulu.',
       'No other server profiles yet. Add a server in settings first.',
@@ -2934,7 +2979,10 @@ abstract final class L10n {
     'parity.compare': ('Bandingkan', 'Compare'),
     'parity.loading': ('Memuat peta server…', 'Loading server map…'),
     'parity.swap': ('Tukar sisi', 'Swap sides'),
-    'parity.error': ('Gagal memuat server pembanding', 'Failed to load the other server'),
+    'parity.error': (
+      'Gagal memuat server pembanding',
+      'Failed to load the other server',
+    ),
     'parity.cacheNote': (
       'Live gagal, memakai cache peta terakhir',
       'Live failed, using the last cached map',
@@ -2945,7 +2993,10 @@ abstract final class L10n {
     'parity.status.changed': ('Beda', 'Changed'),
     'parity.status.onlyLeft': ('Hanya kiri', 'Left only'),
     'parity.status.onlyRight': ('Hanya kanan', 'Right only'),
-    'parity.noDiff': ('Tidak ada perbedaan terdeteksi', 'No differences detected'),
+    'parity.noDiff': (
+      'Tidak ada perbedaan terdeteksi',
+      'No differences detected',
+    ),
     'parity.noDiffBody': (
       'Kedua server punya komponen arsitektur yang sama.',
       'Both servers have the same architecture components.',

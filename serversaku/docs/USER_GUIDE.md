@@ -5,6 +5,18 @@ Panduan ini menjelaskan cara memakai tiap fitur utama. Semua data tersimpan di p
 
 ---
 
+## 0. Orientasi pertama kali
+
+Saat aplikasi baru dipasang dan belum ada server tersimpan, muncul tur singkat
+3 halaman: apa itu ServerSaku, fitur utama, dan janji keamanan (Keystore,
+data lokal, MIT). Bisa **dilewati** kapan saja dan **dibuka lagi** lewat
+**Setelan → Bantuan → Panduan & tur aplikasi**.
+
+Di halaman fitur ada tombol **Lihat contoh peta**: Peta Arsitektur diisi data
+fiktif (banner *Mode contoh · data fiktif*) sehingga pan/zoom, detail node,
+Audit Keandalan, dan ekspor bisa dicoba tanpa VPS. Aksi yang butuh koneksi
+(refresh, blueprint, paritas, AI) dinonaktifkan di mode ini.
+
 ## 1. Menghubungkan VPS
 
 1. Buka ServerSaku. Isi **Nama server**, **Grup** (opsional), **IP/hostname**, **Username**, **Port** (default 22), dan **Password SSH**.

@@ -386,6 +386,33 @@ dibangun sebagai release APK universal v1.19.0+41 (V2-signed CN=ServerSaku).
 8. **Verifikasi** — 14 tes baru untuk fondasi, semua-layanan, audit, blueprint,
    paritas, ekspor HTML, dan konteks AI (total 209 tes).
 
+## Status implementasi v1.20.0 — orientasi & contoh peta
+
+Tetap local-first dan gratis/open source. Diverifikasi `flutter analyze`
+(tanpa error/warning) dan `flutter test` (223 tes lulus), lalu dibangun sebagai
+release APK v1.20.0+42.
+
+1. **Flag orientasi berversi** — `onboarding_v1_done` di SharedPreferences,
+   dimuat di bootstrap `AppState`; key berversi agar tur "yang baru" bisa
+   ditambah tanpa bentrok.
+2. **Gate splash** — keputusan rute diekstrak ke fungsi murni `splashTarget`:
+   PIN → orientasi (hanya bila belum selesai dan belum punya profil) →
+   connect/home. Gate yang sama dipakai setelah PIN dibuka.
+3. **Layar orientasi 3 halaman** — kartu status server, grid fitur, janji
+   keamanan; tombol Lewati, indikator halaman, parallax ringan yang menghormati
+   reduce-motion, responsif sampai tablet, teks ID/EN.
+4. **Bisa dibuka lagi** — Setelan → Bantuan → Panduan & tur aplikasi (mode
+   ulang tanpa menulis flag), plus hint di halaman terakhir.
+5. **Contoh peta** — graf demo statis dengan temuan audit nyata (port MySQL
+   publik, database bersama, proxy tunggal); mode demo menonaktifkan aksi yang
+   butuh SSH tetapi audit, pan/zoom, detail node, dan ekspor tetap jalan,
+   dengan banner "Mode contoh · data fiktif".
+6. **Titik masuk** — orientasi, halaman terakhir tur, dan layar connect saat
+   belum ada server tersimpan.
+7. **Verifikasi** — 10 tes baru (`test/onboarding_demo_test.dart`) untuk rute,
+   flag, graf demo, audit, dan widget orientasi; pratinjau UI light/dark untuk
+   ketiga halaman dan peta contoh.
+
 ## Usulan lanjutan (dicatat 2026-12-09, setelah v1.14.0)
 
 Tiga kandidat dengan dampak terbesar. Belum dieksekusi; diprioritaskan dalam urutan ini.

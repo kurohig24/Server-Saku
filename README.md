@@ -76,6 +76,8 @@ setelah persetujuan pertama.
 - **Peta Arsitektur otomatis**: Internet → Domain → Nginx → Situs → Upstream/Container → Database,
   mode Semua Layanan (semua port listening), audit keandalan, blueprint vs realita, paritas
   antar server, ekspor PNG/HTML interaktif, dan "Tanya AI tentang peta".
+- **Orientasi pertama kali**: tur 3 halaman (bisa dilewati & dibuka lagi dari
+  Setelan → Bantuan) dan contoh peta berisi data fiktif untuk mencoba tanpa VPS.
 - Domain & DNS tanpa SSH: A/AAAA/CNAME + propagasi Cloudflare/Google/AdGuard, TXT/MX,
   SPF/DKIM/DMARC, masa berlaku domain (RDAP), sertifikat TLS langsung dari perangkat.
 - SSL monitor & SSL otomatis (Certbot + redirect HTTPS + renew + timer).

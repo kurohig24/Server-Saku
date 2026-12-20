@@ -56,6 +56,7 @@ class AppStore {
   static const _aiUsageKey = 'ai_usage_records';
   static const _agentTasksKey = 'agent_scheduled_tasks';
   static const _agentTaskRunsKey = 'agent_scheduled_task_runs';
+  static const _onboardingKey = 'onboarding_v1_done';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -206,6 +207,18 @@ class AppStore {
     // Mode gelap jadi default untuk instalasi baru. Preferensi yang sudah
     // tersimpan tetap menang supaya pilihan pengguna lama tidak berubah.
     return prefs.getBool(_themeKey) ?? true;
+  }
+
+  /// Orientasi pertama kali sudah dilihat? Key diberi versi supaya nanti
+  /// bisa ada `onboarding_v2_done` untuk tur "yang baru" tanpa bentrok.
+  Future<bool> loadOnboardingDone() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_onboardingKey) ?? false;
+  }
+
+  Future<void> saveOnboardingDone(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardingKey, value);
   }
 
   Future<void> saveDarkMode(bool value) async {

@@ -48,6 +48,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool dynamicColor = true;
   int? accentColor;
   String language = 'id';
+  bool onboardingDone = false;
   String? widgetHost;
   int widgetIntervalMinutes = 2;
   bool alertService = true;
@@ -135,6 +136,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       null,
     );
     final languageF = _loadOrDefault(store.loadLanguage(), 'id');
+    final onboardingF = _loadOrDefault(store.loadOnboardingDone(), false);
     final widgetHostF = _loadOrDefault<String?>(store.loadWidgetHost(), null);
     final widgetIntervalF = _loadOrDefault(store.loadWidgetInterval(), 2);
     final alertPrefsF = _loadOrDefault<Map<String, dynamic>>(
@@ -173,6 +175,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     accentColor = await accentF;
     language = await languageF;
     L10n.current = language == 'en' ? AppLanguage.en : AppLanguage.id;
+    onboardingDone = await onboardingF;
 
     final widgetTarget = await widgetTargetF;
     if (widgetTarget != null && widgetTarget.isNotEmpty) {
@@ -846,6 +849,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     L10n.current = language == 'en' ? AppLanguage.en : AppLanguage.id;
     await store.saveLanguage(language);
     notifyListeners();
+  }
+
+  /// Tandai orientasi pertama kali selesai (dilewati atau dituntaskan).
+  Future<void> completeOnboarding() async {
+    if (onboardingDone) return;
+    onboardingDone = true;
+    notifyListeners();
+    await store.saveOnboardingDone(true);
   }
 
   Future<void> addService(ServiceDef service) async {

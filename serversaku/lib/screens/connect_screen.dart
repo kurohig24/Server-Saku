@@ -14,6 +14,7 @@ import '../services/app_version.dart';
 import '../services/audit_service.dart';
 import '../services/key_service.dart';
 import '../state/app_state.dart';
+import 'architecture_map_screen.dart';
 
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
@@ -234,6 +235,11 @@ class _ConnectScreenState extends State<ConnectScreen> {
       onDeleteProfile: _removeProfile,
       onManage: () => Navigator.of(context).pushNamed('/servers'),
       onLanguage: (lang) => context.read<AppState>().setLanguage(lang),
+      onDemoMap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const ArchitectureMapScreen(demo: true),
+        ),
+      ),
     );
   }
 }
@@ -266,6 +272,7 @@ class LoginView extends StatelessWidget {
     required this.onDeleteProfile,
     required this.onManage,
     required this.onLanguage,
+    this.onDemoMap,
   });
 
   final GlobalKey<FormState> formKey;
@@ -292,6 +299,10 @@ class LoginView extends StatelessWidget {
   final ValueChanged<ServerProfile> onDeleteProfile;
   final VoidCallback onManage;
   final ValueChanged<String> onLanguage;
+
+  /// Buka contoh peta tanpa server. Opsional supaya pratinjau/golden tetap
+  /// bisa merender LoginView tanpa navigasi.
+  final VoidCallback? onDemoMap;
 
   @override
   Widget build(BuildContext context) {
@@ -392,6 +403,30 @@ class LoginView extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 12),
+                              if (saved.isEmpty && onDemoMap != null) ...[
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    onPressed: onDemoMap,
+                                    icon: const Icon(
+                                      Icons.map_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      L10n.t('onboarding.demoMap'),
+                                      style: GlassText.body(
+                                        11,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                              ],
                               GlassPanel(
                                 blur: 22,
                                 radius: 20,

@@ -21,6 +21,7 @@ import '../services/ssh_service.dart';
 import '../state/app_state.dart';
 import 'ai_agent_sheet.dart';
 import 'hermes_settings_screen.dart';
+import 'onboarding_screen.dart';
 import 'settings/server_settings_screen.dart';
 import 'theme_preview_screen.dart';
 import '../core/confirm.dart';
@@ -886,6 +887,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             keywords: 'diagnostik log latensi opencode storage',
             onTap: () =>
                 Navigator.of(context).pushNamed('/settings/diagnostics'),
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        title: L10n.t('settings.group.help'),
+        entries: [
+          _SettingsEntry(
+            title: L10n.t('onboarding.replay'),
+            subtitle: L10n.t('onboarding.replaySub'),
+            icon: Icons.explore_rounded,
+            color: Palette.lavender,
+            keywords: 'panduan tur onboarding bantuan guide tour',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const OnboardingScreen(replay: true),
+              ),
+            ),
           ),
         ],
       ),

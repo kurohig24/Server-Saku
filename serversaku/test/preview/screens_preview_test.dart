@@ -13,6 +13,7 @@ import 'package:serversaku/core/l10n.dart';
 import 'package:serversaku/core/theme.dart';
 import 'package:serversaku/data/models.dart';
 import 'package:serversaku/screens/app_store_screen.dart';
+import 'package:serversaku/screens/architecture_map_screen.dart';
 import 'package:serversaku/screens/playbook_editor_screen.dart';
 import 'package:serversaku/screens/push_alerts_screen.dart';
 import 'package:serversaku/screens/settings/diagnostics_screen.dart';
@@ -41,6 +42,7 @@ import 'package:serversaku/screens/ssl_monitor_screen.dart';
 import 'package:serversaku/screens/cron_screen.dart';
 import 'package:serversaku/screens/file_browser_screen.dart';
 import 'package:serversaku/screens/ops_screen.dart';
+import 'package:serversaku/screens/onboarding_screen.dart';
 import 'package:serversaku/screens/services_screen.dart';
 import 'package:serversaku/screens/about_screen.dart';
 import 'package:serversaku/screens/monitoring_screen.dart';
@@ -96,6 +98,10 @@ void main() {
     'pin_lock': () => const PinLockScreen(),
     'wp_toolkit': () => const WpToolkitScreen(),
     'transfers': () => const TransfersScreen(),
+    'onboarding1': () => const OnboardingScreen(),
+    'onboarding2': () => const OnboardingScreen(initialPage: 1),
+    'onboarding3': () => const OnboardingScreen(initialPage: 2, replay: true),
+    'demo_map': () => const ArchitectureMapScreen(demo: true),
   };
 
   for (final entry in pages.entries) {

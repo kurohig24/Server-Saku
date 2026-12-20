@@ -129,6 +129,9 @@ membulat, grid halus, dan mode gelap.
   bersama, container mati, target proxy tanpa listener), **Blueprint vs
   Realita**, **Paritas dua server**, serta ekspor **PNG / HTML interaktif** dan
   "Tanya AI tentang peta". Bisa di-zoom/geser dan diketuk per node.
+- **Orientasi pertama kali** — tur singkat 3 halaman saat instal baru (bisa
+  dilewati, bisa dibuka lagi di Setelan → Bantuan) plus **contoh peta** berisi
+  data fiktif supaya Peta Arsitektur bisa dicoba tanpa VPS.
 - **Responsif tablet & foldable** — dock bawah di ponsel, rail samping di layar
   lebar, master-detail untuk daftar server (metrik + grafik riwayat) dan
   layanan (aksi + panel log), serta pintasan papan ketik (`Ctrl/Cmd+1..5`,
